@@ -37,6 +37,8 @@ Sources excluidos (`EXCLUDED_SOURCES`):
   `canal_isabel_ii_calendario`): ya emiten sus propios snapshots con selector
   específico — vigilarlos otra vez aquí duplicaría snapshots ruidosos.
 - `datos_madrid`: API CKAN JSON, no HTML.
+- `epreselec`: su enlace por oferta devuelve el listado entero de la empresa
+  (mismo problema que las URLs sintéticas de abajo).
 
 URLs sintéticas (`<listado>#<sha1[:12]>`, las que generan
 `universidades_madrid` / `aena` / `las_rozas` cuando el item no tiene enlace
@@ -98,6 +100,12 @@ EXCLUDED_SOURCES = frozenset({
     # run. La fuente ciemat está además desactivada (ver _default_profile);
     # esto evita el ruido SSL del watcher sobre ofertas ciemat ya guardadas.
     "ciemat",
+    # ePreselec no tiene página por oferta: `Ofertas.aspx?idOferta=N` devuelve
+    # el listado entero de la empresa, así que cualquier alta o baja en otra
+    # provincia saltaba como «actualización» de cada oferta vigilada (53 avisos
+    # de SPMAS que eran 4 ofertas, nov-dic 2026). Una oferta privada no tiene
+    # fases que seguir.
+    "epreselec",
     # hash-watchers dedicados (ya emiten sus snapshots):
     "cm_ficha_enfermeria", "isciii", "canal_isabel_ii_calendario",
 })
