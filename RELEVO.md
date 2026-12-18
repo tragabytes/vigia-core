@@ -12,6 +12,10 @@ Lee, por este orden:
 3. El `RELEVO.md` del bot que toque (`vigia-enfermeria`, `vigia-docencia`): ahí están sus pendientes.
 4. `MANTENIMIENTO.md`, según lo que toque.
 
+**Estado (18/12).**
+- **Spec 003 en curso** ([`specs/003-fijo-y-empresa-final/`](specs/003-fijo-y-empresa-final/tasks.md)): a la mujer de Laureano le llegaban decenas de avisos de SPMAS, todos temporales y casi todos repetidos. v0.17.0 corta las repeticiones de ePreselec, quita los contratos temporales sueltos (las bolsas e interinidades públicas siguen), deja de leer Fraternidad-Muprespa y de SPMAS solo lee «Empresa cliente» (D40-D47). Su `tasks.md` dice qué comprobar en el primer daily.
+- **Spec 002 aparcada** (Laureano, 18/12) con 6 tareas abiertas en su [`tasks.md`](specs/002-uso-api-anthropic/tasks.md), entre ellas decidir la prueba de Haiku en docencia (acababa el 30/10).
+
 **Estado (19/10).**
 - Núcleo en **v0.16.2**, con los dos bots pineados a esa versión. La v0.16.2 hace que el probe de Workday mire la página del portal (la raíz del dominio da 406 siempre). La v0.16.1 arregla los mensajes de Telegram que se partían a mitad de etiqueta: el 19/10 docencia perdió 3 de 6 trozos (38 novedades). Ventana de 3 días desde v0.9.0 (D22).
 - Uso de la API (spec 002): el gasto queda en el log de cada run (`Enricher uso:`) y se reintentan las convocatorias que se quedaron sin resumir (v0.15.0). **Docencia prueba Haiku 5.5 hasta el 30/10** con Sonnet 4.6 de testigo (D36-D38): cada lunes hay que buscar `Testigo:` en el log del daily.

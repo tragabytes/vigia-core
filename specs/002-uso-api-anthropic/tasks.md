@@ -2,6 +2,8 @@
 
 Spec: [`spec.md`](spec.md). Aprobada por Laureano el 16/10/2026, con el gasto de la comparación.
 
+**Aparcada** por Laureano el 18/12/2026 para empezar la spec 003. Lo abierto sigue abajo, sin cambios.
+
 ## H1 · Medir y no quedarse sin servicio
 - [x] Registrar en el log los tokens de cada llamada (enricher y resumidor) y el total del run — v0.15.0
 - [x] Caché de prompts en el enricher (comprobar `cache_read_input_tokens` > 0 en el log) — v0.15.0

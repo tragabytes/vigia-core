@@ -55,6 +55,13 @@ class Profile:
         "oposicion", "bolsa", "concurso_traslados", "interinaje", "temporal", "otro",
     )
 
+    # --- Enricher: process_type que el perfil no quiere recibir ---
+    # Un item que el enricher clasifica con uno de estos tipos se guarda como
+    # no relevante (no llega a Telegram ni da recordatorios; en el dashboard
+    # sale como descartado, con el motivo). Vacío = no se excluye nada.
+    # Enfermería excluye "temporal" (spec 003).
+    excluded_process_types: tuple[str, ...] = ()
+
     # --- Recordatorios de cierre de plazo ---
     # Días antes del cierre en los que se re-avisa de una convocatoria abierta
     # (un único aviso por umbral). Vacío = desactiva los recordatorios.

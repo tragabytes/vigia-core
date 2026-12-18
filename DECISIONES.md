@@ -87,3 +87,18 @@ Laureano decidió (16/10): avisar de los actos de procesos de la especialidad, t
 | D37 | **Durante la prueba, Sonnet 4.6 hace de testigo y se avisa si cualquiera de los dos dice SÍ.** Las discrepancias salen en el log (`Testigo: … dice NO y … dice SÍ`) | La prueba no puede costar avisos. Mientras dura, el gasto es el de hoy más un 5 % (Haiku cuesta 1/20) | Quitar `enricher_model_testigo` |
 | D38 | **La página se descarga antes de preguntar solo con los modelos nuevos**, y cuando el texto tiene menos de 500 caracteres | Los modelos nuevos no la abren por su cuenta y perdían el plazo. Con Sonnet 4.6 no se toca nada: él ya la abre, y así enfermería no cambia | `PRECARGA_CHARS` en `vigia/enricher.py` |
 | D39 | **Reetiquetado en el banco: «Lengua española para nativos» en un colegio británico de Barcelona pasa a no relevante** | No es ELE y está fuera de Madrid; en el perfil queda escrito así | Cambiar `relevante` del caso `tes-68822962` |
+
+## 18/12: solo trabajo fijo y, en lo privado, solo empresa final (spec 003)
+
+Laureano decidió (18/12): las bolsas y las interinidades públicas siguen llegando; de SPMAS, solo sus ofertas «Empresa cliente» no temporales; la spec 002 se aparca. Está en [`specs/003-fijo-y-empresa-final/`](specs/003-fijo-y-empresa-final/spec.md). Lo que decidí yo:
+
+| # | Decisión | Motivo | Cómo se deshace |
+|---|---|---|---|
+| D40 | **Fraternidad-Muprespa deja de leerse** | Es una mutua. «Le llegan avisos de mutuas y servicios de prevención» lo leí como queja de las dos. Nunca dio un aviso | Volver a añadirla a la lista de empresas de ePreselec del perfil |
+| D41 | **Applus+ se queda** | Es una empresa de inspección y certificación: su enfermera trabaja para su propia plantilla. No pude confirmarlo mirando su portal (bloquea desde fuera de GitHub) | Quitarla de la lista |
+| D42 | **El criterio de relevancia del enricher no cambia**: lo privado se controla eligiendo y acotando las empresas de ePreselec | Era el plan inicial, pero decirle «descarta los servicios de prevención ajenos» tiraría las «Empresa cliente» de SPMAS que sí quieres. Lo privado solo entra por ePreselec | — |
+| D43 | **El enricher llama «temporal» a las sustituciones y contratos temporales de empresas** e «interinidad» solo a la de una administración; y una estabilización es «oposición» | Para que excluir «temporal» no se lleve las interinidades públicas que quieres, ni deje pasar una sustitución en una empresa | Volver al texto anterior de los tipos de proceso en el perfil |
+| D44 | **No se re-resume el histórico ni se reescribe el dashboard** | Costaría ~25-30 $ y lo viejo ya no suena: el vigilante deja de mirar ePreselec. Las 55 ofertas temporales de SPMAS siguen en la base histórica como estaban | Lanzar el mantenimiento con la versión del enricher subida |
+| D45 | **El probe de ePreselec sigue mirando el portal de Fraternidad** | Comprueba que la plataforma responde, no una empresa; y un test existente fija esa dirección (regla 6) | Cambiar la dirección y ese test |
+| D46 | **RTVE: caso latente sin tocar.** Si una convocatoria suya no trae PDF de bases, su enlace es el listado y el vigilante repetiría el fallo de SPMAS | Hoy no pasa: sus enlaces son PDF (regla 4, revisado) | — |
+| D47 | **v0.17.0** (añade comportamiento). Enfermería sube; **docencia se queda en v0.16.2** | A docencia no le cambia nada: no usa ePreselec ni excluye tipos. Probado: su suite pasa con este núcleo | Volver el `requirements.txt` de enfermería a `@v0.16.2` |

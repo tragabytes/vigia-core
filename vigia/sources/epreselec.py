@@ -32,6 +32,11 @@ la deciden los STRONG/WEAK patterns del extractor aguas abajo. Validado el
 2026-06-13: las ofertas asistenciales de Fraternidad ("Enfermero/a URGENCIAS")
 se descartan correctamente; solo pasan las tituladas "del trabajo / salud
 laboral / servicio de prevención".
+
+**Filtros del perfil sobre el título** (spec 003): `excluir_titulos` descarta
+las ofertas cuyo título contenga alguno de esos textos (enfermería: «temporal»)
+y `EpreselecEmpresa.solo_titulos_con` deja pasar de una empresa solo los
+títulos con alguno de los suyos (enfermería: «empresa cliente» en SPMAS).
 """
 from __future__ import annotations
 
@@ -76,6 +81,11 @@ class EpreselecEmpresa:
     code: str            # "FRATERNIDAD"
     nombre: str          # "Fraternidad-Muprespa"
     portal_url: str      # "https://fraternidad.epreselec.com"
+    # Si no está vacío, de esta empresa solo pasan los títulos que contengan
+    # alguno de estos textos (se comparan normalizados). Caso real: de SPMAS,
+    # un servicio de prevención ajeno, solo interesan sus ofertas «Empresa
+    # cliente» (Laureano, 18/12/2026; spec 003).
+    solo_titulos_con: tuple[str, ...] = ()
 
 
 def _epreselec_empresas() -> list[EpreselecEmpresa]:
@@ -93,6 +103,15 @@ def _epreselec_provincias() -> list[str]:
     from vigia.config import normalize
     params = get_active_profile().source_params.get("epreselec", {})
     return [normalize(p) for p in params.get("provincias", [])]
+
+
+def _epreselec_titulos_excluidos() -> list[str]:
+    """Textos que descartan una oferta si aparecen en su título (normalizados),
+    del perfil activo. Vacío = no se descarta nada. Caso real: «temporal» en
+    enfermería (spec 003)."""
+    from vigia.config import normalize
+    params = get_active_profile().source_params.get("epreselec", {})
+    return [normalize(t) for t in params.get("excluir_titulos", [])]
 
 
 class EpreselecSource(Source):
@@ -150,6 +169,8 @@ class EpreselecSource(Source):
         title = titulo_el.get_text(" ", strip=True)
         if not title or not _matches_fast_keywords(title):
             return None
+        if not _pasa_filtros_de_titulo(title, emp):
+            return None
 
         oid = anchor.get("data_idoferta") or ""
         item_url = _build_url(emp.portal_url, oid, title)
@@ -199,6 +220,18 @@ def _matches_fast_keywords(text: str) -> bool:
     from vigia.config import FAST_KEYWORDS, normalize
     norm = normalize(text)
     return any(kw in norm for kw in FAST_KEYWORDS)
+
+
+def _pasa_filtros_de_titulo(title: str, emp: EpreselecEmpresa) -> bool:
+    """Filtros del perfil sobre el título: los textos excluidos (para todas
+    las empresas) y, si la empresa los tiene, los textos obligatorios."""
+    from vigia.config import normalize
+    norm = normalize(title)
+    if any(t in norm for t in _epreselec_titulos_excluidos()):
+        return False
+    if emp.solo_titulos_con:
+        return any(normalize(t) in norm for t in emp.solo_titulos_con)
+    return True
 
 
 def _build_url(portal_url: str, oid: str, title: str) -> str:

@@ -775,6 +775,17 @@ def _apply_enrichment(item: Item, data: dict[str, Any]) -> None:
     item.process_type = pt if pt in _VALID_PROCESS_TYPES else (
         "otro" if pt else None
     )
+    # Tipos que el perfil no quiere (spec 003: enfermería excluye "temporal").
+    # Se lee el perfil al usarlo, no al importar (regla 7 del núcleo).
+    if (
+        item.process_type in get_active_profile().excluded_process_types
+        and item.is_relevant is not False
+    ):
+        item.is_relevant = False
+        motivo = f"Excluido por el perfil: proceso de tipo «{item.process_type}»."
+        item.relevance_reason = (
+            f"{motivo} {item.relevance_reason}" if item.relevance_reason else motivo
+        )
 
     item.summary = _coerce_str(data.get("summary"))
     item.organismo = _coerce_str(data.get("organismo"))

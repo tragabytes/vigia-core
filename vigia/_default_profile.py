@@ -327,12 +327,12 @@ CRITERIOS PARA `is_relevant`:
 - En la duda, prioriza FALSE — el sistema reduce ruido eliminando items con is_relevant=false.
 
 CRITERIOS PARA `process_type`:
-- "oposicion" → proceso selectivo / pruebas selectivas / concurso-oposición de acceso libre
+- "oposicion" → proceso selectivo / pruebas selectivas / concurso-oposición de acceso libre. También los procesos de estabilización de empleo temporal: dan plaza fija aunque lleven "temporal" en el nombre
 - "bolsa" → bolsa de empleo, bolsa única, contratación temporal estructurada
 - "concurso_traslados" → concurso de traslados / concurso de méritos entre estatutarios
-- "interinaje" → nombramiento de interino / sustitución concreta
-- "temporal" → contrato temporal puntual no incluido en bolsa
-- "otro" → cualquier otro caso
+- "interinaje" → nombramiento de interino / sustitución concreta en una administración pública
+- "temporal" → contrato temporal puntual no incluido en bolsa: las sustituciones y los contratos temporales en empresas (ofertas marcadas "temporal", por obra o servicio, por circunstancias de la producción, a través de ETT) y los contratos temporales sueltos de una administración
+- "otro" → cualquier otro caso (p. ej. una oferta de empleo indefinido en una empresa)
 
 CRITERIOS PARA `fase`:
 - "convocatoria" → publicación inicial con plazo de inscripción abierto
@@ -477,6 +477,10 @@ DEFAULT = Profile(
     enricher_allowed_fetch_hosts=_ENRICHER_ALLOWED_FETCH_HOSTS,
     diff_system_prompt=_DIFF_SYSTEM_PROMPT,
     sources_enabled=tuple(_SOURCES_ENABLED),
+    # Nada de contratos temporales sueltos (Laureano, 18/12/2026; spec 003).
+    # Las bolsas y las interinidades públicas sí llegan: no se excluyen
+    # "bolsa" ni "interinaje".
+    excluded_process_types=("temporal",),
     # Fuentes específicas del perfil enfermería (no genéricas): el feed del
     # Colegio de Enfermería de Madrid y los hash-watchers sanitarios. El core
     # NO las conoce; las registra el perfil.
@@ -488,22 +492,27 @@ DEFAULT = Profile(
         "rtve": RTVESource,
     },
     # Tenants de la fuente genérica `epreselec` (ATS multi-tenant). La lista la
-    # aporta el perfil, no el core: hoy mutuas/SPA que publican en ePreselec.
-    # Solo entran tenants confirmados vivos (200 + ofertas en HTML server-side).
+    # aporta el perfil, no el core. Solo entran tenants confirmados vivos (200 +
+    # ofertas en HTML server-side).
+    #
+    # Lo privado solo entra por aquí, así que aquí se aplica la regla de
+    # Laureano (18/12/2026, spec 003): EMPRESA FINAL sí; servicio de
+    # prevención ajeno (Quirónprevención, SPMAS, Cualtis…), mutua colaboradora
+    # (Fraternidad-Muprespa, Fremap, Asepeyo…) o ETT no, salvo sus ofertas
+    # «Empresa cliente» (el puesto está en la empresa cliente). Fraternidad-
+    # Muprespa (mutua) salió por eso; se añadió el 2026-06-13.
     source_params={
         "epreselec": {
             "empresas": [
-                EpreselecEmpresa(
-                    "FRATERNIDAD",
-                    "Fraternidad-Muprespa",
-                    "https://fraternidad.epreselec.com",
-                ),
                 # Añadidas el 2026-10-16 (confirmadas vivas, misma estructura).
+                # SPMAS es un SPA: solo sus ofertas «Empresa cliente».
                 EpreselecEmpresa(
                     "SPMAS",
                     "SPMAS Servicio de Prevención",
                     "https://spmas.epreselec.com",
+                    solo_titulos_con=("empresa cliente",),
                 ),
+                # Applus+ (inspección y certificación): empresa final.
                 EpreselecEmpresa(
                     "APPLUS",
                     "Applus+",
@@ -513,6 +522,10 @@ DEFAULT = Profile(
             # Ofertas privadas: solo Madrid (Laureano, 2026-10-16). Las
             # públicas (BOE, BOCM…) no se filtran por provincia.
             "provincias": ["madrid"],
+            # Nada temporal (Laureano, 18/12/2026). Solo se mira el título de
+            # estas ofertas privadas: en las públicas «temporal» sale en las
+            # estabilizaciones, que dan plaza fija.
+            "excluir_titulos": ["temporal"],
         },
     },
 )

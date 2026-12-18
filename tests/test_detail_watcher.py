@@ -367,6 +367,45 @@ class TestDetailWatcher:
         s.close()
         assert mock_get.call_count == 0
 
+    def test_epreselec_excluido_por_defecto_no_se_consulta(self, tmp_path):
+        """Fallo que impide: 53 avisos de SPMAS del 1/11 al 18/12/2026 que eran
+        solo 4 ofertas. ePreselec no tiene página por oferta: el enlace
+        `Ofertas.aspx?idOferta=N` devuelve el listado entero de la empresa, así
+        que cada alta o baja de cualquier provincia salía como «actualización»
+        de cada oferta de Madrid vigilada. Una página pública vecina se sigue
+        vigilando."""
+        assert "epreselec" in EXCLUDED_SOURCES
+        s = Storage(db_path=tmp_path / "seen.db")
+        oferta = "https://spmas.epreselec.com/Ofertas/Ofertas.aspx?idOferta=3376479"
+        _persist_item(s, source="epreselec", url=oferta,
+                      titulo="Enfermero/a general o Especialista en Enfermería "
+                             "del Trabajo - Madrid (Temporal)")
+        _persist_item(s, source="comunidad_madrid",
+                      url="https://sede.comunidad.madrid/oferta-empleo/x",
+                      titulo="Proceso de acceso libre Enfermería del Trabajo",
+                      deadline_inscripcion="2099-01-01")
+        dw = DetailWatcher(s)  # excluded_sources por defecto
+        with patch(
+            "vigia.watchers.detail_watcher.requests.get",
+            return_value=_resp(HTML_BASE),
+        ) as get_seed:
+            dw.run()  # seed
+        with patch(
+            "vigia.watchers.detail_watcher.requests.get",
+            return_value=_resp(HTML_MODIFICADO),
+        ) as get_cambio:
+            raws = dw.run()
+        snap_oferta = s.get_detail_snapshot(oferta)
+        s.close()
+        fetched = {c.args[0] for c in get_seed.call_args_list} | {
+            c.args[0] for c in get_cambio.call_args_list
+        }
+        assert oferta not in fetched
+        assert snap_oferta is None
+        assert [r.url for r in raws] == [
+            "https://sede.comunidad.madrid/oferta-empleo/x"
+        ]
+
     def test_body_grande_se_trunca_a_max_body_bytes(self, tmp_path):
         """Body > 16 KB se trunca defensivamente al persistir."""
         s = Storage(db_path=tmp_path / "seen.db")
