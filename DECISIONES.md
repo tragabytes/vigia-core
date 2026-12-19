@@ -102,3 +102,16 @@ Laureano decidió (18/12): las bolsas y las interinidades públicas siguen llega
 | D45 | **El probe de ePreselec sigue mirando el portal de Fraternidad** | Comprueba que la plataforma responde, no una empresa; y un test existente fija esa dirección (regla 6) | Cambiar la dirección y ese test |
 | D46 | **RTVE: caso latente sin tocar.** Si una convocatoria suya no trae PDF de bases, su enlace es el listado y el vigilante repetiría el fallo de SPMAS | Hoy no pasa: sus enlaces son PDF (regla 4, revisado) | — |
 | D47 | **v0.17.0** (añade comportamiento). Enfermería sube; **docencia se queda en v0.16.2** | A docencia no le cambia nada: no usa ePreselec ni excluye tipos. Probado: su suite pasa con este núcleo | Volver el `requirements.txt` de enfermería a `@v0.16.2` |
+
+## 19/12: Telegram lento ya no hace perder avisos
+
+El 4/12 y el 16/12 (enfermería) y el 18/12 (docencia) Telegram tardó más de 15 s en contestar: el run se cayó y la base de datos se guardó con esos avisos como ya enviados, así que no se reintentaron nunca. El 18/12 era la oposición de Secundaria de la Generalitat Valenciana con Geografía e Historia (BOE-A-2026-26512, plazo hasta el 29/12). Laureano eligió arreglarlo (19/12) con lo que le propuse: reintentar y, si aun así falla, que salga al día siguiente. Lo que decidí yo:
+
+| # | Decisión | Motivo | Cómo se deshace |
+|---|---|---|---|
+| D48 | **Cada envío se intenta 3 veces** (esperas de 5 y 15 s) si Telegram no contesta, corta la conexión, da 429 o da 5xx. **Si sigue sin salir, el mensaje se guarda en la base de datos** (tabla `pending_messages`) y el siguiente run lo manda primero, con una línea «Con retraso: aviso del DD/MM» | Los «en N días» y «Cierra mañana» se calcularon aquel día; la línea lo aclara. Se guarda el mensaje ya escrito y no los avisos sueltos: es más simple y llega solo a quien no le llegó | Revertir el PR; la tabla vacía no molesta |
+| D49 | **Un rechazo de Telegram (4xx salvo 429) ni se reintenta ni se guarda**, como hasta ahora: solo queda en el log | Ese mensaje fallaría igual cada día y bloquearía los siguientes | — |
+| D50 | **El run sigue saliendo en rojo** si algo se quedó sin enviar | Que se vea (regla 5), aunque ya no se pierda nada | Quitar el `sys.exit(1)` del final de `main()` |
+| D51 | **Puede llegar algún aviso duplicado**: si Telegram entregó pero no llegó a contestar, el reintento lo repite | Mejor un duplicado que un aviso perdido | — |
+| D52 | **El destinatario se guarda como huella, no como chat_id**, con el token del bot como clave | La rama `state` es pública. Si se cambia el token, los pendientes de ese momento se descartan (queda en el log) | — |
+| D53 | **v0.17.1** (arreglo). Hay que subir los dos bots; docencia salta desde v0.16.2, y con ello recibe también la v0.17.0, que no le cambia nada (D47) | — | Volver el `requirements.txt` de cada bot a la versión anterior |
