@@ -141,3 +141,13 @@ Del 19/11 al 19/12, TES dio 0 ofertas cada día y el log decía «0 errores». N
 | D57 | **Un mapa sin ofertas cuenta como error** (`TES: el mapa de ofertas llegó sin ofertas`) | El fallo de verdad de este mes fue el silencio, no el bloqueo | — |
 | D58 | **El DetailWatcher sigue abriendo las páginas de TES** | Le llega siempre la misma página anti-robots, así que no salta como «actualización» (comprobado: ninguna desde el 19/11). Excluirlo pediría tocar el núcleo | Añadir `"tes"` a `EXCLUDED_SOURCES` del DetailWatcher |
 | D59 | **Criterio de abandono**: se desactiva si el mapa también se bloquea, o si el 8/1 menos de la mitad de los avisos de TES son de verdad para el perfil | Prueba acotada y reversible | Quitar `"tes"` de `sources_enabled` del perfil de docencia |
+
+## 19/12: el daily lo lanza un servicio externo
+
+GitHub arranca el horario de los dailies cada vez más tarde: mediana de 7 h en octubre, 9 h en noviembre y 13 h en diciembre (de 1,5 a 21 h), y algunos días se juntan dos. Mover el minuto no ayuda: el agente semanal de docencia (9:30) sale tan tarde como el del núcleo (9:00), porque GitHub retrasa todo el horario en bloque (el 30/11 los cuatro salieron a las 20:33, 20:46, 22:11 y 22:45). **Laureano decidió (19/12): que lo lance un servicio externo a las 9:00**, con una clave suya. Los pasos, en `MANTENIMIENTO.md` §8. Lo que decidí yo:
+
+| # | Decisión | Motivo | Cómo se deshace |
+|---|---|---|---|
+| D60 | **cron-job.org**, una tarea por bot, que pulsa «Run workflow» (`workflow_dispatch`) de lunes a viernes a las 9:00 hora de Madrid. La clave solo puede lanzar o cancelar workflows de los dos bots | Es gratuito, conocido y permite cabeceras y zona horaria. Laureano crea la cuenta y la clave: yo no creo cuentas ni manejo claves | Borrar las dos tareas en cron-job.org y revocar la clave en GitHub |
+| D61 | **El horario de GitHub se queda de respaldo** y los dailies de un mismo bot **no corren a la vez** (`concurrency`): el segundo espera | Si el servicio falla un día, el daily sigue saliendo, aunque tarde. Un segundo daily el mismo día no repite avisos (cada aviso se manda una vez) y adelanta lo publicado a lo largo del día. Sin la espera, dos dailies a la vez avisarían dos veces de lo mismo | Quitar el bloque `concurrency` del `daily.yml` de cada bot |
+| D62 | **Los agentes semanales de salud no se tocan** | Llegan igual de tarde, pero no avisan a nadie: su informe se lee cuando toca | — |
