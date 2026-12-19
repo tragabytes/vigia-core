@@ -130,3 +130,14 @@ La prueba de Haiku 5.5 en docencia (D36-D37) tenía que acabar el 30/10 y sigui�
 |---|---|---|---|
 | D54 | **No se toca el código ni el perfil**, solo su comentario: `enricher_model` sigue siendo Haiku 5.5 y `enricher_model_testigo` Sonnet 4.6. Las discrepancias siguen saliendo en el log (`Testigo: …`) | Ya funciona así desde el 16/10. Sonnet 5.5 solo pasó por el banco del 16/10 (más estricto y más caro que Haiku, sin acertar más) y no se usa | Para dejar solo Sonnet 4.6: quitar las dos líneas `enricher_model*` del perfil de docencia. Ojo: se pierden los avisos que solo ve Haiku |
 | D55 | **Enfermería no cambia** (sigue solo con Sonnet 4.6) | La prueba no dice nada de enfermería y Laureano no lo pidió | — |
+
+## 19/12: TES se lee desde su mapa de ofertas (docencia)
+
+Del 19/11 al 19/12, TES dio 0 ofertas cada día y el log decía «0 errores». No era un bloqueo a GitHub, como se creyó: TES contesta a cualquier petición automática con una comprobación anti-robots («Client Challenge», pide JavaScript) y un «200 OK». No se sortea. Su mapa de ofertas para buscadores (enlazado desde robots.txt) sí responde y trae todas las de español. **Laureano decidió (19/12): leer TES desde el mapa, a prueba hasta el 8/1/2027.** Lo que decidí yo:
+
+| # | Decisión | Motivo | Cómo se deshace |
+|---|---|---|---|
+| D56 | **El título sale de la dirección** («Teacher of spanish surrey») y la fecha es la de última modificación del mapa | Es todo lo que da el mapa; la página de cada oferta también tiene la comprobación anti-robots. Sin plazo no hay recordatorios de cierre de TES | — |
+| D57 | **Un mapa sin ofertas cuenta como error** (`TES: el mapa de ofertas llegó sin ofertas`) | El fallo de verdad de este mes fue el silencio, no el bloqueo | — |
+| D58 | **El DetailWatcher sigue abriendo las páginas de TES** | Le llega siempre la misma página anti-robots, así que no salta como «actualización» (comprobado: ninguna desde el 19/11). Excluirlo pediría tocar el núcleo | Añadir `"tes"` a `EXCLUDED_SOURCES` del DetailWatcher |
+| D59 | **Criterio de abandono**: se desactiva si el mapa también se bloquea, o si el 8/1 menos de la mitad de los avisos de TES son de verdad para el perfil | Prueba acotada y reversible | Quitar `"tes"` de `sources_enabled` del perfil de docencia |
