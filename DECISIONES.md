@@ -115,3 +115,18 @@ El 4/12 y el 16/12 (enfermería) y el 18/12 (docencia) Telegram tardó más de 1
 | D51 | **Puede llegar algún aviso duplicado**: si Telegram entregó pero no llegó a contestar, el reintento lo repite | Mejor un duplicado que un aviso perdido | — |
 | D52 | **El destinatario se guarda como huella, no como chat_id**, con el token del bot como clave | La rama `state` es pública. Si se cambia el token, los pendientes de ese momento se descartan (queda en el log) | — |
 | D53 | **v0.17.1** (arreglo). Hay que subir los dos bots; docencia salta desde v0.16.2, y con ello recibe también la v0.17.0, que no le cambia nada (D47) | — | Volver el `requirements.txt` de cada bot a la versión anterior |
+
+## 19/12: docencia se queda con los dos modelos (fin de la prueba de Haiku)
+
+La prueba de Haiku 5.5 en docencia (D36-D37) tenía que acabar el 30/10 y siguió hasta el 19/12. En 44 dailies, desde el 19/10:
+
+- **Haiku dijo NO y Sonnet 4.6 SÍ en 27 casos**, entre ellos oposiciones de Geografía e Historia de varias comunidades y listas de interinos de Madrid. El criterio de abandono se cumple: Haiku no sirve como único modelo.
+- **Haiku dijo SÍ y Sonnet 4.6 NO en 47 casos**: 23 «Teacher of Spanish» de colegios británicos (TES), que según el perfil cuentan como español para extranjeros; 23 puestos de español en universidades extranjeras (TodoELE), que el perfil deja en duda; y 1 resolución de la Comunidad de Madrid. Si se quitara Haiku, dejarían de llegar.
+- Coste desde el 19/10: Sonnet 4.6, unos 8,5 $; Haiku, unos 0,40 $.
+
+**Laureano decidió (19/12): se quedan los dos modelos de forma fija**, Haiku 5.5 y Sonnet 4.6, y se avisa si cualquiera de los dos dice SÍ.
+
+| # | Decisión | Motivo | Cómo se deshace |
+|---|---|---|---|
+| D54 | **No se toca el código ni el perfil**, solo su comentario: `enricher_model` sigue siendo Haiku 5.5 y `enricher_model_testigo` Sonnet 4.6. Las discrepancias siguen saliendo en el log (`Testigo: …`) | Ya funciona así desde el 16/10. Sonnet 5.5 solo pasó por el banco del 16/10 (más estricto y más caro que Haiku, sin acertar más) y no se usa | Para dejar solo Sonnet 4.6: quitar las dos líneas `enricher_model*` del perfil de docencia. Ojo: se pierden los avisos que solo ve Haiku |
+| D55 | **Enfermería no cambia** (sigue solo con Sonnet 4.6) | La prueba no dice nada de enfermería y Laureano no lo pidió | — |
