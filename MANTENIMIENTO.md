@@ -123,10 +123,10 @@ Para no volver a avisar de lo ya visto:
 
 ## 8. Lanzador externo del daily
 
-GitHub arranca el horario de los dailies con horas de retraso (D60), así que cada mañana un servicio externo, cron-job.org, pulsa el botón «Run workflow» de cada bot. El horario de GitHub se queda de respaldo. Esto lo prepara Laureano, porque lleva una clave suya.
+GitHub arranca el horario de los dailies con horas de retraso (D60), así que cada mañana un servicio externo, cron-job.org, pulsa el botón «Run workflow» de cada bot. El horario de GitHub se queda de respaldo. Montado el 19/12/2026 con la cuenta de Laureano en cron-job.org; estos pasos sirven para rehacerlo o para cambiar la clave.
 
 **1. La clave de GitHub** (en github.com, con la cuenta `tragabytes`): *Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token*.
-- Nombre: `lanzador-dailies-vigia`. Caducidad: la más larga que deje; apunta la fecha.
+- Nombre: `lanzador-dailies-vigia`. Caducidad: un año (*Custom*). **La actual caduca el 19/12/2027.**
 - *Repository access → Only select repositories*: `vigia-enfermeria` y `vigia-docencia`, nada más.
 - *Permissions → Repository permissions → Actions: Read and write*. Nada más (GitHub añade *Metadata: Read* solo).
 - Copia la clave al generarla: GitHub no la vuelve a enseñar. No la pegues en ningún chat ni repositorio.
@@ -134,10 +134,11 @@ GitHub arranca el horario de los dailies con horas de retraso (D60), así que ca
 **2. Las dos tareas en cron-job.org** (una por bot), con la cuenta que crees allí:
 - URL: `https://api.github.com/repos/tragabytes/<bot>/actions/workflows/daily.yml/dispatches` (`<bot>` = `vigia-enfermeria` o `vigia-docencia`).
 - Horario: lunes a viernes, 09:00, zona horaria `Europe/Madrid` (así no hay que tocarlo con el cambio de hora). Mejor separadas unos minutos: 09:00 enfermería y 09:05 docencia.
-- En las opciones avanzadas: método `POST`; cuerpo `{"ref":"main"}`; cabeceras `Authorization: Bearer <la clave>`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28` y `Content-Type: application/json`.
+- En las opciones avanzadas: método `POST`; cuerpo `{"ref":"main"}`; cabeceras `Authorization: Bearer <la clave>`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28` y `Content-Type: application/json`. Al pegar la clave, que no se borre el `Bearer ` de delante: sin él GitHub contesta 401 (pasó al montarlo).
+- La segunda tarea sale más rápido con *Acciones → Clonar* sobre la primera (se crea desactivada): cambiar título, URL y hora, y activarla. Así la clave solo se pega una vez.
 - Activa el aviso por correo si la tarea falla.
 - Al probarla, GitHub contesta **204** y lanza un daily de verdad: puede mandar avisos a Telegram si hay novedades. 401 = clave mal copiada o caducada; 404 = falta el permiso de Actions o el repositorio en la clave; 422 = la rama no se llama `main`.
 
 **3. Comprobarlo**: `gh run list -R tragabytes/<bot> --workflow daily.yml -L 5` debe enseñar cada mañana un run `workflow_dispatch` hacia las 08:00 UTC (07:00 UTC en verano).
 
-**Cuando caduque la clave**, cron-job.org empezará a recibir 401 y los dailies volverán a salir tarde, por el respaldo. Genera una nueva con los mismos pasos y cámbiala en las dos tareas.
+**Cuando caduque la clave**, cron-job.org empezará a recibir 401 y los dailies volverán a salir tarde, por el respaldo. Genera una nueva con los mismos pasos y cámbiala en las dos tareas. De paso, revisa `X-GitHub-Api-Version`: la respuesta de GitHub del 19/12/2026 anunciaba la retirada de la 2022-11-28 para el 10/3/2028 (cabecera `Sunset`).
