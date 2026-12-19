@@ -13,7 +13,7 @@ Lee, por este orden:
 4. `MANTENIMIENTO.md`, según lo que toque.
 
 **Estado (19/12).**
-- **Telegram lento ya no hace perder avisos** (v0.17.1, D48-D53): PR abierto, falta fusionar, etiquetar y subir los dos bots. Docencia perdió así el 18/12 la oposición de Secundaria de la Generalitat Valenciana (Geografía e Historia, plazo hasta el 29/12); Laureano iba a preguntar si llegó. Si no llegó, el recordatorio de 7 días sale hacia el 22/12.
+- **Telegram lento ya no hace perder avisos** (v0.17.1, D48-D53): publicada el 19/12 y los dos bots ya la usan (docencia saltó desde v0.16.2). Por comprobar en el primer run de cada bot que falle Telegram: el run sale en rojo con `Telegram no respondió: N mensajes guardados` y el siguiente daily los manda con «Con retraso». Docencia perdió así el 18/12 la oposición de Secundaria de la Generalitat Valenciana (Geografía e Historia, plazo hasta el 29/12); Laureano iba a preguntar si llegó. Si no llegó, el recordatorio de 7 días sale hacia el 22/12.
 - **Pendiente de la revisión del 19/12** (propuesta a Laureano, sin decidir):
   - TES (docencia) da 0 ofertas cada día desde el 19/11 y el log dice «0 errores»: GitHub está bloqueado, como con Colejobs. Una página sin datos debería contar como error, y hay que decidir qué se hace con la fuente. El 18/12, Workday dio 429 en los tres colegios.
   - La prueba de Haiku en docencia (acababa el 30/10) cumple de sobra el criterio de abandono: Haiku dijo NO y Sonnet SÍ en 27 casos, entre ellos oposiciones de Geografía e Historia.
