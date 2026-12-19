@@ -13,7 +13,9 @@ Sin tocar nada de este módulo.
 """
 from __future__ import annotations
 
+import hmac
 import logging
+import time
 from datetime import date
 from typing import Optional
 
@@ -47,6 +49,24 @@ logger = logging.getLogger(__name__)
 TELEGRAM_API = "https://api.telegram.org/bot{token}/sendMessage"
 MAX_MESSAGE_LEN = 4096  # límite de Telegram
 
+# Segundos de espera entre intentos de un mismo envío (3 intentos en total).
+# El 4/12, el 16/12 y el 18/12/2026 Telegram tardó más de 15 s en responder y
+# esos avisos se perdieron (DECISIONES D48).
+_RETRY_WAITS = (5, 15)
+
+
+class TelegramUnavailable(Exception):
+    """Telegram no respondió tras los reintentos (red, timeout, 429, 5xx).
+
+    `pending` = [(destino, texto, fecha_iso)] de lo que no llegó, para que
+    main.py lo guarde en la BD y lo reenvíe en el siguiente run. `destino` es
+    la huella de `_destination()`, no el chat_id: la BD de estado es pública.
+    """
+
+    def __init__(self, pending: list[tuple[str, str, str]]) -> None:
+        super().__init__(f"Telegram no respondió: {len(pending)} envíos sin entregar")
+        self.pending = pending
+
 # La URL pública del dashboard (rama gh-pages) viene del perfil activo
 # (profile.dashboard_url); se incluye al final de cada notificación para que
 # el destinatario pueda inspeccionar el histórico desde un sitio estable.
@@ -74,8 +94,49 @@ def send(
     today = run_date or date.today()
     message = _build_message(items, errors, today, reminders or [])
 
+    pending: list[tuple[str, str, str]] = []
     for chunk in _split(message):
-        _send_chunk(chunk)
+        for chat_id in _send_chunk(chunk):
+            pending.append((_destination(chat_id), chunk, today.isoformat()))
+    if pending:
+        raise TelegramUnavailable(pending)
+
+
+def resend_pending(
+    pending: list[tuple[str, str, str]],
+) -> list[tuple[str, str, str]]:
+    """Reenvía lo que Telegram no aceptó en runs anteriores.
+
+    Cada mensaje sale con una línea delante que dice de qué día es, porque
+    los «en N días» / «Cierra mañana» se calcularon aquel día. Devuelve lo
+    que sigue sin entregarse, en el mismo formato, para volver a guardarlo.
+    Si el destinatario ya no está en TELEGRAM_CHAT_ID, se descarta.
+    """
+    if not pending:
+        return []
+    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
+        logger.warning("Credenciales Telegram no configuradas — reenvío omitido")
+        return pending
+    by_destination = {_destination(c): c for c in _chat_ids()}
+    still_pending: list[tuple[str, str, str]] = []
+    for destination, text, fecha_iso in pending:
+        chat_id = by_destination.get(destination)
+        if chat_id is None:
+            logger.warning("Aviso pendiente para un destinatario que ya no está — descartado")
+            continue
+        try:
+            fecha_es = date.fromisoformat(fecha_iso).strftime("%d/%m/%Y")
+        except ValueError:
+            fecha_es = fecha_iso
+        header = (
+            f"📬 <b>Con retraso</b>: aviso del {fecha_es} que no llegó "
+            "porque Telegram no respondió ese día."
+        )
+        for chunk in _split(header + "\n\n" + text):
+            if _send_chunk(chunk, [chat_id]):
+                still_pending.append((destination, text, fecha_iso))
+                break
+    return still_pending
 
 
 def send_test(message: Optional[str] = None) -> None:
@@ -86,7 +147,8 @@ def send_test(message: Optional[str] = None) -> None:
         raise RuntimeError(
             "TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID deben estar en las variables de entorno"
         )
-    _send_chunk(message)
+    if _send_chunk(message):
+        raise RuntimeError("Telegram no respondió tras varios intentos")
     logger.info("Mensaje de prueba enviado correctamente")
 
 
@@ -341,32 +403,72 @@ def _chat_ids() -> list[str]:
     return [c.strip() for c in TELEGRAM_CHAT_ID.split(",") if c.strip()]
 
 
-def _send_chunk(text: str) -> None:
+def _destination(chat_id: str) -> str:
+    """Huella de un chat_id para guardarla en la BD de estado (rama `state`,
+    pública) sin publicar el id. Lleva el token como clave para que no se
+    pueda deshacer probando números; si se cambia el token, los pendientes
+    antiguos no casan con nadie y se descartan."""
+    return hmac.new(
+        TELEGRAM_BOT_TOKEN.encode(), chat_id.encode(), "sha256",
+    ).hexdigest()[:16]
+
+
+def _send_chunk(text: str, chat_ids: Optional[list[str]] = None) -> list[str]:
+    """Envía un trozo a cada destinatario. Devuelve los chat_id a los que no
+    llegó porque Telegram no respondió ni tras reintentar; quien falle no
+    impide el envío al resto."""
     url = TELEGRAM_API.format(token=TELEGRAM_BOT_TOKEN)
-    chat_ids = _chat_ids()
+    chat_ids = _chat_ids() if chat_ids is None else chat_ids
     n_ok = 0
+    failed: list[str] = []
     for chat_id in chat_ids:
-        resp = requests.post(
-            url,
-            json={
-                "chat_id": chat_id,
-                "text": text,
-                "parse_mode": "HTML",
-                "disable_web_page_preview": True,
-            },
-            headers={"User-Agent": USER_AGENT},
-            timeout=15,
-        )
-        if not resp.ok:
-            logger.error(
-                "Telegram error chat_id=%s status=%s body=%s",
-                chat_id, resp.status_code, resp.text[:200],
-            )
-            # No lanzamos la excepción para que un destinatario fallido
-            # no impida la entrega al resto.
-        else:
+        result = _post(url, chat_id, text)
+        if result == "ok":
             n_ok += 1
+        elif result == "no_response":
+            failed.append(chat_id)
     # Sin esta línea, el log de Actions solo enseñaba los envíos fallidos.
     logger.info(
         "Telegram: mensaje enviado a %d/%d destinatarios", n_ok, len(chat_ids)
     )
+    return failed
+
+
+def _post(url: str, chat_id: str, text: str) -> str:
+    """Un envío con reintentos. Devuelve "ok", "rejected" (Telegram contestó
+    con un 4xx: repetirlo daría lo mismo) o "no_response" (red, timeout, 429
+    o 5xx en todos los intentos).
+
+    Si Telegram llegó a entregar pero la respuesta se perdió, el reintento
+    duplica el mensaje: se prefiere un duplicado a un aviso perdido."""
+    for wait in _RETRY_WAITS + (None,):
+        try:
+            resp = requests.post(
+                url,
+                json={
+                    "chat_id": chat_id,
+                    "text": text,
+                    "parse_mode": "HTML",
+                    "disable_web_page_preview": True,
+                },
+                headers={"User-Agent": USER_AGENT},
+                timeout=15,
+            )
+        except requests.RequestException as exc:
+            reason = type(exc).__name__
+        else:
+            if resp.ok:
+                return "ok"
+            if resp.status_code != 429 and resp.status_code < 500:
+                logger.error(
+                    "Telegram error chat_id=%s status=%s body=%s",
+                    chat_id, resp.status_code, resp.text[:200],
+                )
+                return "rejected"
+            reason = f"status={resp.status_code}"
+        if wait is None:
+            break
+        logger.warning("Telegram no responde (%s) — reintento en %d s", reason, wait)
+        time.sleep(wait)
+    logger.error("Telegram no respondió tras %d intentos (%s)", len(_RETRY_WAITS) + 1, reason)
+    return "no_response"

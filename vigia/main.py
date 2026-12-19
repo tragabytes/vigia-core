@@ -26,7 +26,7 @@ from pathlib import Path
 from vigia import dashboard, diff_summarizer, enricher, maintenance
 from vigia.config import SOURCES_ENABLED
 from vigia.extractor import extract
-from vigia.notifier import send
+from vigia.notifier import TelegramUnavailable, resend_pending, send
 from vigia.profile import get_active_profile
 from vigia.sources.registry import CORE_SOURCES
 from vigia.storage import Storage
@@ -400,9 +400,12 @@ def main() -> None:
         if reminders:
             logger.info("Recordatorios de cierre de plazo: %d", len(reminders))
 
-    storage.close()
-
     # --- Fase 4: Notificación ---
+    # Primero lo que Telegram no aceptó en runs anteriores; lo que hoy siga
+    # sin salir se guarda en la BD (que se sube a la rama `state` aunque el
+    # run falle) y se reintenta mañana. Antes se perdía (DECISIONES D48).
+    undelivered = resend_pending(storage.get_pending_messages())
+
     # Filtramos:
     #   - is_relevant=False: FP del enricher (Salud Mental, Pediátrica…).
     #   - change_substantive=False: cambio cosmético detectado por el
@@ -427,10 +430,13 @@ def main() -> None:
         # esperada por notifiers mockeados en tests que no lo contemplan.
         # `errors` se sigue propagando al notifier (firma estable) aunque ya no
         # se renderice al usuario — ver notifier._build_message.
-        if reminders:
-            send(notifiable, errors, run_date=today, reminders=reminders)
-        else:
-            send(notifiable, errors)
+        try:
+            if reminders:
+                send(notifiable, errors, run_date=today, reminders=reminders)
+            else:
+                send(notifiable, errors)
+        except TelegramUnavailable as exc:
+            undelivered.extend(exc.pending)
     else:
         # Un día con SOLO errores (sin novedades ni recordatorios) NO notifica al
         # usuario: los fallos de fuentes son ruido de infraestructura no
@@ -441,6 +447,16 @@ def main() -> None:
                 "(visibles en logs/dashboard)", len(errors),
             )
         logger.info("Sin novedades relevantes hoy — no se envía notificación Telegram")
+
+    storage.replace_pending_messages(undelivered)
+    storage.close()
+    if undelivered:
+        # Run en rojo para que el operador lo vea; los avisos no se pierden.
+        logger.error(
+            "Telegram no respondió: %d mensajes guardados para el próximo run",
+            len(undelivered),
+        )
+        sys.exit(1)
 
 
 if __name__ == "__main__":

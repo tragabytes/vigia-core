@@ -253,6 +253,16 @@ class Storage:
                 PRIMARY KEY (id_hash, threshold)
             )
         """)
+        # Tabla pending_messages: mensajes que Telegram no aceptó (no respondió
+        # ni tras reintentar). Se reenvían en el siguiente run. `destination`
+        # es una huella del chat_id, no el id: esta BD vive en una rama pública.
+        self._conn.execute("""
+            CREATE TABLE IF NOT EXISTS pending_messages (
+                destination TEXT NOT NULL,
+                text        TEXT NOT NULL,
+                fecha       TEXT NOT NULL
+            )
+        """)
         self._conn.commit()
 
     def is_new(self, item: Item) -> bool:
@@ -629,6 +639,25 @@ class Storage:
             VALUES (?, ?, ?)
             """,
             (id_hash, threshold, sent_at),
+        )
+        self._conn.commit()
+
+    def get_pending_messages(self) -> list[tuple[str, str, str]]:
+        """Mensajes sin entregar: `(destination, text, fecha_iso)`, en orden."""
+        return list(self._conn.execute(
+            "SELECT destination, text, fecha FROM pending_messages ORDER BY rowid"
+        ))
+
+    def replace_pending_messages(self, rows: list[tuple[str, str, str]]) -> None:
+        """Sustituye los mensajes sin entregar por `rows`.
+
+        Se reemplaza al final del envío, no al leer: si el run se cae a mitad,
+        los pendientes siguen en la BD y salen al día siguiente.
+        """
+        self._conn.execute("DELETE FROM pending_messages")
+        self._conn.executemany(
+            "INSERT INTO pending_messages (destination, text, fecha) VALUES (?, ?, ?)",
+            rows,
         )
         self._conn.commit()
 
