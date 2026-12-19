@@ -17,8 +17,8 @@ Spec: [`spec.md`](spec.md). Aprobada por Laureano el 16/10/2026, con el gasto de
 - [x] Tabla de resultados: [`resultados.md`](resultados.md)
 - [x] **Laureano** (16/10): avisar de los actos de procesos de la especialidad y del «Spanish teacher» en colegios extranjeros; prueba acotada de Haiku 5.5
 - [x] Modelo por perfil, precarga de la página con modelos nuevos y modelo testigo — v0.16.0
-- [ ] Prueba en docencia: Haiku 5.5 con Sonnet 4.6 de testigo, 2 semanas (hasta el 30/10). **Se abandona** si el log muestra alguna convocatoria que Haiku dice NO y el testigo SÍ, y que de verdad era para el perfil
-- [ ] Si sale bien: quitar el testigo en docencia y decidir enfermería
+- [x] Prueba en docencia: Haiku 5.5 con Sonnet 4.6 de testigo, 2 semanas (hasta el 30/10). **Se abandona** si el log muestra alguna convocatoria que Haiku dice NO y el testigo SÍ, y que de verdad era para el perfil — se alargó hasta el 19/12: Haiku solo no sirve (27 NO que eran SÍ), pero ve 47 ofertas de español en el extranjero que Sonnet 4.6 no ve
+- [x] ~~Si sale bien: quitar el testigo en docencia y decidir enfermería~~ — **Laureano (19/12): docencia se queda con los dos modelos de forma fija**; enfermería no cambia (D54-D55)
 
 ## H3 · Agente de salud
 - [x] Sonnet 5 → Sonnet 5.5 — PR #54

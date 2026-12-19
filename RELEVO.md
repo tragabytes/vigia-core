@@ -14,9 +14,9 @@ Lee, por este orden:
 
 **Estado (19/12).**
 - **Telegram lento ya no hace perder avisos** (v0.17.1, D48-D53): publicada el 19/12 y los dos bots ya la usan (docencia saltó desde v0.16.2). Por comprobar en el primer run de cada bot que falle Telegram: el run sale en rojo con `Telegram no respondió: N mensajes guardados` y el siguiente daily los manda con «Con retraso». Docencia perdió así el 18/12 la oposición de Secundaria de la Generalitat Valenciana (Geografía e Historia, plazo hasta el 29/12); Laureano iba a preguntar si llegó. Si no llegó, el recordatorio de 7 días sale hacia el 22/12.
+- **Prueba de Haiku cerrada** (Laureano, 19/12, D54-D55): docencia se queda con Haiku 5.5 y Sonnet 4.6 de forma fija; se avisa si cualquiera de los dos dice SÍ. Haiku solo no sirve, pero ve ofertas de español en el extranjero que Sonnet 4.6 no ve.
 - **Pendiente de la revisión del 19/12** (propuesta a Laureano, sin decidir):
   - TES (docencia) da 0 ofertas cada día desde el 19/11 y el log dice «0 errores»: GitHub está bloqueado, como con Colejobs. Una página sin datos debería contar como error, y hay que decidir qué se hace con la fuente. El 18/12, Workday dio 429 en los tres colegios.
-  - La prueba de Haiku en docencia (acababa el 30/10) cumple de sobra el criterio de abandono: Haiku dijo NO y Sonnet SÍ en 27 casos, entre ellos oposiciones de Geografía e Historia.
   - Los dailies arrancan entre 6 y 20 h tarde (en diciembre, de 20:00 a 5:00): probar a moverlos de la hora en punto y, si no mejora, un lanzador externo.
   - Docencia manda hasta 22 recordatorios al día (721 desde octubre), casi todos de ofertas de español en el extranjero.
   - Fuentes nuevas: probar la API de InfoJobs en enfermería (necesita una clave suya), con criterio de abandono.
