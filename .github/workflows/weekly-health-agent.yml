@@ -93,6 +93,10 @@ jobs:
               retries", "Read timed out", "Connection", 5xx puntuales. BOE,
               BOCM y AENA suelen ser esto — no actúes sobre ellos salvo señal
               clara de rotura estructural.
+            - BLOQUEADA (no es un parser roto): `detail` con "bloqueada por el
+              anti-robots". No la toques ni la esquives (nada de cambiar el
+              User-Agent, proxies o navegadores): dilo en el informe, con desde
+              cuándo, para que Laureano decida si se desactiva (caso Colejobs).
             Si NO hay ninguna fuente accionable, NO hagas cambios: termina
             explicando "sin roturas de parser esta semana". No abras PRs vacíos.
 

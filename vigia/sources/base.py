@@ -14,6 +14,44 @@ import requests
 logger = logging.getLogger(__name__)
 
 
+class BloqueoAntirobots(requests.HTTPError):
+    """La web contestó con su comprobación anti-robots en vez de con el
+    contenido. Hereda de `HTTPError` para que los `except` que ya había la
+    sigan cogiendo: solo cambia el mensaje, que dice lo que pasa de verdad.
+    `motivo` es el texto sin la URL."""
+
+    def __init__(self, motivo: str, url: str = "", response=None) -> None:
+        super().__init__(f"{motivo}: {url}" if url else motivo, response=response)
+        self.motivo = motivo
+
+
+def motivo_antirobots(resp) -> Optional[str]:
+    """Texto legible si `resp` es una comprobación anti-robots conocida; si
+    no, None.
+
+    Reconoce la de Cloudflare: cabecera `cf-mitigated: challenge`, con
+    cualquier código (Workday la sirve como 429 desde el 16/11/2026; Colejobs,
+    como 403). Sin esto el probe decía «posible parser roto», el log «429 Too
+    Many Requests», y Workday pasó cinco semanas sin leerse sin que nadie lo
+    viera (D63).
+    """
+    headers = getattr(resp, "headers", None)
+    valor = headers.get("cf-mitigated") if hasattr(headers, "get") else None
+    if isinstance(valor, str) and valor.strip().lower() == "challenge":
+        return f"bloqueada por el anti-robots de Cloudflare (HTTP {resp.status_code})"
+    return None
+
+
+def comprobar_respuesta(resp) -> None:
+    """`resp.raise_for_status()` que distingue el anti-robots: lanza
+    `BloqueoAntirobots` si la respuesta es una comprobación anti-robots y, si
+    no, hace lo de siempre."""
+    motivo = motivo_antirobots(resp)
+    if motivo:
+        raise BloqueoAntirobots(motivo, getattr(resp, "url", "") or "", response=resp)
+    resp.raise_for_status()
+
+
 @dataclass
 class RawItem:
     """
@@ -125,6 +163,18 @@ class Source(ABC):
                 "detail": str(exc),
             }
 
+        # Anti-robots antes que el código: con él, el 429 o el 403 no son un
+        # límite ni una URL caída, y el 200 no es el contenido (D63).
+        motivo = motivo_antirobots(resp)
+        if motivo:
+            return {
+                "name": self.name,
+                "status": "error",
+                "code": resp.status_code,
+                "url": self.probe_url,
+                "detail": motivo,
+            }
+
         if resp.status_code >= 400:
             return {
                 "name": self.name,
@@ -146,15 +196,27 @@ class Source(ABC):
                 "status": "error",
                 "code": resp.status_code,
                 "url": self.probe_url,
-                "detail": f"content-check falló: {exc}",
+                "detail": (str(exc) if isinstance(exc, BloqueoAntirobots)
+                           else f"content-check falló: {exc}"),
             }
         if count == 0:
-            detail = "HTTP OK pero el selector no devolvió elementos (posible parser roto)"
             # Fuentes con varios listados dicen cuál está vacío: `url` es solo
-            # `probe_url` y puede no ser el roto.
-            empty = getattr(self, "probe_empty_listings", None)
-            if empty:
-                detail += " — listados vacíos: " + ", ".join(empty)
+            # `probe_url` y puede no ser el roto. Si alguno estaba bloqueado
+            # por el anti-robots, eso va delante: no es un parser roto (D63).
+            bloqueados = getattr(self, "probe_blocked_listings", None) or {}
+            empty = [
+                u for u in (getattr(self, "probe_empty_listings", None) or [])
+                if u not in bloqueados
+            ]
+            if bloqueados:
+                detail = "; ".join(sorted(set(bloqueados.values())))
+                detail += " — listados: " + ", ".join(bloqueados)
+                if empty:
+                    detail += " — vacíos: " + ", ".join(empty)
+            else:
+                detail = "HTTP OK pero el selector no devolvió elementos (posible parser roto)"
+                if empty:
+                    detail += " — listados vacíos: " + ", ".join(empty)
             return {
                 "name": self.name,
                 "status": "error",
@@ -180,6 +242,12 @@ class Source(ABC):
         cambiada) y el probe lo marca `error`. Se cuentan contenedores CRUDOS
         —antes del filtro fast-keyword— para no confundir "parser roto" (0
         filas) con "0 ofertas relevantes hoy".
+
+        Las fuentes con varios listados anotan los vacíos en
+        `self.probe_empty_listings` (lista de URLs) y, si saben que alguno lo
+        está porque lo bloquea el anti-robots, `self.probe_blocked_listings`
+        (URL → `BloqueoAntirobots.motivo`), para que el probe no lo dé por
+        parser roto.
         """
         return None
 
@@ -198,7 +266,7 @@ class Source(ABC):
         resp = requests.get(
             url, headers=self._default_headers(), timeout=timeout,
         )
-        resp.raise_for_status()
+        comprobar_respuesta(resp)
         soup = BeautifulSoup(resp.text, "lxml")
         excl = set(exclude_classes)
         count = 0

@@ -36,7 +36,7 @@ import requests
 from vigia import config
 from vigia.config import normalize
 from vigia.profile import get_active_profile
-from vigia.sources.base import RawItem, Source
+from vigia.sources.base import BloqueoAntirobots, RawItem, Source, comprobar_respuesta
 
 logger = logging.getLogger(__name__)
 
@@ -79,12 +79,17 @@ class WorkdaySource(Source):
 
     def probe_content_count(self) -> int:
         counts = {}
+        bloqueados = {}
         for p in _portales():
             try:
                 counts[p.api_url] = len(self._pagina(p, 0).get("jobPostings") or [])
+            except BloqueoAntirobots as exc:
+                counts[p.api_url] = 0
+                bloqueados[p.api_url] = exc.motivo
             except Exception:
                 counts[p.api_url] = 0
         self.probe_empty_listings = [u for u, n in counts.items() if n == 0]
+        self.probe_blocked_listings = bloqueados
         return min(counts.values()) if counts else 0
 
     def fetch(self, since_date: date) -> list[RawItem]:
@@ -106,7 +111,7 @@ class WorkdaySource(Source):
             headers={**self._default_headers(), "Accept": "application/json"},
             timeout=_HTTP_TIMEOUT,
         )
-        resp.raise_for_status()
+        comprobar_respuesta(resp)
         return resp.json()
 
     def _fetch_portal(self, portal: WorkdayPortal, since_date: date) -> list[RawItem]:

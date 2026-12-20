@@ -49,7 +49,7 @@ import requests
 from vigia import config
 from vigia.config import normalize
 from vigia.profile import get_active_profile
-from vigia.sources.base import RawItem, Source
+from vigia.sources.base import RawItem, Source, comprobar_respuesta
 
 logger = logging.getLogger(__name__)
 
@@ -160,7 +160,7 @@ class SapSuccessfactorsSource(Source):
                 resp = requests.get(
                     url, headers=self._default_headers(), timeout=20
                 )
-                resp.raise_for_status()
+                comprobar_respuesta(resp)
             except Exception as exc:
                 logger.warning("%s search error (startrow=%d): %s", emp.code, startrow, exc)
                 self.last_errors.append(f"{emp.code} startrow={startrow}: {exc}")

@@ -8,7 +8,8 @@ Procedimientos paso a paso. Las reglas (el porqué) están en `CLAUDE.md`; aquí
 PYTHONIOENCODING=utf-8 python -m pytest tests -q --capture=no
 ```
 
-- Resultado esperado a v0.17.1: **621 passed, 2 skipped**.
+- Resultado esperado a v0.17.2: **632 passed, 2 skipped**.
+- En las sesiones en la nube de Claude, el script de arranque del entorno deja un `python3.9` con el núcleo y pytest instalados (D65): `python3.9 -m pytest tests -q`.
 - Sin `PYTHONIOENCODING=utf-8`, en Windows falla `test_probe.py::test_exit_code_1_si_alguna_fuente_falla`: la consola cp1252 no sabe escribir el `→`. Lo mismo les pasa a `--probe` y `--dry-run`.
 - `--capture=no` hace falta en las consolas que rompen la captura de pytest.
 - Si faltan dependencias (`No module named 'requests'`), instala el núcleo en un entorno aparte: `python -m venv <dir>` y `<dir>/Scripts/python -m pip install -e .`.
@@ -39,6 +40,8 @@ gh run view <id> -R tragabytes/<bot> --log | grep -E "WARNING|errores|DetailWatc
 ```
 
 Síntoma típico de pérdida silenciosa: `<fuente> 2 raw items, 1 errores` con el probe en verde.
+
+`bloqueada por el anti-robots de Cloudflare (HTTP 429)` (o 403), en el log, en el probe o en la issue de salud: la web contesta con su comprobación anti-robots en vez de con el contenido. No es un límite de peticiones ni un parser roto, así que esperar o reintentar no lo arregla. No se fuerza (nada de cambiar el User-Agent, proxies ni navegadores): se mira desde cuándo pasa y Laureano decide si se desactiva la fuente, como Colejobs y Workday en docencia (D63). Desde otro sitio puede responder bien: Cloudflare decide por cliente y por origen, no por la URL.
 
 Run en rojo con `Telegram no respondió: N mensajes guardados para el próximo run`: no se ha perdido nada. Cada envío se reintenta 3 veces; lo que no sale queda en la tabla `pending_messages` de la base de datos y el siguiente daily lo reenvía con la marca «Con retraso» (D48).
 
