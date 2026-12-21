@@ -163,3 +163,13 @@ Desde el lunes 16/11, los tres portales de Workday de docencia (CEU, ISP Madrid 
 | D65 | **Script de arranque en el entorno de la nube «vigia-core»** (lo pidió Laureano el 20/12): Python 3.9 de `uv` en `/opt/vigia-py39`, el núcleo de la sesión instalado en modo editable con pytest, y un lanzador `python3.9` | El contenedor trae 3.13 y la regla 8 pide 3.9. Ojo: los tests de los bots corren contra el núcleo de la sesión, no contra la etiqueta de su `requirements.txt` | Quitar el script en la configuración del entorno, en claude.ai |
 | D66 | **El agente semanal del núcleo separa «BLOQUEADA»** de «ACCIONABLE»: un bloqueo anti-robots se cuenta en el informe y no se toca | Daba Workday por parser roto cada semana; arreglar un parser que no está roto no sirve, y esquivar el bloqueo no se hace | Quitar ese punto del prompt de `weekly-health-agent.yml` |
 | D67 | **v0.17.2** (arreglo: cambian mensajes y el DetailWatcher). Hay que subir los dos bots | Enfermería solo gana los mensajes | Volver el `requirements.txt` de cada bot a v0.17.1 |
+
+## 21/12: la etiqueta del núcleo se crea sola al fusionar
+
+Las sesiones de Claude en la nube solo pueden subir a su propia rama: no crean etiquetas ni con `git push` ni con la API, y no hay permiso que lo cambie. Para publicar la v0.17.2 hacía falta que Laureano creara la etiqueta a mano, y no quería. **Laureano aprobó (21/12)** que la cree un workflow.
+
+| # | Decisión | Motivo | Cómo se deshace |
+|---|---|---|---|
+| D68 | **Workflow `tag-version`**: en cada entrada a `main` que toque `pyproject.toml` (o el propio workflow), lee `version` y crea la etiqueta ligera `vX.Y.Z` sobre el commit si no existe. Subir el número en `pyproject.toml` pasa a ser el paso que publica (ya lo era en `MANTENIMIENTO.md` §5) | Publicar sin depender de nadie; mismo tipo de etiqueta que las anteriores (ligera, sin «release») | Borrar `.github/workflows/tag-version.yml` y volver a crear la etiqueta a mano |
+| D69 | **v0.17.2 apunta al merge del PR de este workflow**, no al del #73 | La etiqueta se creó al fusionarlo; el código del núcleo es el mismo que en el #73, más el workflow | — |
+

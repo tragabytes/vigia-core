@@ -1,0 +1,39 @@
+name: tag-version
+
+# Crea la etiqueta vX.Y.Z cuando entra en main una `version` de pyproject.toml
+# que aún no tiene etiqueta (D68). Los bots instalan el núcleo por etiqueta
+# (MANTENIMIENTO.md §5): fusionar el PR que sube la versión basta para
+# publicarla. Si la etiqueta ya existe, no se toca.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - pyproject.toml
+      - .github/workflows/tag-version.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tag-version
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Etiquetar la versión de pyproject.toml si falta
+        run: |
+          version=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          tag="v${version}"
+          if git ls-remote --exit-code --tags origin "refs/tags/${tag}" > /dev/null; then
+            echo "La etiqueta ${tag} ya existe: no se toca."
+            exit 0
+          fi
+          git tag "${tag}" "${GITHUB_SHA}"
+          git push origin "refs/tags/${tag}"
+          echo "Creada ${tag} sobre ${GITHUB_SHA}."
