@@ -12,6 +12,12 @@ Lee, por este orden:
 3. El `RELEVO.md` del bot que toque (`vigia-enfermeria`, `vigia-docencia`): ahí están sus pendientes.
 4. `MANTENIMIENTO.md`, según lo que toque.
 
+**Estado (21/12, tarde).**
+- **CODEM se lee desde su web** (v0.18.1, D73-D77; en una rama, sin PR todavía). No eran timeouts sueltos: desde el 16/12 el RSS de actualidad fallaba en todos los dailies (6 de 6), porque el servidor de CODEM tarda más de 90 s en generarlo y su cortafuegos corta con un 504; subir el tiempo de espera no sirve. El listado `/actualidad` responde en 3 s, y cada noticia lleva ya su enlace propio (el RSS daba a todas el mismo). «Empleo público» de CODEM no se actualiza desde el 11/11/2025.
+  - **Para publicarla**: PR del núcleo y fusionar (la etiqueta sale sola), y luego subir **enfermería** de v0.17.2 a v0.18.1 (docencia no lee CODEM).
+  - **Por comprobar** en el primer daily de enfermería con v0.18.1: `codem … 0 errores`, la línea `CODEM [actualidad]: N items relevantes (M noticias en el periodo, 1 páginas)` y el probe de `codem` en `ok` sobre `https://www.codem.es/actualidad`. Ese primer daily puede traer noticias de CODEM de los días anteriores que el RSS no llegó a leer: es lo perdido, no repeticiones (D75).
+- **InfoJobs (enfermería)**: la API sigue abierta (`api.infojobs.net/api/9/offer`, búsqueda por palabra, provincia y tipo de contrato). Falta la clave de Laureano: se crea una aplicación en developer.infojobs.net con su cuenta de InfoJobs, que da un *Client ID* y un *Client Secret*. Con ella se prueban búsquedas reales y se decide con criterio de abandono.
+
 **Estado (21/12).**
 - **v0.17.2 publicada** con etiqueta automática (D68-D69): desde ahora, fusionar a `main` un `pyproject.toml` con versión nueva crea la etiqueta. Docencia y enfermería se suben a ella el 21/12.
 - **Workday desactivada en docencia** (vigia-docencia#60). La issue de salud #55 de docencia debería cerrarse sola en el próximo probe.
@@ -27,7 +33,7 @@ Lee, por este orden:
 **Estado (20/12).**
 - **Workday (docencia) llevaba cinco semanas sin leerse** (D63-D67): desde el 16/11, un 429 a la primera petición en los tres portales, todos los días, con el daily en verde. Es la comprobación anti-robots de Cloudflare (lo de «un solo día» del 19/12 era un error). Laureano decidió desactivarla en docencia. **v0.17.2** (publicada el 21/12): el probe, el log y el DetailWatcher dicen `bloqueada por el anti-robots de Cloudflare (HTTP N)` en vez de «Too Many Requests» o «posible parser roto», el DetailWatcher deja de abrir Workday y el agente semanal ya no da un bloqueo por parser roto.
 - **Entorno de la nube con Python 3.9** (D65): el script de arranque del entorno «vigia-core» deja `python3.9 -m pytest` listo en cada sesión nueva. Probado el 21/12 (ver 21/12).
-- **CODEM (enfermería)**: su RSS de actualidad dio timeout (60 s) en 5 de los 10 últimos dailies. Sin mirar.
+- **CODEM (enfermería)**: su RSS de actualidad dio timeout (60 s) en 5 de los 10 últimos dailies. ~~Sin mirar.~~ Mirado y arreglado el 21/12 (ver 21/12, tarde).
 
 **Estado (19/12).**
 - **Telegram lento ya no hace perder avisos** (v0.17.1, D48-D53): publicada el 19/12 y los dos bots ya la usan (docencia saltó desde v0.16.2). Por comprobar en el primer run de cada bot que falle Telegram: el run sale en rojo con `Telegram no respondió: N mensajes guardados` y el siguiente daily los manda con «Con retraso». Docencia perdió así el 18/12 la oposición de Secundaria de la Generalitat Valenciana (Geografía e Historia, plazo hasta el 29/12); Laureano iba a preguntar si llegó. Si no llegó, el recordatorio de 7 días sale hacia el 22/12.

@@ -16,7 +16,7 @@ from __future__ import annotations
 from vigia.profile import Profile
 from vigia.sources.canal_isabel_ii_calendario import CanalIsabelIICalendarioSource
 from vigia.sources.cm_ficha_enfermeria import ComunidadMadridFichaEnfermeriaSource
-from vigia.sources.codem import CODEMSource
+from vigia.sources.codem import CODEMListadoSource
 from vigia.sources.epreselec import EpreselecEmpresa
 from vigia.sources.isciii import ISCIIISource
 from vigia.sources.rtve import RTVESource
@@ -481,11 +481,11 @@ DEFAULT = Profile(
     # Las bolsas y las interinidades públicas sí llegan: no se excluyen
     # "bolsa" ni "interinaje".
     excluded_process_types=("temporal",),
-    # Fuentes específicas del perfil enfermería (no genéricas): el feed del
+    # Fuentes específicas del perfil enfermería (no genéricas): las noticias del
     # Colegio de Enfermería de Madrid y los hash-watchers sanitarios. El core
     # NO las conoce; las registra el perfil.
     extra_sources={
-        "codem": CODEMSource,
+        "codem": CODEMListadoSource,
         "cm_ficha_enfermeria": ComunidadMadridFichaEnfermeriaSource,
         "isciii": ISCIIISource,
         "canal_isabel_ii_calendario": CanalIsabelIICalendarioSource,
