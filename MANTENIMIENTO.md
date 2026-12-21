@@ -8,7 +8,7 @@ Procedimientos paso a paso. Las reglas (el porqué) están en `CLAUDE.md`; aquí
 PYTHONIOENCODING=utf-8 python -m pytest tests -q --capture=no
 ```
 
-- Resultado esperado a v0.17.2: **632 passed, 2 skipped**.
+- Resultado esperado a v0.18.0: **637 passed, 2 skipped**.
 - En las sesiones en la nube de Claude, el script de arranque del entorno deja un `python3.9` con el núcleo y pytest instalados (D65): `python3.9 -m pytest tests -q`.
 - Sin `PYTHONIOENCODING=utf-8`, en Windows falla `test_probe.py::test_exit_code_1_si_alguna_fuente_falla`: la consola cp1252 no sabe escribir el `→`. Lo mismo les pasa a `--probe` y `--dry-run`.
 - `--capture=no` hace falta en las consolas que rompen la captura de pytest.

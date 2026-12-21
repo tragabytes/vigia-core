@@ -383,7 +383,8 @@ def main() -> None:
     if thresholds:
         max_t = max(thresholds)
         now_iso = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
-        for rem in storage.iter_items_with_open_deadline(today):
+        sin_recordatorio = tuple(get_active_profile().deadline_reminder_excluded_types)
+        for rem in storage.iter_items_with_open_deadline(today, sin_recordatorio):
             try:
                 days_left = (date.fromisoformat(rem.deadline_inscripcion) - today).days
             except (ValueError, TypeError):
