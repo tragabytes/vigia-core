@@ -23,10 +23,10 @@ Spec: [`spec.md`](spec.md). Preguntas respondidas por Laureano el 18/12/2026 («
 ## Cierre
 - [x] Suite completa en verde sin tocar tests existentes (614 passed, 2 skipped); suites de enfermería (11) y docencia (80) en verde con este núcleo; versión 0.17.0
 - [x] DECISIONES (D40-D47), RELEVO del núcleo (una línea aquí y la 002 aparcada), MANTENIMIENTO (número de la suite)
-- [ ] PR del núcleo con CI en verde → **«sigue» de Laureano** → fusionar y etiqueta v0.17.0
-- [ ] vigia-enfermeria a v0.17.0: PR con CI en verde (instala la etiqueta, smoke y dry-run) → **«sigue»** → fusionar
-- [ ] Primer daily real: ninguna línea `DetailWatcher snapshot` de ePreselec; `ePreselec: … (2 empresas)`; ningún aviso temporal
-- [ ] Una semana después: comprobar E-001 a E-004 en la base de producción y cerrar la spec
+- [x] PR del núcleo con CI en verde → **«sigue» de Laureano** → fusionar y etiqueta v0.17.0
+- [x] vigia-enfermeria a v0.17.0: PR con CI en verde (instala la etiqueta, smoke y dry-run) → **«sigue»** → fusionar (luego v0.17.1 y v0.17.2)
+- [x] Primer daily real: ninguna línea `DetailWatcher snapshot` de ePreselec; `ePreselec: … (2 empresas)`; ningún aviso temporal (comprobado el 21/12 en los dailies del 19/12 y el 21/12; el 19/12 SPMAS dio un anti-robots de un día)
+- [ ] Una semana después (hacia el 28/12): comprobar E-001 a E-004 en la base de producción y cerrar la spec
 
 ## Aprendido
 - **Simulación con la base de producción** (avisos del 1/11 al 18/12): de 62 quedarían 9, todos actos de la oposición pública (Comunidad de Madrid, Getafe, Donostia). Se van los 53 de SPMAS: 48 repeticiones del vigilante y 5 ofertas, temporales o de su propia red.
