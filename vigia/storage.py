@@ -580,28 +580,40 @@ class Storage:
     # ------------------------------------------------------------------
 
     def iter_items_with_open_deadline(
-        self, today: Optional[date] = None
+        self,
+        today: Optional[date] = None,
+        excluded_types: Iterable[str] = (),
     ) -> list[DeadlineReminder]:
         """Devuelve los items con `deadline_inscripcion` aún abierto (>= hoy)
         y relevantes (o sin clasificar), como `DeadlineReminder`.
 
-        Excluye los marcados como falsos positivos (`is_relevant = 0`). El
-        cálculo de `days_left` y la decisión de qué umbral avisar viven en
-        `main.py`; aquí solo se filtra por deadline futuro.
+        Excluye los marcados como falsos positivos (`is_relevant = 0`) y los
+        de un `process_type` de `excluded_types` (los que el perfil no quiere
+        recordar; un item sin `process_type` sí entra). El cálculo de
+        `days_left` y la decisión de qué umbral avisar viven en `main.py`;
+        aquí solo se filtra por deadline futuro.
         """
         if today is None:
             today = date.today()
+        excluded = list(excluded_types)
+        filtro_tipo = ""
+        if excluded:
+            placeholders = ",".join("?" * len(excluded))
+            filtro_tipo = (
+                f"AND (process_type IS NULL OR process_type NOT IN ({placeholders}))"
+            )
         cur = self._conn.execute(
-            """
+            f"""
             SELECT id_hash, titulo, url, organismo, url_inscripcion,
                    deadline_inscripcion, deadline_estimated
             FROM items
             WHERE deadline_inscripcion IS NOT NULL
               AND deadline_inscripcion >= ?
               AND (is_relevant IS NULL OR is_relevant = 1)
+              {filtro_tipo}
             ORDER BY deadline_inscripcion ASC
             """,
-            (today.isoformat(),),
+            (today.isoformat(), *excluded),
         )
         return [
             DeadlineReminder(

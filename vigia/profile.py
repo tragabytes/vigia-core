@@ -66,6 +66,11 @@ class Profile:
     # Días antes del cierre en los que se re-avisa de una convocatoria abierta
     # (un único aviso por umbral). Vacío = desactiva los recordatorios.
     deadline_reminder_days: tuple[int, ...] = (7, 3, 1)
+    # Tipos de proceso (`process_type` del enricher) que NO reciben
+    # recordatorios: se avisan una vez, al salir. Un item sin clasificar sí
+    # los recibe. Vacío = todos los reciben. Docencia excluye las ofertas de
+    # trabajo ("privada", "ele"): solo se recuerdan los plazos públicos (D70).
+    deadline_reminder_excluded_types: tuple[str, ...] = ()
 
     # --- Enricher: anclas de snippet para la sección de PLAZO ---
     # Términos genéricos de convocatoria pública española alrededor de los
