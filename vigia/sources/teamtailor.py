@@ -32,7 +32,7 @@ import requests
 from vigia import config
 from vigia.config import normalize
 from vigia.profile import get_active_profile
-from vigia.sources.base import RawItem, Source
+from vigia.sources.base import BloqueoAntirobots, RawItem, Source, comprobar_respuesta
 
 logger = logging.getLogger(__name__)
 
@@ -63,12 +63,17 @@ class TeamtailorSource(Source):
 
     def probe_content_count(self) -> int:
         counts = {}
+        bloqueados = {}
         for p in _portales():
             try:
                 counts[p.rss_url] = len(_items(self._get(p.rss_url)))
+            except BloqueoAntirobots as exc:
+                counts[p.rss_url] = 0
+                bloqueados[p.rss_url] = exc.motivo
             except Exception:
                 counts[p.rss_url] = 0
         self.probe_empty_listings = [u for u, n in counts.items() if n == 0]
+        self.probe_blocked_listings = bloqueados
         return min(counts.values()) if counts else 0
 
     def fetch(self, since_date: date) -> list[RawItem]:
@@ -88,7 +93,7 @@ class TeamtailorSource(Source):
 
     def _get(self, url: str) -> bytes:
         resp = requests.get(url, headers=self._default_headers(), timeout=_HTTP_TIMEOUT)
-        resp.raise_for_status()
+        comprobar_respuesta(resp)
         return resp.content
 
     def _parse(

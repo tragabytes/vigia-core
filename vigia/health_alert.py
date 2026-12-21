@@ -3,7 +3,7 @@ Alerta de salud de fuentes vía GitHub issue.
 
 Lee el `sources_status.json` que produce `--probe` y mantiene UNA issue de salud
 por repositorio: la abre/actualiza cuando hay fuentes en `status == "error"`
-(URL caída o selector roto) y la cierra cuando todo vuelve a estar OK.
+(URL caída, selector roto o anti-robots) y la cierra cuando todo vuelve a estar OK.
 
 La señal es el PROBE, no los `last_errors` del pipeline (dominados por timeouts
 transitorios) — así la alerta es señal, no ruido.
@@ -114,8 +114,9 @@ def _render_body(failing: list[dict]) -> str:
         _MARKER,
         f"<!-- set:{_source_set(failing)} -->",
         "",
-        "El probe diario ha detectado fuentes con **error** (URL caída o selector",
-        "roto). Los timeouts transitorios quedan fuera: esto apunta a un fallo real.",
+        "El probe diario ha detectado fuentes con **error** (URL caída, selector",
+        "roto o bloqueo del anti-robots). Los timeouts transitorios quedan fuera:",
+        "esto apunta a un fallo real. Un bloqueo del anti-robots no se fuerza.",
         "",
         "| Fuente | Code | Detalle | URL |",
         "|---|---|---|---|",

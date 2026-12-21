@@ -12,13 +12,18 @@ Lee, por este orden:
 3. El `RELEVO.md` del bot que toque (`vigia-enfermeria`, `vigia-docencia`): ahí están sus pendientes.
 4. `MANTENIMIENTO.md`, según lo que toque.
 
+**Estado (20/12).**
+- **Workday (docencia) llevaba cinco semanas sin leerse** (D63-D67): desde el 16/11, un 429 a la primera petición en los tres portales, todos los días, con el daily en verde. Es la comprobación anti-robots de Cloudflare (lo de «un solo día» del 19/12 era un error). Laureano decidió desactivarla en docencia. **v0.17.2** (preparada en la rama `claude/cool-keller-30lfx9`, sin publicar): el probe, el log y el DetailWatcher dicen `bloqueada por el anti-robots de Cloudflare (HTTP N)` en vez de «Too Many Requests» o «posible parser roto», el DetailWatcher deja de abrir Workday y el agente semanal ya no da un bloqueo por parser roto. Falta: PR, etiqueta y subir los dos bots (`MANTENIMIENTO.md` §5).
+- **Entorno de la nube con Python 3.9** (D65): el script de arranque del entorno «vigia-core» deja `python3.9 -m pytest` listo en cada sesión nueva. Sin probar aún en una sesión nueva.
+- **CODEM (enfermería)**: su RSS de actualidad dio timeout (60 s) en 5 de los 10 últimos dailies. Sin mirar.
+
 **Estado (19/12).**
 - **Telegram lento ya no hace perder avisos** (v0.17.1, D48-D53): publicada el 19/12 y los dos bots ya la usan (docencia saltó desde v0.16.2). Por comprobar en el primer run de cada bot que falle Telegram: el run sale en rojo con `Telegram no respondió: N mensajes guardados` y el siguiente daily los manda con «Con retraso». Docencia perdió así el 18/12 la oposición de Secundaria de la Generalitat Valenciana (Geografía e Historia, plazo hasta el 29/12); Laureano iba a preguntar si llegó. Si no llegó, el recordatorio de 7 días sale hacia el 22/12.
 - **Prueba de Haiku cerrada** (Laureano, 19/12, D54-D55): docencia se queda con Haiku 5.5 y Sonnet 4.6 de forma fija; se avisa si cualquiera de los dos dice SÍ. Haiku solo no sirve, pero ve ofertas de español en el extranjero que Sonnet 4.6 no ve.
 - **TES (docencia) se lee desde su mapa de ofertas**, a prueba hasta el 8/1/2027 (D56-D59). Llevaba desde el 19/11 dando 0 ofertas sin error: no la bloqueaba GitHub, sino una comprobación anti-robots que salta con cualquier petición automática. El `RELEVO.md` de docencia dice qué mirar y cuándo se abandona.
 - **El daily lo lanza cron-job.org a las 9:00** (Laureano, 19/12, D60-D62): GitHub lo arrancaba con 7-13 h de retraso y mover el minuto no ayuda. Los bots ya no corren dos dailies a la vez. **Montado el 19/12**: enfermería a las 9:00 y docencia a las 9:05, de lunes a viernes; las dos pruebas dieron 204 y lanzaron un daily de verdad. La clave caduca el 19/12/2027 (`MANTENIMIENTO.md` §8). Por comprobar el lunes 21/12: un run `workflow_dispatch` hacia las 08:00 UTC en cada bot.
 - **Pendiente de la revisión del 19/12** (propuesta a Laureano, sin decidir):
-  - El 18/12, Workday dio 429 en los tres colegios de docencia (un solo día; sin mirar).
+  - ~~El 18/12, Workday dio 429 en los tres colegios de docencia (un solo día; sin mirar).~~ No era un día: cinco semanas (ver 20/12).
   - Docencia manda hasta 22 recordatorios al día (721 desde octubre), casi todos de ofertas de español en el extranjero.
   - Fuentes nuevas: probar la API de InfoJobs en enfermería (necesita una clave suya), con criterio de abandono.
   - PR #65 del núcleo choca con lo actual (su D40 ya la usa la spec 003): cerrarlo o rehacerlo.

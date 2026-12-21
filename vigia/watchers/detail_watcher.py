@@ -30,6 +30,9 @@ origen y el usuario reconoce de qué proceso viene la alerta.
 Sources excluidos (`EXCLUDED_SOURCES`):
 - BOE/BOCM/CODEM: el item ES el detalle, no hay sub-página dinámica que vigilar.
 - BOAM/Ayto Madrid/Metro Madrid/Administración GOB: stubs por WAF, GET fallará.
+- `workday`: desde el 16/11/2026, Cloudflare contesta a los servidores con su
+  comprobación anti-robots (429), también en la página de cada oferta: el
+  vigilante releía cada día la misma oferta guardada y fallaba (D64).
 - `ciemat`: el cert de www.ciemat.es no envía el intermedio, así que el GET
   genérico (verify=True por defecto) revienta con SSLError en cada run. La
   fuente está además desactivada en el perfil; excluirla aquí evita el ruido.
@@ -71,7 +74,7 @@ import requests
 
 from vigia.config import USER_AGENT
 from vigia.sources._html import extract_clean_text
-from vigia.sources.base import RawItem
+from vigia.sources.base import RawItem, comprobar_respuesta
 from vigia.storage import Storage
 
 logger = logging.getLogger(__name__)
@@ -95,6 +98,9 @@ EXCLUDED_SOURCES = frozenset({
     "boe", "bocm", "codem", "datos_madrid",
     # WAF / stubs:
     "boam", "ayuntamiento_madrid", "metro_madrid", "administracion_gob",
+    # Anti-robots de Cloudflare a los servidores desde el 16/11/2026, también
+    # en la página de cada oferta (D64):
+    "workday",
     # GET genérico inviable: el cert de www.ciemat.es no envía el intermedio,
     # así que el GET con verify=True (default) revienta con SSLError en cada
     # run. La fuente ciemat está además desactivada (ver _default_profile);
@@ -237,9 +243,10 @@ class DetailWatcher:
                 headers={"User-Agent": USER_AGENT},
                 timeout=self.timeout,
             )
-            resp.raise_for_status()
+            comprobar_respuesta(resp)
         except Exception as exc:
-            msg = f"{source} {url}: {exc}"
+            # Con anti-robots basta el motivo: la URL ya va delante.
+            msg = f"{source} {url}: {getattr(exc, 'motivo', None) or exc}"
             logger.warning("DetailWatcher GET: %s", msg)
             self.last_errors.append(msg)
             return None
