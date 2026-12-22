@@ -93,3 +93,9 @@ def test_el_resumen_no_contradice_la_fecha_corregida():
         "summary": "Cierra el 25 de diciembre de 2026."})
     assert i.next_action == "Elegir plaza (hasta aprox. 28/12/2026)."
     assert i.summary == "Cierra el 28 de diciembre de 2026."
+
+
+def test_un_dia_que_no_existe_no_deja_la_convocatoria_sin_resumir():
+    """La excepción haría que se volviera a pagar la IA cada día."""
+    assert _enriquecido(deadline_inscripcion="2027-02-30", deadline_estimated=True,
+                        summary="Cierra pronto") == ("2027-01-21", True)

@@ -19,7 +19,7 @@ Sin fecha: la oferta de empleo de 2025 del Ayuntamiento de Madrid trae 6 plazas 
 
 **¿Miramos en el sitio correcto?** Sí en general. Fallaba qué se abría y qué se descartaba: en 2026 no se abrió **ninguno** de los 5.051 anuncios de ayuntamientos del BOCM, y así llegó 20 días tarde la plaza fija de Getafe.
 
-**Cómo está:** todo en la v0.19.0, en [vigia-core#78](https://github.com/tragabytes/vigia-core/pull/78), con 746 tests en verde. **Nada está en producción hasta que se fusione**; después, los PR de los dos bots.
+**Cómo está:** todo en la v0.19.0, en [vigia-core#78](https://github.com/tragabytes/vigia-core/pull/78), con 747 tests en verde. **Nada está en producción hasta que se fusione**; después, los PR de los dos bots.
 
 **Lo que decides tú:**
 - ❓ **Encender el mensaje claro y las otras propuestas** (D90): están en [`ejemplos.md`](specs/004-revision-nocturna/ejemplos.md), con el antes y el después. Recomiendo las cuatro primeras.

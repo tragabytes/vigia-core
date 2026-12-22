@@ -879,7 +879,10 @@ def _cambiar_fecha(texto: Optional[str], vieja: Optional[str], nueva: date) -> O
     """Sustituye en `texto` la fecha `vieja` (YYYY-MM-DD), escrita como sea."""
     if not texto or not vieja:
         return texto
-    v = date.fromisoformat(vieja)
+    try:
+        v = date.fromisoformat(vieja)
+    except ValueError:  # la IA dio un día que no existe (30 de febrero)
+        return texto
     texto = re.sub(rf"\b0?{v.day}/0?{v.month}/{v.year}\b", nueva.strftime("%d/%m/%Y"), texto)
     texto = texto.replace(vieja, nueva.isoformat())
     return re.sub(
