@@ -17,6 +17,7 @@ Spec: [`spec.md`](spec.md).
 ## F · Averías largas (v0.19.0)
 - [x] Racha de días sin leer por fuente, en la base y en el dashboard; issue asignada a los 3 días
 - [ ] Primera avería real: llega el correo de GitHub
+- [ ] Para otra sesión (aprobado por Laureano, 22/12): la issue de salud, solo a los 3 días seguidos y sin contar el probe si ese día se leyó bien (`RELEVO.md`, pendiente 6)
 
 ## H · Plazos en días hábiles (v0.19.0)
 - [x] `vigia/plazos.py`, contrastado con 483 lecturas del BOE de octubre a diciembre (103 con plazo claro)

@@ -31,7 +31,7 @@ Lee, por este orden:
 3. **InfoJobs**: falta la clave de Laureano.
 4. **Quitar del panel** las cuatro fuentes que no leen nada (`metro_madrid`, `boam`, `ayuntamiento_madrid`, `administracion_gob`).
 5. **Que el primer cambio de una página diga qué ha cambiado.** Desde la v0.20.0 ya no parece una novedad, pero solo dice «ha cambiado»: `main.py` compara con el texto guardado en `items`, vacío en el primer cambio, aunque `detail_snapshots` sí tiene el anterior.
-6. **Que la issue de salud avise solo de averías de verdad** (propuesto a Laureano el 22/12, sin decidir). Hoy se abre por un fallo suelto del probe aunque la fuente se haya leído bien. Propuesta: abrirla solo a los 3 días seguidos (`DIAS_AVERIA`, `health_alert.py`) y no contar el fallo del probe si ese día la lectura trajo algo; el fallo de un día se sigue viendo en el panel. De paso, mirar por qué el probe de `las_rozas` encuentra a veces 0 filas (16, 19 y 21/12; el 22/12 había 391).
+6. **Que la issue de salud avise solo de averías de verdad** (**aprobado por Laureano el 22/12, para una sesión nueva**; hacerlo después de comprobar los dailies del 23/12). Hoy se abre por un fallo suelto del probe aunque la fuente se haya leído bien. Qué hacer: abrirla solo a los 3 días seguidos (`DIAS_AVERIA`, `health_alert.py`) y no contar el fallo del probe si ese día la lectura trajo algo; el fallo de un día se sigue viendo en el panel. De paso, mirar por qué el probe de `las_rozas` encuentra a veces 0 filas (16, 19 y 21/12; el 22/12 había 391).
 7. **Febrero**: quitar `RESCATE` de `tes.py` en docencia.
 
 **Estado (21/12, tarde).**
