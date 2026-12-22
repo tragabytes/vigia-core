@@ -14,14 +14,14 @@ Lee, por este orden:
 
 **Estado (22/12).** Revisión nocturna (spec 004) publicada en la v0.19.0, y lo que contestó Laureano por la mañana en la **v0.20.0** (D93-D98): mensaje claro en los dos bots; en enfermería, varias especialidades, seguimiento 365 días, calendario del Canal y plazas sin especialidad; en docencia, 18 ofertas de TES rescatadas. **Todo desplegado**: núcleo [#79](https://github.com/tragabytes/vigia-core/pull/79) con su etiqueta, [docencia #65](https://github.com/tragabytes/vigia-docencia/pull/65) y [enfermería #64](https://github.com/tragabytes/vigia-enfermeria/pull/64), con el CI en verde. No queda ningún PR abierto. El primer daily con esta versión es el del 23/12.
 
-**Preparado y sin fusionar (22/12, tarde): v0.21.0** (D99-D104), en la rama `claude/wizardly-meitner-eo78b5` de vigia-core y vigia-docencia. Trae la issue de salud solo por averías, la EGOA y el prompt de docencia. Laureano dio el visto bueno; se fusiona **después de comprobar los dailies del 23/12**, para no mezclar causas si algo sale raro. Orden: núcleo → comprobar que sale la etiqueta v0.21.0 → en los dos bots, `requirements.txt` a v0.21.0 y fusionar con el CI en verde.
+**Preparado y sin fusionar (22/12, tarde): v0.21.0** (D99-D107), en la rama `claude/wizardly-meitner-eo78b5` de vigia-core y vigia-docencia. Trae la issue de salud solo por averías, la EGOA, el prompt de docencia, la promoción interna sin descartar, el panel sin las cuatro fuentes que no leen nada y el primer cambio de una página explicado. Laureano dio el visto bueno; se fusiona **después de comprobar los dailies del 23/12**, para no mezclar causas si algo sale raro. Orden: núcleo → comprobar que sale la etiqueta v0.21.0 → en los dos bots, `requirements.txt` a v0.21.0 y fusionar con el CI en verde.
 - **Qué comprobar en el primer daily con v0.21.0**: enfermería, `Se vuelve a preguntar a la IA por …BOE-A-2026-26700` y el aviso de la EGOA (31 plazas, cierra el 21/1/2027); que las issues #58 y #64 se cierren solas; docencia, en la siguiente publicación de listados de interinos, `listado del … con N especialidades` y ningún aviso si no están las nuestras.
 - **En febrero**: quitar `volver_a_preguntar` del perfil de enfermería.
 
 **Empieza por aquí: comprobar los dailies del 23/12** (enfermería a las 9:00 y docencia a las 9:05, hora de Madrid) y contar a Laureano cómo salieron:
 - Los dos: el mensaje sale con el formato nuevo (`🔗 [BOE] · …`) y `Telegram: mensaje enviado a N/N`.
 - Enfermería: `canal_isabel_ii_calendario 1 raw items, 0 errores` (llega un aviso con las notas definitivas de la convocatoria 245) y más páginas en el DetailWatcher (unas 7).
-- Enfermería: puede llegar «Diplomado Universitario de Enfermería (DUE)» de **Las Rozas** (PI-03/2024): son 2 plazas de **promoción interna** en fase de admitidos, no sirve. Si llega, decidir con Laureano si la promoción interna se descarta.
+- Enfermería: puede llegar «Diplomado Universitario de Enfermería (DUE)» de **Las Rozas** (PI-03/2024): son 2 plazas de **promoción interna**, en fase de admitidos. Está bien que llegue: Laureano no quiere descartarlas (D105).
 - Enfermería: llega la **plaza de San Fernando de Henares** (BOCM del 22/12, n.º 84: 1 plaza de Enfermero/a, laboral fijo con contrato de relevo) con cierre hacia el **11/1/2027**. Es la primera sin especialidad; el simulacro del CI ya la encontró.
 - Docencia: 18 ofertas de TES con su plazo.
 - Los dos: que **el BOE se lea**. El 22/12 no conectó en el daily de docencia ni en el CI de enfermería (`ConnectTimeoutError`), pero sí en el daily de enfermería: depende del servidor de GitHub que toque. El bot pide los 3 últimos días, así que un corte suelto no pierde nada; si dura 3 días, sí, y saltará la issue de avería.
@@ -34,8 +34,8 @@ Lee, por este orden:
 1. ~~EGOA en el prompt de enfermería.~~ Hecho, en la v0.21.0 (D101, D102).
 2. ~~Prompt de docencia.~~ Hecho, en su rama (D103, D104).
 3. **InfoJobs**: falta la clave de Laureano.
-4. **Quitar del panel** las cuatro fuentes que no leen nada (`metro_madrid`, `boam`, `ayuntamiento_madrid`, `administracion_gob`).
-5. **Que el primer cambio de una página diga qué ha cambiado.** Desde la v0.20.0 ya no parece una novedad, pero solo dice «ha cambiado»: `main.py` compara con el texto guardado en `items`, vacío en el primer cambio, aunque `detail_snapshots` sí tiene el anterior.
+4. ~~Quitar del panel las cuatro fuentes que no leen nada.~~ Hecho, en la v0.21.0 (D106).
+5. ~~Que el primer cambio de una página diga qué ha cambiado.~~ Hecho, en la v0.21.0 (D107).
 6. ~~Que la issue de salud avise solo de averías de verdad.~~ Hecho, en la v0.21.0 (D99). Lo de `las_rozas` no era el probe: la página llega sin la tabla y tampoco se leía (D100).
 7. **Febrero**: quitar `RESCATE` de `tes.py` en docencia.
 

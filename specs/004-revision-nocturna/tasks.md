@@ -35,5 +35,5 @@ Spec: [`spec.md`](spec.md).
 - [x] CI en verde y fusión en los dos bots
 - [x] Primer daily de cada bot leído (D92)
 - [x] v0.20.0 (D93-D98): núcleo #79, docencia #65 y enfermería #64 fusionados
-- [ ] v0.21.0 (D99-D104): fusionar núcleo y bots después de leer los dailies del 23/12
+- [ ] v0.21.0 (D99-D107): fusionar núcleo y bots después de leer los dailies del 23/12
 - [ ] Leer los dailies del 23/12 (qué mirar: `RELEVO.md`)
