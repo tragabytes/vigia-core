@@ -134,4 +134,4 @@ El perfil busca esta oposición a propósito (31 plazas del área de Enfermería
 
 - Novedades de RRHH: casi cada semana avisa con «relevancia probable, sin confirmar». Propuesta: que la IA abra el PDF y diga que no si no aparecen las especialidades 590005 ni 592006.
 
-**Los puntos 5 y 6 están sin probar**: se prueban en el workflow `eval-enricher` del núcleo. Un cambio de prompt se nota en todo lo demás, por eso no los he metido.
+**Los puntos 5 y 6, hechos y probados el 22/12** en el workflow `eval-enricher` (v0.21.0, D101-D104). En el de RRHH, los PDF los abre el código y no la IA, que recibe la página sin los enlaces.

@@ -41,6 +41,8 @@ gh run view <id> -R tragabytes/<bot> --log | grep -E "WARNING|errores|DetailWatc
 
 Síntoma típico de pérdida silenciosa: `<fuente> 2 raw items, 1 errores` con el probe en verde.
 
+**Issue «Fuentes averiadas»**: se abre cuando una fuente lleva 3 días seguidos fallando y se cierra sola cuando no queda ninguna así. Un fallo suelto solo se ve en el panel (D99).
+
 `bloqueada por el anti-robots de Cloudflare (HTTP 429)` (o 403), en el log, en el probe o en la issue de salud: la web contesta con su comprobación anti-robots en vez de con el contenido. No es un límite de peticiones ni un parser roto, así que esperar o reintentar no lo arregla. No se fuerza (nada de cambiar el User-Agent, proxies ni navegadores): se mira desde cuándo pasa y Laureano decide si se desactiva la fuente, como Colejobs y Workday en docencia (D63). Desde otro sitio puede responder bien: Cloudflare decide por cliente y por origen, no por la URL.
 
 Run en rojo con `Telegram no respondió: N mensajes guardados para el próximo run`: no se ha perdido nada. Cada envío se reintenta 3 veces; lo que no sale queda en la tabla `pending_messages` de la base de datos y el siguiente daily lo reenvía con la marca «Con retraso» (D48).
@@ -60,6 +62,8 @@ El núcleo se publica **por etiqueta** (sin script de sincronización).
 3. PR y fusionar. La etiqueta `vX.Y.Z` la crea sola el workflow `tag-version` sobre el commit de merge, si aún no existe (D68). Comprobar que salió: `git ls-remote --tags origin vX.Y.Z`. Si no sale (mirar el run de `tag-version` en Actions), se crea a mano: `git tag vX.Y.Z <sha> && git push origin vX.Y.Z`. Las sesiones de Claude en la nube no pueden crear etiquetas: solo suben a su rama.
 4. En **cada bot**: cambiar la línea `vigia-core @ git+https://github.com/tragabytes/vigia-core@vX.Y.Z` de `requirements.txt`, PR y esperar su CI (instala la etiqueta, tests y un dry-run).
 5. Comprobar en el primer daily real de cada bot lo que el arreglo prometía (apartado 3). El dry-run del CI arranca con la base de datos vacía, así que no prueba nada que dependa del estado.
+
+**Si el prompt descartó algo que valía**, corregirlo no basta: ya está en la base como descartado. Añadir su enlace y la fecha de hoy a `volver_a_preguntar` en el perfil y el siguiente daily lo juzga otra vez (D102).
 
 **Si cambia un prompt o el modelo**, probarlo antes de fusionar con la IA real: workflow `eval-enricher` del núcleo, lanzado sobre la rama. No guarda nada ni avisa. Con `perfiles` = `enfermeria` y `modelos` = `claude-sonnet-4-6:-:2048` cuesta unos 0,60 $ y tarda 6 minutos; `solo` limita a los casos cuyo id empiece así. Los casos están en `evals/enricher/casos.json`: añadir uno por cada cosa nueva que el prompt deba distinguir.
 
