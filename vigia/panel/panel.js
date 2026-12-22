@@ -226,11 +226,13 @@ function pintaRadar() {
   $('hilo').setAttribute('d', sel && L.includes(sel) ? `M0 0L${sel.x / z - 100} ${sel.y / z - 100}` : '');
   // La escala, donde menos puntos tape.
   let otra = [-99, -99];
+  const s = sel && L.includes(sel) && [sel.x - sel.corto.length * 4 - 6, sel.x + sel.corto.length * 4 + 6, sel.y - 9, sel.y + 30];
   [['cerca', 40], ['lejos', 70]].forEach(([k, r]) => {
     if ($(k).hidden) return;
     const e = $(k), w = e.offsetWidth, mejor = [90, 60, 120, 270, 300, 240, 30, 150].map((g) => {
       const x = (100 + r * Math.cos(g * Math.PI / 180)) * z - w / 2, y = (100 + r * Math.sin(g * Math.PI / 180)) * z - 8;
-      return [L.filter((p) => p.x > x - 9 && p.x < x + w + 9 && p.y > y - 9 && p.y < y + 25).length + (Math.abs(x - otra[0]) < w && Math.abs(y - otra[1]) < 20 ? 99 : 0), x, y];
+      return [L.filter((p) => p.x > x - 9 && p.x < x + w + 9 && p.y > y - 9 && p.y < y + 25).length + (Math.abs(x - otra[0]) < w && Math.abs(y - otra[1]) < 20 ? 99 : 0)
+        + (s && x < s[1] && x + w > s[0] && y < s[3] && y + 17 > s[2] ? 50 : 0), x, y];
     }).sort((a, b) => a[0] - b[0])[0];
     otra = [mejor[1], mejor[2]]; e.style.left = `${mejor[1]}px`; e.style.top = `${mejor[2]}px`;
   });
