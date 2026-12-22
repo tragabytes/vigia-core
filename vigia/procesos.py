@@ -249,8 +249,13 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
     # Si el último trámite es de hace mucho, no dice nada.
     if f_tramite and f_tramite < movido:
         f_tramite = None
-    escrita = _iso(ficha.get("fecha_limite")) or (
-        _hasta_escrito(pasos) if f_tramite and calculado else None)
+    # La IA ve también el plazo calculado y a veces lo copia: esa no es escrita.
+    calculadas = {_iso(i.deadline_inscripcion) for i in grupo if i.deadline_estimated}
+    escrita = _iso(ficha.get("fecha_limite"))
+    if escrita in calculadas:
+        escrita = None
+    if f_tramite and calculado:
+        escrita = _hasta_escrito(pasos) or escrita
     if escrita and not f_pide and escrita >= movido and (not f_tramite or calculado):
         f_tramite, calculado = escrita, False
 
