@@ -17,6 +17,10 @@ on:
         description: "Rama de vigia-docencia de la que sale su perfil"
         required: false
         default: "main"
+      perfiles:
+        description: "ambos, enfermeria o docencia (con uno solo se gasta menos)"
+        required: false
+        default: "ambos"
 
 permissions:
   contents: read
@@ -50,9 +54,10 @@ jobs:
           PYTHONIOENCODING: utf-8
           MODELOS: ${{ github.event.inputs.modelos }}
           PRECARGAR: ${{ github.event.inputs.precargar }}
+          PERFILES: ${{ github.event.inputs.perfiles }}
         run: |
-          python evals/enricher/run_eval.py --perfil enfermeria --modelos "$MODELOS" --precargar "$PRECARGAR" --salida resultados.jsonl
-          PYTHONPATH=_docencia python evals/enricher/run_eval.py --perfil docencia --modelos "$MODELOS" --precargar "$PRECARGAR" --salida resultados.jsonl
+          if [ "$PERFILES" != docencia ]; then python evals/enricher/run_eval.py --perfil enfermeria --modelos "$MODELOS" --precargar "$PRECARGAR" --salida resultados.jsonl; fi
+          if [ "$PERFILES" != enfermeria ]; then PYTHONPATH=_docencia python evals/enricher/run_eval.py --perfil docencia --modelos "$MODELOS" --precargar "$PRECARGAR" --salida resultados.jsonl; fi
           python evals/enricher/resumen.py resultados.jsonl > resumen.md
           cat resumen.md >> "$GITHUB_STEP_SUMMARY"
           cat resumen.md

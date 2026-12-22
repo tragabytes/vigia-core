@@ -101,7 +101,7 @@ _WEAK_CONTEXT_PATTERNS = [
     # Denominación habitual en mutuas y servicios de prevención (caso real:
     # Applus, "Enfermero/a Especialista en Vigilancia de la Salud", 2026-09).
     (r"vigilancia de la salud", r"enfermer"),
-    (r"(?:gabinete|servicio)s?\s+medicos?", r"enfermer"),
+    (r"(?:gabinete|servicio)\s+medico", r"enfermer[oa]"),
     # ATS/DUE histórico: si aparece junto a contexto de PRL/salud laboral,
     # es match. El patrón "ats due" ya implica enfermería (DUE = Diplomado
     # Universitario en Enfermería), por eso aquí el confirmador es el

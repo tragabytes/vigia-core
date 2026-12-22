@@ -20,8 +20,8 @@ Lee, por este orden:
 - Docencia: 18 ofertas de TES con su plazo, y que el BOE se lea (el 22/12 no conectó).
 
 **Pendiente para otra sesión** (Laureano, 22/12):
-1. **EGOA Sanidad y Consumo en el prompt de enfermería** (propuesta 5 de [`ejemplos.md`](specs/004-revision-nocturna/ejemplos.md)). La convocatoria abierta cierra el **21/1/2027**, así que mejor antes. Se puede probar con el workflow `probar-ia` de vigia-enfermeria.
-2. **Prompt de docencia** (propuesta 6): fuera los traslados de otras comunidades y que las Novedades de RRHH abran el PDF. Docencia aún no tiene `probar-ia`.
+1. **EGOA Sanidad y Consumo en el prompt de enfermería** (propuesta 5 de [`ejemplos.md`](specs/004-revision-nocturna/ejemplos.md)). La convocatoria abierta cierra el **21/1/2027**, así que mejor antes. Se prueba en el workflow `eval-enricher` del núcleo, lanzado desde la rama y con `perfiles` = `enfermeria`.
+2. **Prompt de docencia** (propuesta 6): fuera los traslados de otras comunidades y que las Novedades de RRHH abran el PDF. Se prueba igual, con `perfiles` = `docencia` y su rama en `docencia_ref`.
 3. **InfoJobs**: falta la clave de Laureano.
 4. **Quitar del panel** las cuatro fuentes que no leen nada (`metro_madrid`, `boam`, `ayuntamiento_madrid`, `administracion_gob`).
 5. **Que el primer cambio de una página diga qué ha cambiado.** Desde la v0.20.0 ya no parece una novedad, pero solo dice «ha cambiado»: `main.py` compara con el texto guardado en `items`, vacío en el primer cambio, aunque `detail_snapshots` sí tiene el anterior.

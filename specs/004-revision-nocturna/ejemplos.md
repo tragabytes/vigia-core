@@ -134,4 +134,4 @@ El perfil busca esta oposición a propósito (31 plazas del área de Enfermería
 
 - Novedades de RRHH: casi cada semana avisa con «relevancia probable, sin confirmar». Propuesta: que la IA abra el PDF y diga que no si no aparecen las especialidades 590005 ni 592006.
 
-**Los puntos 5 y 6 están sin probar**: hace falta la clave de la API, que solo está en GitHub. Un cambio de prompt se nota en todo lo demás, por eso no los he metido.
+**Los puntos 5 y 6 están sin probar**: se prueban en el workflow `eval-enricher` del núcleo. Un cambio de prompt se nota en todo lo demás, por eso no los he metido.
