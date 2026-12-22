@@ -33,13 +33,14 @@ import logging
 import os
 import re
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Optional
 from urllib.parse import urlparse
 
 import requests
 
 from vigia.config import USER_AGENT
+from vigia.plazos import cierre_segun_texto, siguiente_habil
 from vigia.profile import get_active_profile
 from vigia.sources._html import extract_clean_text
 from vigia.sources._pdf import extract_pdf_text
@@ -845,6 +846,8 @@ def _apply_enrichment(item: Item, data: dict[str, Any]) -> None:
         if item.deadline_inscripcion else None
     )
 
+    _corregir_plazo(item, _coerce_str(data.get("fase")))
+
     fpub = _coerce_str(data.get("fecha_publicacion_oficial"))
     item.fecha_publicacion_oficial = fpub if (fpub and _DATE_RE.match(fpub)) else None
 
@@ -867,6 +870,34 @@ def _apply_enrichment(item: Item, data: dict[str, Any]) -> None:
     item.confidence = _coerce_float(data.get("confidence"))
     item.enriched_at = datetime.now(timezone.utc).isoformat()
     item.enriched_version = ENRICHMENT_VERSION
+
+
+def _corregir_plazo(item: Item, fase: Optional[str]) -> None:
+    """Los plazos «N días desde la publicación» los cuenta el código, no la IA
+    (ver `vigia/plazos.py`). Una fecha escrita en las bases no se toca."""
+    escrita = item.deadline_inscripcion and not item.deadline_estimated
+    if escrita:
+        return
+    texto = (item.extra or {}).get("raw_text") or ""
+    if not texto:
+        return  # sin las bases delante no hay con qué comprobarla
+    calculada = None
+    # Sin fecha de la IA solo se pone en convocatorias: en una lista o una nota,
+    # un plazo suelto del texto no sería el de inscripción.
+    if item.deadline_inscripcion or fase == "convocatoria":
+        calculada = cierre_segun_texto(texto, item.source, item.fecha)
+    if calculada is None and item.deadline_inscripcion:
+        try:
+            calculada = siguiente_habil(date.fromisoformat(item.deadline_inscripcion))
+        except ValueError:
+            return
+    if calculada and calculada.isoformat() != item.deadline_inscripcion:
+        logger.info(
+            "Plazo de [%s] %s: %s según la IA, %s contando los días",
+            item.source, item.titulo[:60], item.deadline_inscripcion, calculada,
+        )
+        item.deadline_inscripcion = calculada.isoformat()
+        item.deadline_estimated = True
 
 
 def _coerce_bool(v: Any) -> Optional[bool]:
