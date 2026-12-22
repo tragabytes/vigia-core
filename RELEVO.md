@@ -18,6 +18,14 @@ Lee, por este orden:
 - **Qué comprobar en el primer daily con v0.21.0**: enfermería, `Se vuelve a preguntar a la IA por …BOE-A-2026-26700` y el aviso de la EGOA (31 plazas, cierra el 21/1/2027); que las issues #58 y #64 se cierren solas; docencia, en la siguiente publicación de listados de interinos, `listado del … con N especialidades` y ningún aviso si no están las nuestras.
 - **En febrero**: quitar `volver_a_preguntar` del perfil de enfermería.
 
+**Publicado el 22/12 por la noche: v0.22.1, el panel nuevo para el móvil** (spec 005, D109-D119), en los dos bots: <https://tragabytes.github.io/vigia-enfermeria/> y <https://tragabytes.github.io/vigia-docencia/>. El de antes sigue en `clasico.html`. Cómo funciona y cómo se toca: `MANTENIMIENTO.md` §9. Falta: que Laureano lo use una semana, verlo en un teléfono de verdad (las pruebas son con el navegador emulándolo) y lo que está sin marcar en `specs/005-panel-movil/tasks.md`.
+
+⚠️ **Lo primero: la API de Claude está sin saldo desde las 16:03 del 22/12**, en los dos bots. Se acabó probando las fichas del panel. Solo Laureano puede recargar: <https://platform.claude.com/settings/billing>. Mientras tanto, los dailies avisan **sin resumen y sin que la IA descarte nada** (más ruido), y el panel usa los títulos oficiales recortados. Al recargar, todo lo pendiente se resume solo. **Entonces, comprobar**:
+- En el log, `fichas: N escritas, 0 sin poder`. En docencia usa Haiku, y su arreglo (D114) no se ha podido probar con la IA real: si salen muchas «sin poder», mirar `stop_reason` en el aviso.
+- Leer los títulos y resúmenes nuevos en el panel de docencia (40 fichas por daily; con «Solo republicar el panel», todas de una vez).
+
+**En los dailies del 23/12, además**: `Panel exportado: N procesos vivos` y que «Ver en el panel», en Telegram, abre la convocatoria correcta.
+
 **Empieza por aquí: comprobar los dailies del 23/12** (enfermería a las 9:00 y docencia a las 9:05, hora de Madrid) y contar a Laureano cómo salieron:
 - Los dos: el mensaje sale con el formato nuevo (`🔗 [BOE] · …`) y `Telegram: mensaje enviado a N/N`.
 - Enfermería: `canal_isabel_ii_calendario 1 raw items, 0 errores` (llega un aviso con las notas definitivas de la convocatoria 245) y más páginas en el DetailWatcher (unas 7).

@@ -30,6 +30,7 @@ Spec: [`spec.md`](spec.md) · Plan, pérdidas y revisión: [`plan.md`](plan.md).
 - [x] Portada: con plazos, **sin plazos** (R1), con novedades y con aviso de lectura (R12)
 - [x] Lista con buscador y cerradas; Pregunta con las cuatro preguntas; Detalle con tasa, requisitos, bases e inscripción
 - [x] Direcciones por pantalla y botón «atrás» (R13); desplazamiento sobre el radar (R14); de 320 px a escritorio (R15)
+- [x] Teléfonos bajos (Safari con sus barras): tarjeta y botón a la vista (v0.22.1)
 - [x] Texto tecleado en 1,2 s como mucho (R16)
 - [ ] Pruebas automáticas en el CI del núcleo: cinco anchos, tres días tipo, «reducir movimiento»
 - [x] Las mismas pruebas, a mano, con el navegador emulando el teléfono
