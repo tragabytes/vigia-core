@@ -193,6 +193,26 @@ def _mejor_plazo(items: list) -> Optional[Item]:
     return ultima
 
 
+_MESES = ("enero febrero marzo abril mayo junio julio agosto septiembre octubre "
+          "noviembre diciembre").split()
+_HASTA_RE = re.compile(rf"\b(?:al|hasta el) (\d{{1,2}}) de ({'|'.join(_MESES)}) de (\d{{4}})\b")
+
+
+def _hasta_escrito(pasos: list) -> Optional[str]:
+    """El final de plazo que cuenta el último paso que escriba uno («del 14 al 28
+    de diciembre de 2026»). Sin año no vale."""
+    for paso in sorted(pasos, key=lambda p: p["f"], reverse=True):
+        fechas = []
+        for d, mes, a in _HASTA_RE.findall((paso["t"] or "").lower()):
+            try:
+                fechas.append(date(int(a), _MESES.index(mes) + 1, int(d)).isoformat())
+            except ValueError:  # 31 de febrero
+                continue
+        if fechas:
+            return max(fechas)
+    return None
+
+
 def _mas(dia: str, dias: int) -> str:
     return (date.fromisoformat(dia) + timedelta(days=dias)).isoformat()
 
@@ -229,7 +249,8 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
     # Si el último trámite es de hace mucho, no dice nada.
     if f_tramite and f_tramite < movido:
         f_tramite = None
-    escrita = _iso(ficha.get("fecha_limite"))
+    escrita = _iso(ficha.get("fecha_limite")) or (
+        _hasta_escrito(pasos) if f_tramite and calculado else None)
     if escrita and not f_pide and escrita >= movido and (not f_tramite or calculado):
         f_tramite, calculado = escrita, False
 
