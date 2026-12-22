@@ -61,6 +61,8 @@ El núcleo se publica **por etiqueta** (sin script de sincronización).
 4. En **cada bot**: cambiar la línea `vigia-core @ git+https://github.com/tragabytes/vigia-core@vX.Y.Z` de `requirements.txt`, PR y esperar su CI (instala la etiqueta, tests y un dry-run).
 5. Comprobar en el primer daily real de cada bot lo que el arreglo prometía (apartado 3). El dry-run del CI arranca con la base de datos vacía, así que no prueba nada que dependa del estado.
 
+**Si cambia un prompt o el modelo**, probarlo antes de fusionar con la IA real: workflow `eval-enricher` del núcleo, lanzado sobre la rama. No guarda nada ni avisa. Con `perfiles` = `enfermeria` y `modelos` = `claude-sonnet-4-6:-:2048` cuesta unos 0,60 $ y tarda 6 minutos; `solo` limita a los casos cuyo id empiece así. Los casos están en `evals/enricher/casos.json`: añadir uno por cada cosa nueva que el prompt deba distinguir.
+
 ## 6. Crear un bot nuevo
 
 El núcleo no sabe de perfiles. Un bot nuevo es un repo fino que instala `vigia-core` por pip, define su `Profile` y aporta solo sus fuentes propias. Referencia viva: `vigia-docencia`.

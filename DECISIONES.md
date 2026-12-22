@@ -11,6 +11,7 @@ Lo que Claude decide mientras Laureano no está, para que lo revise. Cada entrad
 | **28/12, 15:00** | **Docencia**: profesores visitantes en EE. UU., Canadá, Alemania y China, curso 2027-28. No tendrá recordatorio: está guardada sin plazo | [Ministerio](https://www.educacionfpydeportes.gob.es/servicios-al-ciudadano/catalogo/general/05/051070/ficha/051070-2027.html) |
 | **28/12** | **Enfermería**: elección de destino de Enfermería del Trabajo, Comunidad de Madrid. El aviso decía 25/12 | [BOCM](https://www.bocm.es/bocm-20261211-11) |
 | **29/12** | **Docencia**: oposición de Secundaria de la Generalitat Valenciana | ya avisada |
+| **Hacia el 30/12** | **Enfermería, sin especialidad**: 1 plaza en el Ayuntamiento de Alcobendas, concurso-oposición libre. El bot no la avisará: es del 30/11, anterior al cambio. Te la dije el 22/12 | [BOE](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-25140) |
 | **31/12** | **Enfermería**: 1 plaza de Enfermería del Trabajo en el Hospital Gómez Ulla, **solo promoción interna** de Defensa. Nunca avisada. Puede ser algún día más por festivos locales: cuenta con el 31 | [BOE](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-25212) |
 | **3/1** | **Docencia**: profesor de español en Dubái. Nunca avisada | [TodoELE](https://todoele.net/ofertas-trabajo/teacher-spanish-advantage-also-offer-french) |
 | **21/1** | **Enfermería**: oposición EGOA Sanidad y Consumo, 31 plazas del área de Enfermería. Nunca avisada: la IA la descartó | [BOE](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26700) |
