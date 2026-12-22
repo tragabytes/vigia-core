@@ -258,7 +258,7 @@ Desde el 16/12, el RSS de actualidad de CODEM falla en **todos** los dailies de 
 
 ## 22/12, tarde: issue de salud, EGOA y prompt de docencia (v0.21.0)
 
-Laureano: «adelante con todo hasta el final», sin fusionar hasta ver los dailies del 23/12.
+Laureano: «adelante con todo hasta el final». Iba a publicarse después de los dailies del 23/12, pero esa misma tarde pidió dejarlo ya desplegado (D108).
 
 | | Decisión | Por qué | Cómo se deshace |
 |---|---|---|---|
@@ -271,5 +271,6 @@ Laureano: «adelante con todo hasta el final», sin fusionar hasta ver los daili
 | D105 | **La promoción interna no se descarta** (enfermería): se juzga como el turno libre y el resumen empieza por «Solo promoción interna» | Laureano, 22/12: «no descartes puestos que sean solo para promoción interna». Lo del resumen lo añadí yo, para que se vea de un vistazo | Su línea en el prompt de `_default_profile.py` |
 | D106 | **Fuera del panel** `boam`, `ayuntamiento_madrid`, `metro_madrid` y `administracion_gob` | Pedido por Laureano: no leen nada y salían como vigiladas. Ninguna tenía hallazgos en la base | Volver a ponerlas en `_SOURCES_ENABLED` |
 | D107 | **El primer cambio de una página dice qué ha cambiado**, y si solo cambia la fecha de «Última actualización» no se avisa | Pedido por Laureano. El texto anterior ya estaba en `detail_snapshots`; `main.py` lo buscaba en `items`, que en el primer cambio está vacío | `previous_body` en `detail_watcher.py` y `main.py` |
+| D108 | **La v0.21.0 se publica el 22/12**, sin esperar al primer daily de la v0.20.0 | Laureano: «¿por qué no lo dejamos ya todo desplegado y cerramos?». El coste: si el 23/12 algo sale raro, puede venir de cualquiera de las dos versiones | En los bots, `requirements.txt` a v0.20.0 (en docencia, además, revertir el prompt y `novedades_rrhh.py`) |
 
 **Prueba con la IA real** (`eval-enricher`, 22/12). Enfermería, 26 casos: los 26 bien, incluidos dos de solo promoción interna (Las Rozas y el Hospital Gómez Ulla), y la EGOA con sus 31 plazas y su cierre el 21/1/2027. Docencia, 37 casos con los dos modelos: los 14 nuevos bien en ambos. Fallan 4 de los viejos, todos por avisar de más: auxiliares extranjeros, un nombramiento, el acceso a catedráticos y un colegio británico de Barcelona. Los tres primeros ya estaban apuntados como fallos en el banco. En la primera pasada la regla de los listados tumbaba también las bajas de interinos; se acotó y se repitió la prueba.

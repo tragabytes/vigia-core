@@ -14,7 +14,7 @@ Lee, por este orden:
 
 **Estado (22/12).** Revisión nocturna (spec 004) publicada en la v0.19.0, y lo que contestó Laureano por la mañana en la **v0.20.0** (D93-D98): mensaje claro en los dos bots; en enfermería, varias especialidades, seguimiento 365 días, calendario del Canal y plazas sin especialidad; en docencia, 18 ofertas de TES rescatadas. **Todo desplegado**: núcleo [#79](https://github.com/tragabytes/vigia-core/pull/79) con su etiqueta, [docencia #65](https://github.com/tragabytes/vigia-docencia/pull/65) y [enfermería #64](https://github.com/tragabytes/vigia-enfermeria/pull/64), con el CI en verde. No queda ningún PR abierto. El primer daily con esta versión es el del 23/12.
 
-**Preparado y sin fusionar (22/12, tarde): v0.21.0** (D99-D107), en la rama `claude/wizardly-meitner-eo78b5` de vigia-core y vigia-docencia. Trae la issue de salud solo por averías, la EGOA, el prompt de docencia, la promoción interna sin descartar, el panel sin las cuatro fuentes que no leen nada y el primer cambio de una página explicado. Laureano dio el visto bueno; se fusiona **después de comprobar los dailies del 23/12**, para no mezclar causas si algo sale raro. Orden: núcleo → comprobar que sale la etiqueta v0.21.0 → en los dos bots, `requirements.txt` a v0.21.0 y fusionar con el CI en verde.
+**Publicado el 22/12 por la tarde: v0.21.0** (D99-D108), en los dos bots. Trae la issue de salud solo por averías, la EGOA, el prompt de docencia, la promoción interna sin descartar, el panel sin las cuatro fuentes que no leen nada y el primer cambio de una página explicado. Laureano pidió no esperar a los dailies del 23/12, así que ese es su primer daily, y también el primero de la v0.20.0.
 - **Qué comprobar en el primer daily con v0.21.0**: enfermería, `Se vuelve a preguntar a la IA por …BOE-A-2026-26700` y el aviso de la EGOA (31 plazas, cierra el 21/1/2027); que las issues #58 y #64 se cierren solas; docencia, en la siguiente publicación de listados de interinos, `listado del … con N especialidades` y ningún aviso si no están las nuestras.
 - **En febrero**: quitar `volver_a_preguntar` del perfil de enfermería.
 
@@ -27,12 +27,12 @@ Lee, por este orden:
 - Los dos: que **el BOE se lea**. El 22/12 no conectó en el daily de docencia ni en el CI de enfermería (`ConnectTimeoutError`), pero sí en el daily de enfermería: depende del servidor de GitHub que toque. El bot pide los 3 últimos días, así que un corte suelto no pierde nada; si dura 3 días, sí, y saltará la issue de avería.
 - **Issues de salud abiertas, revisadas el 22/12** (las cuatro webs respondían 200 desde la nube de Claude):
   - **docencia #64: fallo real de un día.** El daily no leyó BOE, Cervantes ni Colegios.es. Se cierra sola si el 23/12 responden todas.
-  - **enfermería #58: falsa alarma.** El ISCIII se leyó bien a las 08:01 (`1 raw items, 0 errores`); lo que falló fue la comprobación de después (un solo intento, 10 s). Lleva abierta desde el 19/12 porque solo se cierra si **todas** las fuentes responden a la vez, y cada día falla una distinta.
+  - **enfermería #58: falsa alarma.** El ISCIII se leyó bien a las 08:01 (`1 raw items, 0 errores`); lo que falló fue la comprobación de después (un solo intento, 10 s). Lleva abierta desde el 19/12 porque solo se cierra si **todas** las fuentes responden a la vez, y cada día falla una distinta. Con la v0.21.0 se cierra sola si no hay ninguna avería de 3 días.
 - Al terminar, marcar lo hecho en el `tasks.md` de la spec 004.
 
 **Pendiente para otra sesión** (Laureano, 22/12):
 1. ~~EGOA en el prompt de enfermería.~~ Hecho, en la v0.21.0 (D101, D102).
-2. ~~Prompt de docencia.~~ Hecho, en su rama (D103, D104).
+2. ~~Prompt de docencia.~~ Hecho (D103, D104).
 3. **InfoJobs**: falta la clave de Laureano.
 4. ~~Quitar del panel las cuatro fuentes que no leen nada.~~ Hecho, en la v0.21.0 (D106).
 5. ~~Que el primer cambio de una página diga qué ha cambiado.~~ Hecho, en la v0.21.0 (D107).
