@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<meta name="theme-color" content="#060906">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>vigía</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060906'/%3E%3Cg fill='none' stroke='%2339ff14' stroke-width='2'%3E%3Ccircle cx='16' cy='16' r='12'/%3E%3Cpath d='M16 16l8-8'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='3' fill='%2339ff14'/%3E%3C/svg%3E">
+<link rel="preload" href="jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="panel.css">
+<script src="panel.js" defer></script>
+</head>
+<body>
+<!-- Panel de vigia (spec 005 de vigia-core). Este fichero se copia desde el
+     núcleo en cada publicación: los cambios se hacen en vigia-core/vigia/panel/. -->
+<canvas id="lluvia" aria-hidden="true"></canvas>
+<div id="app">
+  <div id="fondo">
+    <header><span id="marca" class="marca"></span></header>
+    <button id="aviso" hidden></button>
+
+    <main id="v-radar" class="vista">
+      <h1 id="titular"></h1>
+      <div id="radar" aria-hidden="true">
+        <svg viewBox="-100 -100 200 200">
+          <circle r="99" class="plato"></circle>
+          <circle r="70" class="anillo"></circle><circle r="40" class="anillo"></circle>
+          <path d="M0-99V99M-99 0H99" class="cruz"></path>
+          <path id="hilo"></path><circle r="2.4" class="centro"></circle>
+        </svg>
+        <div id="barrido"></div>
+        <span id="cerca" class="escala"></span><span id="lejos" class="escala"></span>
+        <div id="puntos"></div>
+      </div>
+      <div id="filtros" class="filtros" role="group" aria-label="Qué enseña el radar"></div>
+      <section id="ficha" aria-live="polite"></section>
+    </main>
+
+    <main id="v-lista" class="vista" hidden>
+      <div class="buscador">
+        <label for="busca">Buscar por puesto, sitio u organismo</label>
+        <input id="busca" type="search" autocomplete="off" enterkeyhint="search">
+        <div id="tipos" class="tipos" role="group" aria-label="Filtrar"></div>
+      </div>
+      <div id="bloques" class="corre"></div>
+    </main>
+
+    <main id="v-pregunta" class="vista" hidden>
+      <canvas id="orbe" aria-hidden="true"></canvas>
+      <div class="corre">
+        <h1 id="voz" aria-live="polite"></h1>
+        <div id="respuestas"></div>
+      </div>
+      <div id="preguntas"></div>
+    </main>
+
+    <nav id="nav" aria-label="Secciones">
+      <a href="#" data-v="radar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l7-7"></path></svg>Radar</a>
+      <a href="#lista" data-v="lista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11"></path></svg>Lista</a>
+      <a href="#pregunta" data-v="pregunta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4zM8 9l2 1.7L8 12.4M12 12.5h4"></path></svg>Pregunta</a>
+    </nav>
+  </div>
+  <div id="detalle" hidden></div>
+</div>
+<div id="cristal" aria-hidden="true"></div>
+<noscript>Este panel necesita JavaScript. <a href="clasico.html">Panel anterior</a></noscript>
+</body>
+</html>

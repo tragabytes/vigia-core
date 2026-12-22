@@ -528,12 +528,34 @@ DEFAULT = Profile(
         "sap_successfactors": "Portal de empleo",
     },
     mismo_proceso=(
+        # Antes que el turno libre: hasta el 22/12/2026 salían juntos.
+        ("Promoción interna a Enfermería del Trabajo (Comunidad de Madrid)",
+         r"(?s)promocion interna.*enfermeria especialista.{0,60}enfermeria del trabajo"
+         r"|promocion interna de enfermeria del trabajo"
+         r"|oferta empleo promocion interna enfermeria trabajo"),
         ("Diplomado en Enfermería del Trabajo (Comunidad de Madrid)",
          r"diplomado en enfermeria especialista .{0,60}enfermeria del trabajo"
          r"|(?:empleo|oferta empleo) diplomado enfermeria trabajo"),
         ("Enfermero/a del Trabajo del Canal de Isabel II (convocatoria 245)",
          r"canaldeisabelsegunda es (?:convocatoria|calendario) 245\b"),
     ),
+    panel={
+        "nombre": "vigía-enfermería",
+        "errata": "vigía-enfermenía",
+        "queda": "vigía-enferme",
+        "tipos": {"bolsa": "Bolsas", "interinaje": "Bolsas",
+                  "concurso_traslados": "Traslados"},
+        "tipo_defecto": "Plazas",
+        "pregunta": "¿Tienes la especialidad de Enfermería del Trabajo?",
+        "opciones": (("con", "Sí, la tengo"), ("sin", "No la tengo")),
+        "guia_encaje": (
+            "«con»: puede pedirla quien tiene la especialidad de Enfermería del "
+            "Trabajo; «sin»: puede pedirla quien solo tiene el título de Enfermería. "
+            "Si basta el título, pon las dos; si exige la especialidad, solo «con»; "
+            "si no consta, lista vacía"),
+        # La página oficial no pone fecha de cierre.
+        "sin_cierre": (r"oferta empleo especialista enfermeria trabajo$",),
+    },
     # Fuentes específicas del perfil enfermería (no genéricas): las noticias del
     # Colegio de Enfermería de Madrid y los hash-watchers sanitarios. El core
     # NO las conoce; las registra el perfil.

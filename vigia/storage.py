@@ -295,6 +295,15 @@ class Storage:
                 fecha  TEXT NOT NULL
             )
         """)
+        # Tabla fichas: el título corto y demás textos del panel, por proceso
+        # (`vigia/fichas.py`). `huella` = con qué datos se escribió.
+        self._conn.execute("""
+            CREATE TABLE IF NOT EXISTS fichas (
+                id_hash TEXT PRIMARY KEY,
+                huella  TEXT NOT NULL,
+                datos   TEXT NOT NULL
+            )
+        """)
         self._conn.commit()
 
     def is_new(self, item: Item) -> bool:
@@ -820,6 +829,30 @@ class Storage:
             "SELECT nombre FROM lecturas_con_datos WHERE fecha = ?",
             ((hoy or date.today()).isoformat(),),
         )}
+
+    def ultima_lectura(self) -> Optional[str]:
+        """Último día (YYYY-MM-DD) en que alguna fuente trajo algo; None si no
+        consta (la tabla empezó a rellenarse con la v0.21.0)."""
+        return self._conn.execute(
+            "SELECT MAX(fecha) FROM lecturas_con_datos").fetchone()[0]
+
+    def iter_full_items(self) -> list[Item]:
+        """Todos los items con su enriquecimiento, del más antiguo al más nuevo."""
+        return [_row_to_full_item(r) for r in self._conn.execute(
+            f"SELECT {', '.join(_FULL_ITEM_COLUMNS)} FROM items "
+            "ORDER BY first_seen_at, id_hash")]
+
+    def get_fichas(self) -> dict[str, dict]:
+        """`{id_hash del primer aviso: {"huella", "datos"}}` del panel."""
+        return {r[0]: {"huella": r[1], "datos": json.loads(r[2])}
+                for r in self._conn.execute("SELECT id_hash, huella, datos FROM fichas")}
+
+    def guardar_ficha(self, id_hash: str, huella: str, datos: dict) -> None:
+        self._conn.execute(
+            "INSERT OR REPLACE INTO fichas (id_hash, huella, datos) VALUES (?, ?, ?)",
+            (id_hash, huella, json.dumps(datos, ensure_ascii=False)),
+        )
+        self._conn.commit()
 
     def get_pending_messages(self) -> list[tuple[str, str, str]]:
         """Mensajes sin entregar: `(destination, text, fecha_iso)`, en orden."""
