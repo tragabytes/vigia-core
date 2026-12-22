@@ -10,6 +10,15 @@ Estrategia (validada con datos reales el 25/04/2026):
      que contiene "concurso", "proceso selectivo" o "convocatoria" + "especialista" /
      "personal sanitario": descargar el PDF y extraer texto de las primeras 3 páginas
 
+  5. Ayuntamientos: el sumario solo dice «GETAFE» y «Getafe. Ofertas de empleo.
+     Proceso selectivo», sin la categoría. Se abre el PDF de todos los anuncios
+     de empleo de la sección de ayuntamientos (unos 6 al día)
+
+Descubrimiento de la edición: la web sirve el XML POR LA FECHA de la URL; el
+número del final se ignora (comprobado el 22/12/2026: con cualquier número
+devuelve la misma edición, y 404 si ese día no hubo). Por eso no hace falta
+adivinar el número, y se comprueba siempre que la edición recibida es la pedida.
+
 Hallazgo clave (18/03/2024, BOCM-20240318-17):
   El título del sumario dice "categorías de personal sanitario del Grupo A, Subgrupo A2"
   pero el PDF contiene "en Enfermería del Trabajo" en el cuerpo del documento.
@@ -17,6 +26,8 @@ Hallazgo clave (18/03/2024, BOCM-20240318-17):
 from __future__ import annotations
 
 import logging
+import re
+import time
 from datetime import date, timedelta
 from xml.etree import ElementTree as ET
 
@@ -25,7 +36,7 @@ import requests
 from vigia.config import FAST_KEYWORDS, normalize
 from vigia.sources.boe import UNIV_STAFF_TITLE_KEYWORDS
 from vigia.sources._pdf import download_and_extract_pdf
-from vigia.sources.base import RawItem, Source
+from vigia.sources.base import RawItem, Source, con_reintento
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +60,9 @@ HEALTH_ORGS = [
     "hospital",
     "gerencia",
     "agencia sanitaria",
+    # Residencias y centros de la AMAS: el puesto de Coordinador de Enfermería
+    # del BOCM-20260807-9 pedía la especialidad y no se abrió.
+    "consejeria de familia",
     # Organismos Públicos de Investigación con servicio de prevención propio
     "isciii",
     "instituto de salud carlos iii",
@@ -84,6 +98,11 @@ HEALTH_ORGS = [
     "paradores",
     "paradores de turismo",
     "loterias y apuestas",
+    # OJO: los nombres de ayuntamiento que siguen no casan con el sumario, que
+    # los llama «GETAFE» a secas dentro de «III. ADMINISTRACIÓN LOCAL
+    # AYUNTAMIENTOS»: hasta el 22/12/2026 no se abrió ninguno. Los anuncios
+    # municipales se reconocen por la sección (_es_empleo_municipal); la lista
+    # se queda por si un organismo viniera con el nombre largo.
     # Grandes ayuntamientos de la Comunidad de Madrid (>100k hab.)
     "ayuntamiento de mostoles",
     "ayuntamiento de alcala de henares",
@@ -120,7 +139,50 @@ PDF_TRIGGER_WORDS = [
     "convocatoria proceso selectivo",
     "convocatoria",
     "bolsa de empleo",
+    # Títulos sin la palabra «convocatoria» y sin la categoría: «se convoca para
+    # su cobertura interina un puesto de trabajo en esta Consejería de Sanidad».
+    "puesto interino",
+    "cobertura interina",
+    "oferta de empleo",
 ]
+
+# Anuncios de empleo de los ayuntamientos y mancomunidades. El epígrafe del
+# BOCM es fijo («X. Ofertas de empleo. …»); «Personal. …» es sobre todo
+# nombramientos y plantillas, y solo interesa si anuncia una bolsa o plazas.
+_EMPLEO_MUNICIPAL_RE = re.compile(
+    r"\bofertas? de empleo\b"
+    r"|\bpersonal\b.{0,60}\b(?:bolsa|convocatoria|bases|proceso selectivo)\b"
+)
+
+# Licitaciones y subvenciones: dicen «convocatoria» pero no son empleo. Eran uno
+# de cada cinco PDFs abiertos en 2026 (611 de 3.338).
+_NO_ES_EMPLEO_RE = re.compile(
+    r"^\W*(?:(?:extracto )?convocatoria (?:contrato|subvenciones|ayudas)"
+    r"|concesion subvenciones)\b"
+)
+
+# Segundos entre un PDF y el siguiente, de uno en uno: es lo que pide la web en
+# su robots.txt (`Crawl-delay: 10`), y si se le pide más rápido corta conexiones.
+# En 2026 tocan 10 PDFs por edición (mediana; máximo 50): unos 2 minutos.
+PAUSA_PDF_S = 10
+
+_EDICION_RE = re.compile(r"BOCM-(\d{8})\d{3}\.xml", re.IGNORECASE)
+
+
+def _es_empleo_municipal(seccion: str, titulo_norm: str) -> bool:
+    """¿Es un anuncio de empleo de un ayuntamiento? Su título no dice la
+    categoría, así que hay que abrir el PDF para saberlo."""
+    return (
+        "administracion local" in normalize(seccion)
+        and _EMPLEO_MUNICIPAL_RE.search(titulo_norm) is not None
+    )
+
+
+def _es_edicion_de(content: bytes, target: date) -> bool:
+    """¿El sumario recibido es el de `target`? Antes, al pedir el de ayer se
+    leía el de hoy y se guardaba con la fecha de ayer."""
+    return f"BOCM-{target:%Y%m%d}".encode() in content[:1000]
+
 
 class BOCMSource(Source):
     name = "bocm"
@@ -130,8 +192,8 @@ class BOCMSource(Source):
         items: list[RawItem] = []
         for delta in range((date.today() - since_date).days + 1):
             target = since_date + timedelta(days=delta)
-            if target.weekday() >= 5:
-                continue
+            if target.weekday() == 6:
+                continue  # el BOCM sale de lunes a sábado
             try:
                 items.extend(self._fetch_day(target))
             except Exception as exc:
@@ -140,85 +202,89 @@ class BOCMSource(Source):
         return items
 
     def _fetch_day(self, target: date) -> list[RawItem]:
-        xml_url = self._find_xml_url(target)
-        if not xml_url:
+        content = self._fetch_edicion(target)
+        if content is None:
             logger.info("BOCM: sin edición para %s", target)
             return []
-        return self._parse_xml(xml_url, target)
+        return self._parse_contenido(content, target)
 
-    def _find_xml_url(self, target: date) -> str | None:
+    def _fetch_edicion(self, target: date) -> bytes | None:
+        """XML del sumario de `target`, o None si ese día no hubo boletín.
+
+        Se pide por la fecha. Si la web dijera que no hay edición, se mira la
+        portada antes de creerlo: si enlaza un XML de ese día es que las URLs
+        han cambiado, y se usa ese enlace en vez de perder el boletín.
         """
-        Busca la URL del XML del BOCM para una fecha dada.
-        Para la fecha de hoy usa /ultimo-bocm; para fechas anteriores prueba
-        números de edición conocidos usando la URL estructurada.
-        """
+        url = BOCM_XML_PATTERN.format(
+            year=target.year, month=target.month, day=target.day, num=1,
+        )
+        resp = con_reintento(lambda: requests.get(
+            url, headers=self._default_headers(), timeout=30,
+        ))
+        if resp.status_code != 404:
+            resp.raise_for_status()
+            if _es_edicion_de(resp.content, target):
+                return resp.content
+        if target >= date.today() - timedelta(days=1):
+            enlace = self._xml_en_portada(target)
+            if enlace:
+                resp = requests.get(
+                    enlace, headers=self._default_headers(), timeout=30
+                )
+                resp.raise_for_status()
+                if _es_edicion_de(resp.content, target):
+                    return resp.content
+                raise ValueError(f"la portada enlaza {enlace}, que no es de ese día")
+        return None
+
+    def _xml_en_portada(self, target: date | None = None) -> str | None:
+        """Enlace al XML en /ultimo-bocm (el de `target`, si se pide uno)."""
         from bs4 import BeautifulSoup
 
-        today = date.today()
-        if target == today or target == today - timedelta(days=1):
-            # Scrape la portada para obtener URL XML del día actual o ayer
-            resp = requests.get(
-                BOCM_ULTIMO, headers=self._default_headers(), timeout=20
-            )
-            resp.raise_for_status()
-            soup = BeautifulSoup(resp.text, "lxml")
-            for a in soup.find_all("a", href=True):
+        resp = con_reintento(lambda: requests.get(
+            BOCM_ULTIMO, headers=self._default_headers(), timeout=20,
+        ))
+        resp.raise_for_status()
+        soup = BeautifulSoup(resp.text, "lxml")
+        for a in soup.find_all("a", href=True):
+            m = _EDICION_RE.search(a["href"])
+            if m and (target is None or m.group(1) == target.strftime("%Y%m%d")):
                 href = a["href"]
-                if ".xml" in href.lower() and "BOCM-" in href:
-                    full_url = href if href.startswith("http") else BOCM_HOME + href
-                    # Verificar que la fecha del XML coincide con target
-                    if target.strftime("%Y%m%d") in href:
-                        return full_url
-            # Alternativa: buscar en el texto del enlace el número de edición
-            for a in soup.find_all("a", href=True):
-                href = a["href"]
-                if ".xml" in href.lower():
-                    full_url = href if href.startswith("http") else BOCM_HOME + href
-                    return full_url
-        else:
-            # Para fechas anteriores: construir URL probando números cerca del estimado
-            return self._find_xml_url_by_brute_force(target)
+                return href if href.startswith("http") else BOCM_HOME + href
         return None
 
-    def _find_xml_url_by_brute_force(self, target: date) -> str | None:
-        """
-        El BOCM no tiene API de búsqueda por fecha para ediciones antiguas.
-        Estima el número de edición (≈ días laborables desde inicio de año)
-        y prueba ±5 números hasta encontrar uno que responda con 200.
-        """
-        # Estimar número de edición (aprox. 250 ediciones/año)
-        day_of_year = target.timetuple().tm_yday
-        estimated_num = max(1, int(day_of_year * 250 / 365))
+    def probe_content_count(self) -> int:
+        """Anuncios del último boletín, pedido POR LA FECHA como en `fetch`.
 
-        for candidate in range(
-            max(1, estimated_num - 8), estimated_num + 8
-        ):
-            url = BOCM_XML_PATTERN.format(
-                year=target.year,
-                month=target.month,
-                day=target.day,
-                num=candidate,
-            )
-            try:
-                r = requests.head(url, headers=self._default_headers(), timeout=8)
-                if r.status_code == 200:
-                    return url
-            except Exception:
-                pass
-        return None
+        Si la web dejara de servirlo así, `fetch` diría «sin edición» cada día
+        sin dar error; esto lo saca en el probe."""
+        enlace = self._xml_en_portada()
+        if not enlace:
+            return 0
+        ymd = _EDICION_RE.search(enlace).group(1)
+        content = self._fetch_edicion(
+            date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:]))
+        )
+        if content is None:
+            return 0
+        return sum(1 for _ in ET.fromstring(content).iter("disposicion"))
 
     def _parse_xml(self, xml_url: str, target: date) -> list[RawItem]:
         resp = requests.get(xml_url, headers=self._default_headers(), timeout=30)
         resp.raise_for_status()
+        return self._parse_contenido(resp.content, target)
+
+    def _parse_contenido(self, content: bytes, target: date) -> list[RawItem]:
         try:
-            root = ET.fromstring(resp.content)
+            root = ET.fromstring(content)
         except ET.ParseError as exc:
-            logger.error("BOCM: error parseando XML %s: %s", xml_url, exc)
+            logger.error("BOCM: error parseando el XML de %s: %s", target, exc)
+            self.last_errors.append(f"{target}: XML ilegible ({exc})")
             return []
 
-        items: list[RawItem] = []
+        # Primera pasada: qué hay y de qué hay que abrir el PDF.
+        candidatos: list[tuple[str, str, str]] = []   # (título, url, pdf a abrir)
         seen_ids: set[str] = set()
-
         for disp in root.iter("disposicion"):
             id_elem = disp.find("identificador")
             if id_elem is None:
@@ -230,6 +296,9 @@ class BOCMSource(Source):
 
             titulo_elem = disp.find("titulo")
             titulo = (titulo_elem.text or "").strip() if titulo_elem is not None else ""
+            # Para decidir si se abre el PDF, el título entero: el epígrafe de
+            # la primera línea («Puesto interino») a veces es la única pista.
+            titulo_completo = normalize(titulo)
             # El título puede tener un encabezado corto antes del '•'
             if "•" in titulo or "\n" in titulo:
                 titulo = titulo.replace("•", "\n").split("\n", 1)[-1].strip()
@@ -239,46 +308,73 @@ class BOCMSource(Source):
             url_pdf_elem = disp.find("url_pdf")
             url_pdf = (url_pdf_elem.text or "") if url_pdf_elem is not None else ""
 
-            # Determinar organismo y sección (para decidir si descargar PDF)
-            dept_elem = disp.find("../..") or disp.find("..")
-            org_name = self._find_organismo(root, item_id)
-            seccion_name = self._find_seccion(root, item_id)
+            if any(kw in normalize(titulo) for kw in FAST_KEYWORDS):
+                candidatos.append((titulo, url_html or url_pdf, ""))
+                continue
+            if url_pdf and self._hay_que_abrir(
+                titulo_completo,
+                self._find_organismo(root, item_id),
+                self._find_seccion(root, item_id),
+            ):
+                candidatos.append((titulo, url_html or url_pdf, url_pdf))
 
-            titulo_norm = normalize(titulo)
-            has_fast_kw = any(kw in titulo_norm for kw in FAST_KEYWORDS)
+        # Segunda pasada: los PDFs, de uno en uno y sin prisa.
+        textos: list[str | None] = []
+        abiertos = 0
+        for _, _, url_pdf in candidatos:
+            if url_pdf and abiertos:
+                time.sleep(PAUSA_PDF_S)
+            abiertos += bool(url_pdf)
+            textos.append(self._texto_pdf(url_pdf))
 
-            pdf_text = ""
-            if not has_fast_kw and url_pdf:
-                org_norm = normalize(org_name)
-                is_health = any(kw in org_norm for kw in HEALTH_ORGS)
-                # Universidades: solo personal no docente (mismo hueco y
-                # mismas palabras que en el BOE).
-                if not is_health and "universidad" in org_norm:
-                    is_health = any(
-                        kw in titulo_norm for kw in UNIV_STAFF_TITLE_KEYWORDS
-                    )
-                has_trigger = any(kw in titulo_norm for kw in PDF_TRIGGER_WORDS)
-                if is_health and has_trigger:
-                    try:
-                        pdf_text = self._extract_pdf_text(url_pdf)
-                    except Exception as exc:
-                        logger.debug("BOCM PDF fetch error %s: %s", url_pdf, exc)
+        fallidos = sum(1 for t in textos if t is None)
+        if fallidos:
+            # Un PDF sin leer es un aviso que se puede perder: que se vea.
+            self.last_errors.append(
+                f"{target}: {fallidos} de {sum(1 for c in candidatos if c[2])} "
+                "PDFs sin leer"
+            )
 
-            combined = f"{titulo} {pdf_text}"
-            if not any(kw in normalize(combined) for kw in FAST_KEYWORDS):
+        items: list[RawItem] = []
+        for (titulo, url, _), pdf_text in zip(candidatos, textos):
+            pdf_text = pdf_text or ""
+            if not any(kw in normalize(f"{titulo} {pdf_text}") for kw in FAST_KEYWORDS):
                 continue  # No hay nada relevante
-
             items.append(
                 RawItem(
                     source=self.name,
-                    url=url_html or url_pdf,
+                    url=url,
                     title=titulo,
                     date=target,
                     text=pdf_text,
                 )
             )
-
         return items
+
+    @staticmethod
+    def _hay_que_abrir(titulo_norm: str, organismo: str, seccion: str) -> bool:
+        """¿El título deja en duda la categoría y merece abrir el PDF?"""
+        if _es_empleo_municipal(seccion, titulo_norm):
+            return True
+        if _NO_ES_EMPLEO_RE.search(titulo_norm):
+            return False
+        org_norm = normalize(organismo)
+        relevante = any(kw in org_norm for kw in HEALTH_ORGS)
+        # Universidades: solo personal no docente (mismo hueco y mismas
+        # palabras que en el BOE).
+        if not relevante and "universidad" in org_norm:
+            relevante = any(kw in titulo_norm for kw in UNIV_STAFF_TITLE_KEYWORDS)
+        return relevante and any(kw in titulo_norm for kw in PDF_TRIGGER_WORDS)
+
+    def _texto_pdf(self, url_pdf: str) -> str | None:
+        """Texto del PDF ("" si no hay que abrir ninguno); None si falló."""
+        if not url_pdf:
+            return ""
+        try:
+            return con_reintento(lambda: self._extract_pdf_text(url_pdf))
+        except Exception as exc:
+            logger.warning("BOCM: PDF sin leer %s: %s", url_pdf, exc)
+            return None
 
     def _find_organismo(self, root: ET.Element, item_id: str) -> str:
         """Busca el nombre del organismo para un item_id dado."""
@@ -308,6 +404,6 @@ class BOCMSource(Source):
         return download_and_extract_pdf(
             pdf_url,
             headers=self._default_headers(),
-            timeout=60,
+            timeout=30,
             max_pages=None,
         )

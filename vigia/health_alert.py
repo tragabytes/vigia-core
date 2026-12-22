@@ -5,8 +5,11 @@ Lee el `sources_status.json` que produce `--probe` y mantiene UNA issue de salud
 por repositorio: la abre/actualiza cuando hay fuentes en `status == "error"`
 (URL caída, selector roto o anti-robots) y la cierra cuando todo vuelve a estar OK.
 
-La señal es el PROBE, no los `last_errors` del pipeline (dominados por timeouts
-transitorios) — así la alerta es señal, no ruido.
+La señal es el PROBE y, desde el 22/12/2026, también la LECTURA cuando lleva
+`DIAS_AVERIA` días seguidos sin sacar nada (los fallos sueltos son timeouts
+pasajeros y no cuentan). Al llegar a ese plazo la issue se comenta y se asigna al
+dueño del repo, para que le llegue el correo de GitHub: Workday y TES pasaron 34 y
+30 días con la issue abierta sin que nadie la viera.
 
 Idempotente y silencioso: sin `GITHUB_REPOSITORY`/`GITHUB_TOKEN` (runs locales)
 hace no-op, igual que el enricher sin `ANTHROPIC_API_KEY`. Nunca aborta.
@@ -32,6 +35,9 @@ _MARKER = "<!-- vigia-health -->"
 _SET_RE = re.compile(r"<!-- set:(.*?) -->")
 _TITLE = "🔴 Fuentes con error en el probe"
 _TIMEOUT = 20
+# Días distintos seguidos fallando para darla por avería. Medido en 45 dailies de
+# cada bot (oct-dic 2026): 6 avisos, 4 de ellos averías largas de verdad.
+DIAS_AVERIA = 3
 
 
 def run_health_issue(status_path: Path) -> int:
@@ -97,16 +103,40 @@ def _read_failing_sources(status_path: Path) -> Optional[list[dict]]:
             "code": e.get("code"),
             "detail": e.get("detail", "") or "",
             "url": e.get("url", "") or "",
+            "dias": e.get("dias_fallando") or 0,
+            "desde": e.get("fallando_desde") or "",
         }
         for e in data
-        if isinstance(e, dict) and e.get("status") == "error"
+        if isinstance(e, dict) and (
+            e.get("status") == "error"
+            or (e.get("dias_fallando") or 0) >= DIAS_AVERIA
+        )
     ]
+    for e in failing:
+        if not e["detail"]:
+            e["detail"] = next(
+                (d.get("ultimo_error") or "" for d in data if d.get("name") == e["name"]),
+                "",
+            )
     failing.sort(key=lambda e: e["name"])
     return failing
 
 
 def _source_set(failing: list[dict]) -> str:
-    return ",".join(e["name"] for e in failing)
+    # El «!» marca la avería larga: al aparecer, el conjunto cambia y se avisa.
+    return ",".join(
+        e["name"] + ("!" if e["dias"] >= DIAS_AVERIA else "") for e in failing
+    )
+
+
+def _averias(failing: list[dict]) -> list[dict]:
+    return [e for e in failing if e["dias"] >= DIAS_AVERIA]
+
+
+def _asignado(failing: list[dict]) -> dict:
+    """Asignar la issue al dueño del repo es lo que hace que GitHub le escriba."""
+    owner = os.environ.get("GITHUB_REPOSITORY_OWNER")
+    return {"assignees": [owner]} if owner and _averias(failing) else {}
 
 
 def _render_body(failing: list[dict]) -> str:
@@ -114,16 +144,17 @@ def _render_body(failing: list[dict]) -> str:
         _MARKER,
         f"<!-- set:{_source_set(failing)} -->",
         "",
-        "El probe diario ha detectado fuentes con **error** (URL caída, selector",
-        "roto o bloqueo del anti-robots). Los timeouts transitorios quedan fuera:",
-        "esto apunta a un fallo real. Un bloqueo del anti-robots no se fuerza.",
+        "Hay fuentes con **error** en el probe (URL caída, selector roto o bloqueo",
+        f"del anti-robots) o que llevan {DIAS_AVERIA} días o más sin poder leerse. Mientras",
+        "dure, lo que publiquen no llega. Un bloqueo del anti-robots no se fuerza.",
         "",
-        "| Fuente | Code | Detalle | URL |",
-        "|---|---|---|---|",
+        "| Fuente | Días seguidos | Code | Detalle | URL |",
+        "|---|---|---|---|---|",
     ]
     for e in failing:
         detail = e["detail"].replace("|", "\\|").replace("\n", " ")[:120]
-        lines.append(f"| `{e['name']}` | {e['code']} | {detail} | {e['url']} |")
+        dias = f"**{e['dias']}** (desde {e['desde']})" if e["dias"] else "1"
+        lines.append(f"| `{e['name']}` | {dias} | {e['code']} | {detail} | {e['url']} |")
     lines += [
         "",
         "_Esta issue se actualiza sola en cada probe y se cierra al recuperarse._",
@@ -149,7 +180,8 @@ def _find_open_issue(session: requests.Session, repo: str) -> Optional[dict]:
 def _create_issue(session: requests.Session, repo: str, failing: list[dict]) -> None:
     session.post(
         f"{GITHUB_API}/repos/{repo}/issues",
-        json={"title": f"{_TITLE} ({len(failing)})", "body": _render_body(failing)},
+        json={"title": f"{_TITLE} ({len(failing)})", "body": _render_body(failing),
+              **_asignado(failing)},
         timeout=_TIMEOUT,
     ).raise_for_status()
 
@@ -164,15 +196,23 @@ def _update_issue(
     # Refresca siempre el body (códigos/detalles pueden variar) y el título.
     session.patch(
         f"{GITHUB_API}/repos/{repo}/issues/{number}",
-        json={"title": f"{_TITLE} ({len(failing)})", "body": _render_body(failing)},
+        json={"title": f"{_TITLE} ({len(failing)})", "body": _render_body(failing),
+              **(_asignado(failing) if changed else {})},
         timeout=_TIMEOUT,
     ).raise_for_status()
     # Comenta SOLO si cambió el conjunto de fuentes (evita spam diario).
     if changed:
         names = ", ".join(e["name"] for e in failing)
+        texto = f"⚠️ Conjunto de fuentes en error actualizado: {names}"
+        averias = _averias(failing)
+        if averias:
+            texto += "\n\n🔴 Sin leerse varios días seguidos: " + ", ".join(
+                f"**{e['name']}** ({e['dias']} días, desde {e['desde']})"
+                for e in averias
+            ) + ". Toca mirarla: arreglarla o desactivarla."
         session.post(
             f"{GITHUB_API}/repos/{repo}/issues/{number}/comments",
-            json={"body": f"⚠️ Conjunto de fuentes en error actualizado: {names}"},
+            json={"body": texto},
             timeout=_TIMEOUT,
         ).raise_for_status()
 

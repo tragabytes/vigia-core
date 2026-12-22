@@ -99,6 +99,19 @@ def _run_probe(enabled_classes: list) -> int:
             print(f"{'':>22} {'':<10} {'':<6} → {r['detail'][:200]}")
     print()
 
+    # La racha del probe va aparte: si falla, no puede dejar sin dashboard.
+    try:
+        storage = Storage()
+        for r in results:
+            if r["status"] in ("ok", "error"):
+                storage.anotar_resultado(
+                    "probe", r["name"],
+                    None if r["status"] == "ok" else str(r["detail"] or r["code"]),
+                )
+        storage.close()
+    except Exception as exc:
+        logger.warning("No se pudo anotar el resultado del probe: %s", exc)
+
     # Refrescamos el dashboard con el estado actualizado de las fuentes.
     # Como --probe corre con `if: always()` en el workflow, el dashboard se
     # actualiza incluso cuando el pipeline principal ha fallado.
@@ -224,6 +237,9 @@ def main() -> None:
     # --- Fase 1: Fetch en paralelo ---
     raw_items_all = []
     errors: list[tuple[str, str]] = []
+    # Cómo ha ido la lectura de cada fuente: None = bien, o el error. Leer algo
+    # pese a un fallo suelto es ir bien; 0 items con algún error, no.
+    lecturas: dict = {}
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         futures = {
@@ -239,6 +255,7 @@ def main() -> None:
                     name, len(items), len(src_errors),
                 )
                 raw_items_all.extend(items)
+                lecturas[name] = src_errors[0] if src_errors and not items else None
                 # Los errores no bloqueantes capturados dentro de la fuente
                 # (HTTP 4xx/5xx puntuales, parsing) suben al notifier.
                 for err in src_errors:
@@ -247,6 +264,7 @@ def main() -> None:
                 # Excepción inesperada que rompió por completo la fuente.
                 logger.error("Fuente %s falló: %s", source_name, exc)
                 errors.append((source_name, str(exc)))
+                lecturas[source_name] = str(exc) or type(exc).__name__
 
     logger.info("Total raw items tras fuentes: %d", len(raw_items_all))
 
@@ -256,6 +274,8 @@ def main() -> None:
     # cada cambio detectado. En dry_run se salta: requiere upsert en BD.
     storage = Storage()
     if not args.dry_run:
+        for nombre, error in lecturas.items():
+            storage.anotar_resultado("lectura", nombre, error)
         try:
             detail_watcher = DetailWatcher(storage)
             raw_items_detail = detail_watcher.run()
@@ -350,6 +370,15 @@ def main() -> None:
             storage.update_enrichment(item)
         else:
             storage.update_summary(item)
+    # Los que la IA descartó sin haber podido abrir la página no se avisan ni
+    # se tiran: quedan en espera y el reintento de abajo vuelve a preguntar.
+    for item in new_items:
+        if (item.extra or {}).get("en_espera_hasta"):
+            storage.hold_unnotified(item.id_hash, item.extra["en_espera_hasta"])
+    seen_today = {it.id_hash for it in new_items}
+    new_items = [
+        it for it in new_items if not (it.extra or {}).get("en_espera_hasta")
+    ]
 
     # Reintento (spec 002): convocatorias que nunca se resumieron porque la API
     # falló otro día (límite de gasto agotado del 22 al 29/09/2026). Sin las de
@@ -358,7 +387,7 @@ def main() -> None:
         try:
             enricher.enrich_pending(
                 storage, solo_sin_resumir=True,
-                excluir={i.id_hash for i in new_items}, limite=20,
+                excluir=seen_today, limite=20,
             )
         except Exception as exc:
             logger.warning("Reintento del enricher falló: %s", exc)
@@ -379,6 +408,7 @@ def main() -> None:
     # que necesita el storage abierto; no aplica en dry_run (retorna antes).
     today = date.today()
     reminders: list = []
+    reminder_marks: list = []  # (id_hash, umbral): se apuntan tras el envío
     thresholds = tuple(get_active_profile().deadline_reminder_days)
     if thresholds:
         max_t = max(thresholds)
@@ -397,7 +427,7 @@ def main() -> None:
                 rem.days_left = days_left
                 reminders.append(rem)
                 for t in pending:
-                    storage.mark_reminder_sent(rem.id_hash, t, now_iso)
+                    reminder_marks.append((rem.id_hash, t))
         if reminders:
             logger.info("Recordatorios de cierre de plazo: %d", len(reminders))
 
@@ -406,6 +436,16 @@ def main() -> None:
     # sin salir se guarda en la BD (que se sube a la rama `state` aunque el
     # run falle) y se reintenta mañana. Antes se perdía (DECISIONES D48).
     undelivered = resend_pending(storage.get_pending_messages())
+
+    # Items de un run anterior que se cayó después de guardarlos y antes de
+    # enviarlos (el reintento del enricher de arriba ya los ha podido resumir).
+    rescued = storage.get_unnotified(exclude=seen_today)
+    if rescued:
+        logger.warning(
+            "%d items guardados en un run anterior sin avisar — se avisan hoy",
+            len(rescued),
+        )
+        new_items = new_items + rescued
 
     # Filtramos:
     #   - is_relevant=False: FP del enricher (Salud Mental, Pediátrica…).
@@ -449,7 +489,12 @@ def main() -> None:
             )
         logger.info("Sin novedades relevantes hoy — no se envía notificación Telegram")
 
+    # Solo ahora se da todo por avisado: si algo de lo anterior revienta, el
+    # siguiente run lo vuelve a intentar (mejor un aviso repetido que perdido).
     storage.replace_pending_messages(undelivered)
+    storage.clear_unnotified()
+    for id_hash, threshold in reminder_marks:
+        storage.mark_reminder_sent(id_hash, threshold, now_iso)
     storage.close()
     if undelivered:
         # Run en rojo para que el operador lo vea; los avisos no se pierden.

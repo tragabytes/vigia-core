@@ -70,7 +70,7 @@ from typing import Optional
 import requests
 
 from vigia.config import FAST_KEYWORDS, normalize
-from vigia.sources.base import RawItem, Source
+from vigia.sources.base import RawItem, Source, con_reintento
 
 logger = logging.getLogger(__name__)
 
@@ -286,9 +286,9 @@ class UniversidadesMadridSource(Source):
         from bs4 import BeautifulSoup
 
         try:
-            resp = requests.get(
+            resp = con_reintento(lambda: requests.get(
                 listing.url, headers=self._default_headers(), timeout=20
-            )
+            ))
             resp.raise_for_status()
         except Exception as exc:
             logger.warning("%s listado error (%s): %s", cfg.code, listing.url, exc)

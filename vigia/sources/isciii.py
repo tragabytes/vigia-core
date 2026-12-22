@@ -38,7 +38,7 @@ from typing import Optional
 import requests
 
 from vigia.sources._hash_watcher import HashWatcherSource
-from vigia.sources.base import RawItem
+from vigia.sources.base import RawItem, con_reintento
 
 logger = logging.getLogger(__name__)
 
@@ -67,11 +67,11 @@ class ISCIIISource(HashWatcherSource):
 
     def fetch(self, since_date: date) -> list[RawItem]:
         try:
-            resp = requests.get(
+            resp = con_reintento(lambda: requests.get(
                 self.url,
                 headers=self._default_headers(),
                 timeout=FETCH_TIMEOUT,
-            )
+            ))
             resp.raise_for_status()
         except Exception as exc:
             msg = f"{self.error_label}: {exc}"

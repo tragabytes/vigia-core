@@ -23,6 +23,7 @@ from vigia.config import (
     WEAK_CONTEXT_PATTERNS,
     normalize,
 )
+from vigia.profile import get_active_profile
 from vigia.sources.base import RawItem
 from vigia.storage import Item
 
@@ -56,11 +57,11 @@ def extract(raw: RawItem) -> Optional[Item]:
     """
     combined = normalize(f"{raw.title} {raw.text}")
 
+    amplio = get_active_profile().matching_amplio
+
     # 1. Falsos positivos → descartar antes de cualquier check
-    for fp_re in _FP_RE:
-        if fp_re.search(combined):
-            logger.debug("FP descartado: [%s] %s", raw.source, raw.title[:60])
-            return None
+    if _es_falso_positivo(raw, combined, amplio):
+        return None
 
     matched = False
 
@@ -74,16 +75,10 @@ def extract(raw: RawItem) -> Optional[Item]:
     # 3. Match débil: par (contexto, confirmador)
     if not matched:
         for ctx_re, conf_re in _WEAK_RE:
-            ctx_match = ctx_re.search(combined)
-            if ctx_match:
-                # Comprobar que el confirmador ('enfermer') aparece en una ventana de 100 chars
-                start = max(0, ctx_match.start() - 100)
-                end = min(len(combined), ctx_match.end() + 100)
-                window = combined[start:end]
-                if conf_re.search(window):
-                    matched = True
-                    logger.info("Match débil [%s]: %s", raw.source, raw.title[:80])
-                    break
+            if _debil_confirmado(ctx_re, conf_re, combined, todas=amplio):
+                matched = True
+                logger.info("Match débil [%s]: %s", raw.source, raw.title[:80])
+                break
 
     if not matched:
         return None
@@ -125,6 +120,40 @@ def extract(raw: RawItem) -> Optional[Item]:
         raw_text=raw_text_persist,
         extra=extra,
     )
+
+
+def _es_falso_positivo(raw: RawItem, combined: str, amplio: bool) -> bool:
+    fp = next((m for m in (p.search(combined) for p in _FP_RE) if m), None)
+    if fp is None:
+        return False
+    if any(p.search(combined) for p in _STRONG_RE):
+        # Que se vea: aquí se perdió la plaza de Enfermería del Trabajo del
+        # Gómez Ulla (BOE-A-2026-25212), porque el mismo anuncio traía también
+        # plazas de matrona. Con el criterio amplio manda el título.
+        titulo = normalize(raw.title)
+        if amplio and (
+            not any(p.search(titulo) for p in _FP_RE)
+            or any(p.search(titulo) for p in _STRONG_RE)
+        ):
+            return False
+        logger.info(
+            "Descartado por «%s» pese a una coincidencia fuerte: [%s] %s — %s",
+            fp.group(0)[:60], raw.source, raw.title[:80], raw.url,
+        )
+        return True
+    logger.debug("FP descartado: [%s] %s", raw.source, raw.title[:60])
+    return True
+
+
+def _debil_confirmado(ctx_re, conf_re, combined: str, todas: bool) -> bool:
+    """¿El confirmador («enfermer») sale a menos de 100 caracteres del contexto?
+    Mira la primera aparición del contexto, o todas."""
+    for ctx in ctx_re.finditer(combined):
+        if conf_re.search(combined[max(0, ctx.start() - 100):ctx.end() + 100]):
+            return True
+        if not todas:
+            return False
+    return False
 
 
 def _classify(text: str) -> str:

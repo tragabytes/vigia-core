@@ -33,16 +33,18 @@ import logging
 import os
 import re
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Optional
 from urllib.parse import urlparse
 
 import requests
 
 from vigia.config import USER_AGENT
+from vigia.plazos import cierre_segun_texto, siguiente_habil
 from vigia.profile import get_active_profile
 from vigia.sources._html import extract_clean_text
 from vigia.sources._pdf import extract_pdf_text
+from vigia.sources.base import con_reintento
 from vigia.storage import ENRICHMENT_VERSION, Item, Storage
 
 logger = logging.getLogger(__name__)
@@ -88,6 +90,18 @@ ALLOWED_FETCH_HOSTS = get_active_profile().enricher_allowed_fetch_hosts
 MAX_FETCH_BYTES = 5 * 1024 * 1024     # 5 MB
 FETCH_TIMEOUT_SECONDS = 15
 MAX_FETCH_TEXT_CHARS = 30_000          # truncamos antes de devolverlo al LLM
+
+# Un «no» dado sin haber podido abrir la página (la web no respondió) no vale:
+# el item se deja en espera y se vuelve a preguntar en los runs siguientes, hasta
+# estos días desde que se vio. Después se acepta la respuesta que haya.
+DIAS_EN_ESPERA = 5
+# El reintento diario de lo que nunca se resumió deja de insistir pasado este
+# plazo: sin tope, un item que siempre falla se paga todos los días.
+DIAS_DE_REINTENTO = 30
+
+# Descargas del item en curso (el enricher es secuencial). `fallo` cuenta solo
+# los fallos pasajeros: un 404 o un dominio no permitido no cambia mañana.
+_descargas = {"ok": 0, "fallo": 0}
 
 
 # ---------------------------------------------------------------------------
@@ -162,6 +176,7 @@ def enrich(items: list[Item]) -> list[Item]:
     discrepancias = 0
 
     for item in items:
+        _descargas.update(ok=0, fallo=0)
         try:
             if MODEL not in _MODELOS_SIN_ESFUERZO:
                 _precargar(item)
@@ -169,6 +184,15 @@ def enrich(items: list[Item]) -> list[Item]:
             if TESTIGO:
                 data, distinto = _con_testigo(client, item, data, uso_testigo)
                 discrepancias += distinto
+            if _no_sin_abrir(item, data):
+                hasta = item.first_seen_at.date() + timedelta(days=DIAS_EN_ESPERA)
+                item.extra["en_espera_hasta"] = hasta.isoformat()
+                logger.warning(
+                    "Enricher: «no» sin haber podido abrir la página — se "
+                    "vuelve a preguntar mañana: [%s] %s",
+                    item.source, item.titulo[:80],
+                )
+                continue
             _apply_enrichment(item, data)
             enriched += 1
         except Exception as exc:
@@ -187,6 +211,43 @@ def enrich(items: list[Item]) -> list[Item]:
         _log_uso("Testigo", uso_testigo, TESTIGO)
         logger.info("Testigo: %d discrepancias en %d items", discrepancias, len(items))
     return items
+
+
+def _no_sin_abrir(item: Item, data: dict) -> bool:
+    """¿Es un «no» a ciegas? La IA descartó el item, casi sin texto, y la web
+    no respondió ni una vez. Casos reales: Policía Nacional (BOE-A-2026-795) y
+    Elche, descartadas de forma definitiva por un timeout del BOE."""
+    if _coerce_bool(data.get("is_relevant")) is not False:
+        return False
+    if _descargas["ok"] or not _descargas["fallo"]:
+        return False
+    if len((item.extra or {}).get("raw_text") or "") >= PRECARGA_CHARS:
+        return False
+    limite = item.first_seen_at.date() + timedelta(days=DIAS_EN_ESPERA)
+    return datetime.now(timezone.utc).date() < limite
+
+
+def _get(url: str):
+    """GET de una página para la IA, con reintento, que apunta si fue bien."""
+    try:
+        resp = con_reintento(lambda: requests.get(
+            url,
+            timeout=FETCH_TIMEOUT_SECONDS,
+            stream=True,
+            headers={
+                "User-Agent": USER_AGENT,
+                "Accept": "text/html,application/xhtml+xml,application/pdf,application/json,*/*",
+            },
+            allow_redirects=True,
+        ))
+    except requests.RequestException:
+        _descargas["fallo"] += 1
+        raise
+    if resp.status_code == 200:
+        _descargas["ok"] += 1
+    elif resp.status_code == 429 or resp.status_code >= 500:
+        _descargas["fallo"] += 1
+    return resp
 
 
 def _precargar(item: Item) -> None:
@@ -252,9 +313,11 @@ def enrich_pending(
     # porque la API falló ese día), sin los de este mismo run y con tope.
     # Los de versión antigua quedan para el mantenimiento.
     if solo_sin_resumir:
+        desde = datetime.now(timezone.utc).date() - timedelta(days=DIAS_DE_REINTENTO)
         pending = [
             i for i in pending
             if i.enriched_version is None and i.id_hash not in (excluir or set())
+            and i.first_seen_at.date() >= desde
         ]
     if limite is not None:
         pending = pending[:limite]
@@ -346,16 +409,7 @@ def _fetch_body_full(url: str) -> str:
         return ""
 
     try:
-        resp = requests.get(
-            url,
-            timeout=FETCH_TIMEOUT_SECONDS,
-            stream=True,
-            headers={
-                "User-Agent": USER_AGENT,
-                "Accept": "text/html,application/xhtml+xml,application/pdf,application/json,*/*",
-            },
-            allow_redirects=True,
-        )
+        resp = _get(url)
     except requests.RequestException as exc:
         logger.warning("enrich_pending: fetch de %s falló: %s", url, exc)
         return ""
@@ -669,16 +723,7 @@ def _run_fetch_url(url: str) -> str:
         )
 
     try:
-        resp = requests.get(
-            url,
-            timeout=FETCH_TIMEOUT_SECONDS,
-            stream=True,
-            headers={
-                "User-Agent": USER_AGENT,
-                "Accept": "text/html,application/xhtml+xml,application/pdf,application/json,*/*",
-            },
-            allow_redirects=True,
-        )
+        resp = _get(url)
     except requests.RequestException as exc:
         return f"ERROR: request fallida ({exc.__class__.__name__}: {exc})"
 
@@ -820,9 +865,61 @@ def _apply_enrichment(item: Item, data: dict[str, Any]) -> None:
     )
 
     item.next_action = _coerce_str(data.get("next_action"))
+    _corregir_plazo(item, _coerce_str(data.get("fase")))
     item.confidence = _coerce_float(data.get("confidence"))
     item.enriched_at = datetime.now(timezone.utc).isoformat()
     item.enriched_version = ENRICHMENT_VERSION
+
+
+_MESES = ("enero febrero marzo abril mayo junio julio agosto septiembre octubre "
+          "noviembre diciembre").split()
+
+
+def _cambiar_fecha(texto: Optional[str], vieja: Optional[str], nueva: date) -> Optional[str]:
+    """Sustituye en `texto` la fecha `vieja` (YYYY-MM-DD), escrita como sea."""
+    if not texto or not vieja:
+        return texto
+    try:
+        v = date.fromisoformat(vieja)
+    except ValueError:  # la IA dio un día que no existe (30 de febrero)
+        return texto
+    texto = re.sub(rf"\b0?{v.day}/0?{v.month}/{v.year}\b", nueva.strftime("%d/%m/%Y"), texto)
+    texto = texto.replace(vieja, nueva.isoformat())
+    return re.sub(
+        rf"\b{v.day} de {_MESES[v.month - 1]}\b(?: de {v.year}\b)?",
+        f"{nueva.day} de {_MESES[nueva.month - 1]} de {nueva.year}", texto, flags=re.IGNORECASE)
+
+
+def _corregir_plazo(item: Item, fase: Optional[str]) -> None:
+    """Los plazos «N días desde la publicación» los cuenta el código, no la IA
+    (ver `vigia/plazos.py`). Una fecha escrita en las bases no se toca."""
+    escrita = item.deadline_inscripcion and not item.deadline_estimated
+    if escrita:
+        return
+    texto = (item.extra or {}).get("raw_text") or ""
+    if not texto:
+        return  # sin las bases delante no hay con qué comprobarla
+    calculada = None
+    # Sin fecha de la IA solo se pone en convocatorias: en una lista o una nota,
+    # un plazo suelto del texto no sería el de inscripción.
+    if item.deadline_inscripcion or fase == "convocatoria":
+        calculada = cierre_segun_texto(texto, item.source, item.fecha)
+    if calculada is None and item.deadline_inscripcion:
+        try:
+            calculada = siguiente_habil(date.fromisoformat(item.deadline_inscripcion))
+        except ValueError:
+            return
+    if calculada and calculada.isoformat() != item.deadline_inscripcion:
+        logger.info(
+            "Plazo de [%s] %s: %s según la IA, %s contando los días",
+            item.source, item.titulo[:60], item.deadline_inscripcion, calculada,
+        )
+        # El resumen y la acción citan la fecha de la IA: que no se contradigan.
+        for campo in ("next_action", "summary"):
+            setattr(item, campo, _cambiar_fecha(
+                getattr(item, campo), item.deadline_inscripcion, calculada))
+        item.deadline_inscripcion = calculada.isoformat()
+        item.deadline_estimated = True
 
 
 def _coerce_bool(v: Any) -> Optional[bool]:

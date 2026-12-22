@@ -1,0 +1,33 @@
+# Tareas — 004 Revisión nocturna
+
+Spec: [`spec.md`](spec.md).
+
+## A y B · El BOCM se lee entero y se entiende (v0.19.0)
+- [x] Test con el caso real de Getafe; los anuncios municipales que no son de empleo no se abren
+- [x] Sábados, «ayer» con su fecha, día sin boletín, dirección que deja de valer, PDF ilegible como error, reintento
+- [x] `x_tolerance` medido en 18 PDF; los 17 avisos del BOCM de la base siguen saliendo
+- [x] Probado contra la web real: el 22/10 avisa de Getafe con 0 errores
+- [ ] Primer daily: `bocm … 0 errores` (o `N de M PDFs sin leer` con N pequeño) y ningún `sin edición` en día laborable
+
+## E y G · Ningún aviso se pierde por el camino (v0.19.0)
+- [x] Avisos apuntados hasta que Telegram los acepta; texto plano si rechaza el formato
+- [x] Un «no» de la IA sin abrir la página no cuenta
+- [ ] Primer daily: ninguna línea de avisos recuperados de más
+
+## F · Averías largas (v0.19.0)
+- [x] Racha de días sin leer por fuente, en la base y en el dashboard; issue asignada a los 3 días
+- [ ] Primera avería real: llega el correo de GitHub
+
+## H · Plazos en días hábiles (v0.19.0)
+- [x] `vigia/plazos.py`, contrastado con 483 lecturas del BOE de octubre a diciembre (103 con plazo claro)
+- [ ] Primera convocatoria con plazo relativo: comparar a mano la fecha
+
+## C, D y mensajes · Construido y apagado, o propuesto
+- [x] `matching_amplio`, `seguir_tras_plazo_dias`, `mensaje_claro`, con ejemplos en [`ejemplos.md`](ejemplos.md)
+- [ ] ❓ Laureano decide cuáles se encienden
+- [ ] Cambios de prompt (EGOA, traslados de otras comunidades, RRHH): probarlos con la clave de la API antes de fusionar
+
+## Publicar
+- [ ] Fusionar vigia-core#78 y comprobar la etiqueta v0.19.0
+- [ ] CI en verde y fusión en los dos bots
+- [ ] Primer daily de cada bot leído

@@ -248,8 +248,25 @@ def _sources_payload(
                 "total_hits": count,
             })
 
+    _anadir_rachas(storage, rows)
     rows.sort(key=lambda r: r["name"])
     return rows
+
+
+def _anadir_rachas(storage: Storage, rows: list[dict]) -> None:
+    """Añade a cada fuente que falla cuántos días seguidos lleva así.
+
+    El probe solo mira si la web contesta; `lectura` es lo que pasó de verdad al
+    buscar. CODEM estuvo 6 días sin leerse con el probe en verde."""
+    lectura = storage.get_rachas("lectura")
+    probe = storage.get_rachas("probe")
+    for row in rows:
+        rachas = [r for r in (lectura.get(row["name"]), probe.get(row["name"])) if r]
+        if rachas:
+            peor = max(rachas, key=lambda r: r["dias"])
+            row["dias_fallando"] = peor["dias"]
+            row["fallando_desde"] = peor["desde"]
+            row["ultimo_error"] = peor["error"]
 
 
 def _refresh_total_hits(

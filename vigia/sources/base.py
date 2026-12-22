@@ -4,6 +4,7 @@ Clase abstracta base para todas las fuentes.
 from __future__ import annotations
 
 import logging
+import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import date
@@ -50,6 +51,28 @@ def comprobar_respuesta(resp) -> None:
     if motivo:
         raise BloqueoAntirobots(motivo, getattr(resp, "url", "") or "", response=resp)
     resp.raise_for_status()
+
+
+# Segundos entre intentos de `con_reintento` (3 intentos en total).
+_ESPERAS_REINTENTO = (2, 5)
+
+
+def con_reintento(pedir):
+    """Llama a `pedir()` y la repite si la conexión se corta o no responde.
+
+    Solo ante fallos de red (conexión cortada, timeout, respuesta a medias):
+    un 4xx, un 5xx o el anti-robots se dejan pasar tal cual, porque insistir no
+    los arregla. Casi todos los errores de los dailies de oct-dic 2026 fuera de
+    los bloqueos eran cortes sueltos que respondían bien un segundo después.
+    """
+    for espera in _ESPERAS_REINTENTO + (None,):
+        try:
+            return pedir()
+        except (requests.ConnectionError, requests.Timeout,
+                requests.exceptions.ChunkedEncodingError):
+            if espera is None:
+                raise
+            time.sleep(espera)
 
 
 @dataclass

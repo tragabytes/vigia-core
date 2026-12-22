@@ -45,7 +45,7 @@ import requests
 
 from vigia.config import normalize
 from vigia.profile import get_active_profile
-from vigia.sources.base import RawItem, Source, comprobar_respuesta
+from vigia.sources.base import RawItem, Source, comprobar_respuesta, con_reintento
 
 logger = logging.getLogger(__name__)
 
@@ -89,7 +89,9 @@ class CODEMSource(Source):
 
     def _fetch_feed(self, label: str, url: str, since_date: date) -> list[RawItem]:
         try:
-            resp = requests.get(url, headers=self._default_headers(), timeout=HTTP_TIMEOUT)
+            resp = con_reintento(lambda: requests.get(
+                url, headers=self._default_headers(), timeout=HTTP_TIMEOUT,
+            ))
             resp.raise_for_status()
         except Exception as exc:
             logger.warning("CODEM RSS [%s] error: %s", label, exc)

@@ -24,6 +24,12 @@ logger = logging.getLogger(__name__)
 DEFAULT_MAX_BYTES = 5 * 1024 * 1024
 DEFAULT_MAX_PAGES = 30
 _CHUNK_SIZE = 8192
+# Hueco (en puntos) a partir del cual pdfplumber ve un espacio. Con su valor por
+# defecto (3) los PDF del BOCM salían con las palabras pegadas
+# («ENFERMERO/ADELTRABAJO»), y los patrones, que esperan espacios, no casaban.
+# Medido el 22/12/2026 en 18 PDFs de BOCM y BOE: con 1,5 no se pega casi nada,
+# no se parte ninguna palabra y los del BOE salen idénticos.
+_X_TOLERANCE = 1.5
 
 
 def extract_pdf_text(
@@ -47,7 +53,7 @@ def extract_pdf_text(
     try:
         with pdfplumber.open(io.BytesIO(data)) as pdf:
             pages = pdf.pages if max_pages is None else pdf.pages[:max_pages]
-            chunks = [t for page in pages if (t := page.extract_text())]
+            chunks = [t for page in pages if (t := page.extract_text(x_tolerance=_X_TOLERANCE))]
             return "\n\n".join(chunks)
     except Exception as exc:
         logger.debug("PDF parse error: %s", exc)

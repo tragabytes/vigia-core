@@ -2,6 +2,34 @@
 
 Lo que Claude decide mientras Laureano no está, para que lo revise. Cada entrada dice **qué** se decidió, **por qué** y **cómo se deshace**. Las marcadas con ❓ necesitan su respuesta.
 
+## Para leer primero (noche del 21 al 22/12)
+
+**Con fecha, y el bot no te lo dijo bien:**
+
+| Cierra | Qué | Enlace |
+|---|---|---|
+| **28/12, 15:00** | **Docencia**: profesores visitantes en EE. UU., Canadá, Alemania y China, curso 2027-28. No tendrá recordatorio: está guardada sin plazo | [Ministerio](https://www.educacionfpydeportes.gob.es/servicios-al-ciudadano/catalogo/general/05/051070/ficha/051070-2027.html) |
+| **28/12** | **Enfermería**: elección de destino de Enfermería del Trabajo, Comunidad de Madrid. El aviso decía 25/12 | [BOCM](https://www.bocm.es/bocm-20261211-11) |
+| **29/12** | **Docencia**: oposición de Secundaria de la Generalitat Valenciana | ya avisada |
+| **31/12** | **Enfermería**: 1 plaza de Enfermería del Trabajo en el Hospital Gómez Ulla, **solo promoción interna** de Defensa. Nunca avisada. Puede ser algún día más por festivos locales: cuenta con el 31 | [BOE](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-25212) |
+| **3/1** | **Docencia**: profesor de español en Dubái. Nunca avisada | [TodoELE](https://todoele.net/ofertas-trabajo/teacher-spanish-advantage-also-offer-french) |
+| **21/1** | **Enfermería**: oposición EGOA Sanidad y Consumo, 31 plazas del área de Enfermería. Nunca avisada: la IA la descartó | [BOE](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26700) |
+
+Sin fecha: la oferta de empleo de 2025 del Ayuntamiento de Madrid trae 6 plazas de Enfermero/a del Trabajo. No he podido confirmar si ya salieron las bases.
+
+**¿Miramos en el sitio correcto?** Sí en general. Fallaba qué se abría y qué se descartaba: en 2026 no se abrió **ninguno** de los 5.051 anuncios de ayuntamientos del BOCM, y así llegó 20 días tarde la plaza fija de Getafe.
+
+**Cómo está:** todo en la v0.19.0, en [vigia-core#78](https://github.com/tragabytes/vigia-core/pull/78), con 747 tests en verde. **Nada está en producción hasta que se fusione**; después, relanzar el CI de [enfermería #61](https://github.com/tragabytes/vigia-enfermeria/pull/61) y [docencia #63](https://github.com/tragabytes/vigia-docencia/pull/63) (ahora sale en rojo solo porque la etiqueta v0.19.0 no existe) y fusionarlos. Probado en local con copias de las bases, sin Telegram ni IA: docencia, entera y sin errores; enfermería, todas las fuentes menos la sede de la Comunidad de Madrid, que de madrugada tardaba más de 60 s (su código no ha cambiado). SPMAS (ePreselec) rechazó la conexión desde aquí.
+
+**Lo que decides tú:**
+- ❓ **Encender el mensaje claro y las otras propuestas** (D90): están en [`ejemplos.md`](specs/004-revision-nocturna/ejemplos.md), con el antes y el después. Recomiendo las cuatro primeras.
+- ❓ **TES: 42 ofertas abiertas que nunca se avisaron** (del 19/11 al 18/12, mientras la fuente estaba rota). ¿Las mando de golpe, solo las que cierren en enero, o se dejan? Recomiendo lo segundo.
+- ❓ **BOCM**: su `robots.txt` pide que los robots no entren en la carpeta del sumario que el bot lee desde el principio. Es una petición al día de un boletín público. ¿Seguimos, o busco otra vía? Recomiendo seguir y preguntarles por correo.
+- ❓ **Enfermería sin especialidad en gabinetes médicos** (p. ej. el Congreso, BOE-A-2026-12330): ¿te interesan aunque no pidan Enfermería del Trabajo?
+- ❓ **InfoJobs** sigue esperando tu clave.
+
+Detalle: D78-D91.
+
 ## Para leer primero (noche del 14 al 15/10)
 
 - **La Universidad de Alcalá llevaba cuatro semanas sin leerse** (desde el ~17/09): su web cambió de estructura. Arreglado. **No se perdió nada**: lo último que publicó en esos listados es de julio (D11).
@@ -194,3 +222,22 @@ Desde el 16/12, el RSS de actualidad de CODEM falla en **todos** los dailies de 
 | D75 | **Cada noticia lleva su enlace propio** (`Canales/Ficha.aspx?…&Cod=…`), que es también su clave de deduplicación | El RSS daba a todas el mismo enlace sin noticia, y el enricher no podía leerlas («loop excedió 4 iteraciones»). Efecto: una noticia que ya entró por el RSS contaría como nueva. En el primer daily no pasa: el RSS no trae nada desde el 16/12 y lo de «Empleo público» es de 2025. Solo un backfill real de antes del 16/12 volvería a avisar de las noticias de CODEM de entonces | — |
 | D76 | **Se sigue leyendo «Empleo público»** aunque esté parada | Una petición de 3 s al día; si CODEM vuelve a publicar ahí, se ve | Quitarla de `CODEM_SECCIONES` |
 | D77 | **v0.18.1** (arreglo). **Enfermería sube de v0.17.2 a v0.18.1**, que trae también la v0.18.0: su campo nuevo viene vacío por defecto y no le cambia nada (D72). Docencia no lee CODEM y no necesita subir | Es el bot que lo usa | Volver el `requirements.txt` de enfermería a v0.17.2 |
+
+## Noche del 21 al 22/12: revisión nocturna (spec 004)
+
+| # | Decisión | Motivo | Cómo se deshace |
+|---|---|---|---|
+| D78 | **El BOCM abre los anuncios de empleo de los ayuntamientos** (enfermería). Se reconocen por la sección («Administración local») y el epígrafe («Ofertas de empleo»), en vez de por el nombre | El sumario dice «GETAFE» a secas y el código buscaba «ayuntamiento de getafe»: en 2026 no se abrió ninguno de los 5.051 anuncios municipales. Así se perdieron las bases de una plaza **fija** de Enfermero/a del Trabajo en Getafe (22/10), avisada el 11/11 por el BOE; una bolsa municipal ni siquiera sale en el BOE. Son unos 12 PDF más al día (1 o 2 minutos). La lista antigua se queda: la fijan tests (regla 6) | Volver a v0.18.1 en el `requirements.txt` de enfermería |
+| D79 | **Los PDF se leen con los espacios en su sitio** (`x_tolerance=1.5`), en todas las fuentes y también para la IA | Con el valor por defecto, 368 de 403 PDF del BOCM salían con las palabras pegadas. Comprobado con 18 PDF: triplica las palabras legibles, no parte ninguna y los del BOE salen idénticos. Los 17 avisos del BOCM que hay en la base siguen saliendo | Quitar `_X_TOLERANCE` de `_pdf.py` |
+| D80 | **El BOCM se pide por la fecha, también los sábados, y «ayer» es ayer**. Un PDF o un XML que no se puede leer cuenta como error (antes no dejaba rastro) y los cortes de conexión se reintentan (`con_reintento`, en `base.py`, para cualquier fuente) | La web ignora el número de edición. Para «ayer» se leía el boletín de hoy con la fecha de ayer, así que los avisos llevaban un día menos (y los plazos estimados también). Los sábados traen poco: 0 coincidencias en los 51 de 2026. En docencia, el BOCM del viernes 11/12 no se leyó nunca porque falló el RSS del que dependía | — |
+| D81 | **Los PDF del BOCM se piden de uno en uno, con 10 s de pausa** (los dos bots). Antes, enfermería pedía 3 a la vez | El `robots.txt` de bocm.es pide 10 s entre peticiones. Son 10 PDF en un día normal y 50 en el peor, así que el daily de enfermería tarda entre 2 y 8 minutos más. De noche descargué unos 200 PDF demasiado deprisa para medir; paré al verlo | `PAUSA_PDF_S` en `bocm.py` |
+| D82 | **Ningún aviso se da por enviado hasta que Telegram lo acepta**. Si el run se cae a medias, el siguiente los recupera; si Telegram rechaza el formato, se manda en texto plano | Se apuntaban como vistos antes de enviarlos; docencia perdió 3 trozos el 19/10 | Volver a v0.18.1 |
+| D83 | **Si la IA dice «no» sin haber podido abrir la página, no se guarda como «no interesa»**: se vuelve a preguntar cada día, hasta 5, y entonces vale lo que diga | Pasó con la Policía Nacional (BOE-A-2026-795) y Elche, descartadas por un corte del BOE | `DIAS_EN_ESPERA` en `enricher.py` |
+| D84 | **Una fuente que lleva 3 días sin leerse abre una issue asignada a ti** (GitHub te manda un correo), y el dashboard dice desde cuándo falla | Workday estuvo 34 días sin leerse, TES 30 y CODEM 5, con el daily en verde. Con esta regla, en 45 días habrían saltado 6 avisos, 4 de averías reales | `DIAS_AVERIA` en `health_alert.py` |
+| D85 | **Una página que da «no existe» 3 días seguidos se deja de vigilar** | Repetía el error cada día y tapaba los de verdad | `DIAS_RETIRADA` en `detail_watcher.py` |
+| D86 | **Los plazos «N días hábiles» los cuenta el código, no la IA** (`vigia/plazos.py`). Solo festivos nacionales, para pecar de pronto y no de tarde. Una fecha escrita en las bases no se toca | 5 de los 13 plazos estimados acababan en sábado o festivo, y las dos oposiciones de la AGE del 21/12 salieron 1 y 2 días **tarde**. Docencia no tenía ninguno: ahora esas convocatorias tendrán también recordatorio | Quitar la llamada a `_corregir_plazo` en `enricher.py` |
+| D87 | **Los patrones de enfermería cogen los plurales** («Enfermeros/as del Trabajo») | Se escapaban | `_default_profile.py` |
+| D88 | **Docencia: el nombre «English Speaking School» ya no descarta la oferta** | Tumbó un puesto de español en Dubái (Jumeirah English Speaking School, cierra el 3/1/2027). Sigue fuera el puesto enteramente en inglés | `profile.py` de docencia |
+| D89 | **Ninguna fuente nueva activada** | Ninguna candidata trae hoy algo que no llegue ya. La mejor es la EMT (`emtmadrid.es/Empresa/Empleo`). Congreso, Senado, SELAE, Alcobendas, Móstoles y Alcorcón rechazan al bot; no se fuerza | — |
+| D90 ❓ | **Mensaje claro, varias especialidades y seguimiento tras el plazo: hechos y apagados.** Ejemplos en [`ejemplos.md`](specs/004-revision-nocturna/ejemplos.md) | Cambian lo que recibes | Encenderlos: una línea cada uno |
+| D91 | **Los bots se suben a v0.19.0 en PR en borrador**: su CI no puede pasar hasta que la etiqueta exista, y se crea al fusionar el PR #78 | — | — |

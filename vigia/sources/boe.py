@@ -29,7 +29,7 @@ import requests
 from vigia.config import FAST_KEYWORDS, normalize
 from vigia.profile import get_active_profile
 from vigia.sources._pdf import download_and_extract_pdf
-from vigia.sources.base import RawItem, Source
+from vigia.sources.base import RawItem, Source, con_reintento
 
 logger = logging.getLogger(__name__)
 
@@ -198,13 +198,41 @@ class BOESource(Source):
                 self.last_errors.append(f"{target}: {exc}")
         return items
 
+    def probe_content_count(self) -> int:
+        """Disposiciones del último BOE por la misma API que lee `fetch`.
+
+        `probe_url` solo dice que boe.es contesta; si la API cambiara de forma,
+        la fuente daría 0 cada día con el probe en verde. Mira una semana atrás
+        para que un festivo no parezca una avería."""
+        for dias in range(8):
+            url = BOE_SUMARIO_URL.format(
+                fecha=(date.today() - timedelta(days=dias)).strftime("%Y%m%d"))
+            resp = con_reintento(lambda: requests.get(
+                url,
+                headers={**self._default_headers(), "Accept": "application/json"},
+                timeout=_boe_params().get("timeout_api", SUMARIO_FETCH_TIMEOUT),
+            ))
+            if resp.status_code == 404:
+                continue
+            resp.raise_for_status()
+            diario = resp.json()["data"]["sumario"]["diario"]
+            total = 0
+            for d in [diario] if isinstance(diario, dict) else diario:
+                secciones = d.get("seccion", [])
+                for sec in [secciones] if isinstance(secciones, dict) else secciones:
+                    depts = sec.get("departamento", [])
+                    for dept in [depts] if isinstance(depts, dict) else depts:
+                        total += len(self._extract_items_from_node(dept))
+            return total
+        return 0
+
     def _fetch_day(self, target: date) -> list[RawItem]:
         url = BOE_SUMARIO_URL.format(fecha=target.strftime("%Y%m%d"))
-        resp = requests.get(
+        resp = con_reintento(lambda: requests.get(
             url,
             headers={**self._default_headers(), "Accept": "application/json"},
             timeout=_boe_params().get("timeout_api", SUMARIO_FETCH_TIMEOUT),
-        )
+        ))
         if resp.status_code == 404:
             return []  # día sin BOE (festivo nacional)
         resp.raise_for_status()
@@ -217,6 +245,7 @@ class BOESource(Source):
             diario_list = data["data"]["sumario"]["diario"]
         except (KeyError, TypeError):
             logger.warning("BOE: estructura inesperada del sumario")
+            self.last_errors.append(f"{target}: estructura inesperada del sumario")
             return items
 
         if isinstance(diario_list, dict):
@@ -311,7 +340,9 @@ class BOESource(Source):
             try:
                 body_text, pdf_links = self._fetch_html_with_pdf_links(url_html)
             except Exception as exc:
-                logger.debug("BOE body fetch error %s: %s", url_html, exc)
+                # Sin el cuerpo, una plaza que el título no nombra se pierde.
+                logger.warning("BOE body fetch error %s: %s", url_html, exc)
+                self.last_errors.append(f"{target}: sin leer {url_html}: {exc}")
 
         # Si el HTML del item no ha matcheado todavía Y el departamento es
         # relevante, descargamos los PDFs anexos. Limitamos a items con
@@ -329,7 +360,8 @@ class BOESource(Source):
                 try:
                     chunk = self._fetch_pdf_text(pdf_url)
                 except Exception as exc:
-                    logger.debug("BOE PDF anexo fetch error %s: %s", pdf_url, exc)
+                    logger.warning("BOE PDF anexo fetch error %s: %s", pdf_url, exc)
+                    self.last_errors.append(f"{target}: anexo sin leer {pdf_url}: {exc}")
                     chunk = ""
                 if chunk:
                     pdf_text += "\n\n[ANEXO PDF " + pdf_url + "]\n" + chunk
@@ -373,11 +405,11 @@ class BOESource(Source):
         """
         from bs4 import BeautifulSoup
 
-        resp = requests.get(
+        resp = con_reintento(lambda: requests.get(
             url,
             headers=self._default_headers(),
             timeout=_boe_params().get("timeout_body", BODY_FETCH_TIMEOUT),
-        )
+        ))
         resp.raise_for_status()
         soup = BeautifulSoup(resp.text, "lxml")
         content = (
