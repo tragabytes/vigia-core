@@ -32,7 +32,18 @@ def amplio(monkeypatch):
     monkeypatch.setattr(extractor, "get_active_profile", lambda: perfil)
 
 
-def test_apagado_por_defecto_pero_se_ve_en_el_log(caplog):
+@pytest.fixture
+def estricto(monkeypatch):
+    perfil = dataclasses.replace(get_active_profile(), matching_amplio=False)
+    monkeypatch.setattr(extractor, "get_active_profile", lambda: perfil)
+
+
+def test_encendido_en_enfermeria():
+    """Laureano, 22/12/2026."""
+    assert get_active_profile().matching_amplio is True
+
+
+def test_apagado_descarta_pero_se_ve_en_el_log(estricto, caplog):
     with caplog.at_level(logging.INFO):
         assert extractor.extract(_raw("Proceso selectivo", DEFENSA)) is None
     assert "pese a una coincidencia fuerte" in caplog.text
@@ -54,7 +65,7 @@ def test_la_debil_se_busca_en_todas_las_apariciones(amplio):
     assert extractor.extract(_raw("Proceso selectivo", texto)) is not None
 
 
-def test_sin_criterio_amplio_la_debil_solo_mira_la_primera():
+def test_sin_criterio_amplio_la_debil_solo_mira_la_primera(estricto):
     texto = "Salud laboral. " + "x " * 200 + "Enfermero/a en salud laboral."
     assert extractor.extract(_raw("Proceso selectivo", texto)) is None
 

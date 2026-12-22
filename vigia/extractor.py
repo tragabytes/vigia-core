@@ -102,6 +102,8 @@ def extract(raw: RawItem) -> Optional[Item]:
     # lo tengan. Efímero como raw_text: vive solo durante el run, no se persiste.
     if raw.extra and raw.extra.get("state"):
         extra["state"] = raw.extra["state"]
+    if raw.extra and raw.extra.get("detected_by"):
+        extra["detected_by"] = raw.extra["detected_by"]
 
     # Para items snapshot (hash-watchers + DetailWatcher) persistimos el
     # cuerpo a `item.raw_text` para que el diff_summarizer (Análisis B)

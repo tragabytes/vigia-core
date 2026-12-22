@@ -51,7 +51,9 @@ def mensaje(monkeypatch):
     return lambda *items: notifier._build_message(list(items), [], HOY)
 
 
-def test_apagado_por_defecto():
+def test_apagado_sale_el_formato_de_siempre(monkeypatch):
+    perfil = dataclasses.replace(get_active_profile(), mensaje_claro=False)
+    monkeypatch.setattr(notifier, "get_active_profile", lambda: perfil)
     assert "NUEVO en BOE" in notifier._build_message([GETAFE], [], HOY)
 
 
@@ -98,3 +100,11 @@ def test_muchos_enlaces_se_resumen(mensaje):
     grupo = [_item("boe", TITULO_BOCM, f"https://www.boe.es/{n}") for n in range(13)]
     m = mensaje(*grupo)
     assert m.count("<a href") == mensaje_claro.MAX_ENLACES and "y 8 más" in m
+
+
+def test_el_primer_cambio_de_una_pagina_conocida_no_parece_nuevo(mensaje):
+    """Docencia, 22/12/2026: dos cambios de una oferta de noviembre llegaron
+    como «NUEVO … [snapshot 798aa39c13]»."""
+    m = mensaje(_item("boe", "Plaza [snapshot 798aa39c13]", "https://www.boe.es/1",
+                      extra={"detected_by": "detail_watcher"}))
+    assert "🟡" in m and "ha cambiado" in m and "🟢" not in m

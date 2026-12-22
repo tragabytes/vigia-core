@@ -19,16 +19,17 @@ Sin fecha: la oferta de empleo de 2025 del Ayuntamiento de Madrid trae 6 plazas 
 
 **¿Miramos en el sitio correcto?** Sí en general. Fallaba qué se abría y qué se descartaba: en 2026 no se abrió **ninguno** de los 5.051 anuncios de ayuntamientos del BOCM, y así llegó 20 días tarde la plaza fija de Getafe.
 
-**Cómo está:** todo en la v0.19.0, en [vigia-core#78](https://github.com/tragabytes/vigia-core/pull/78), con 747 tests en verde. **Nada está en producción hasta que se fusione**; después, relanzar el CI de [enfermería #61](https://github.com/tragabytes/vigia-enfermeria/pull/61) y [docencia #63](https://github.com/tragabytes/vigia-docencia/pull/63) (ahora sale en rojo solo porque la etiqueta v0.19.0 no existe) y fusionarlos. Probado en local con copias de las bases, sin Telegram ni IA: docencia, entera y sin errores; enfermería, todas las fuentes menos la sede de la Comunidad de Madrid, que de madrugada tardaba más de 60 s (su código no ha cambiado). SPMAS (ePreselec) rechazó la conexión desde aquí.
+**Cómo está:** publicado el 22/12. Lo que contestaste por la mañana va en la v0.20.0 (D94-D98). La noche fue en el núcleo v0.19.0 ([#78](https://github.com/tragabytes/vigia-core/pull/78)) y los dos bots ([enfermería #61](https://github.com/tragabytes/vigia-enfermeria/pull/61), [docencia #63](https://github.com/tragabytes/vigia-docencia/pull/63)). Los primeros dailies salieron en verde (D92).
 
-**Lo que decides tú:**
-- ❓ **Encender el mensaje claro y las otras propuestas** (D90): están en [`ejemplos.md`](specs/004-revision-nocturna/ejemplos.md), con el antes y el después. Recomiendo las cuatro primeras.
-- ❓ **TES: 42 ofertas abiertas que nunca se avisaron** (del 19/11 al 18/12, mientras la fuente estaba rota). ¿Las mando de golpe, solo las que cierren en enero, o se dejan? Recomiendo lo segundo.
-- ❓ **BOCM**: su `robots.txt` pide que los robots no entren en la carpeta del sumario que el bot lee desde el principio. Es una petición al día de un boletín público. ¿Seguimos, o busco otra vía? Recomiendo seguir y preguntarles por correo.
-- ❓ **Enfermería sin especialidad en gabinetes médicos** (p. ej. el Congreso, BOE-A-2026-12330): ¿te interesan aunque no pidan Enfermería del Trabajo?
-- ❓ **InfoJobs** sigue esperando tu clave.
+**Lo que contestaste el 22/12:**
+- **Encender las cuatro primeras propuestas** de [`ejemplos.md`](specs/004-revision-nocturna/ejemplos.md): hecho (D94). Las dos de prompt (EGOA y docencia), para otra sesión.
+- **TES, solo las que cierren en enero**: son 18 (D96).
+- **BOCM, seguimos**, y vale para cualquier web que pida «robots no» en su `robots.txt`: regla 9 del `CLAUDE.md` (D97).
+- **Enfermería sin especialidad, «muchísimo sí»**: hecho (D95).
+- **InfoJobs**: pendiente, sin prisa.
+- Tu hermano ya sabe lo del 28/12 (profesores visitantes) y lo del 3/1 (Dubái).
 
-Detalle: D78-D91.
+Detalle: D78-D98.
 
 ## Para leer primero (noche del 14 al 15/10)
 
@@ -239,5 +240,17 @@ Desde el 16/12, el RSS de actualidad de CODEM falla en **todos** los dailies de 
 | D87 | **Los patrones de enfermería cogen los plurales** («Enfermeros/as del Trabajo») | Se escapaban | `_default_profile.py` |
 | D88 | **Docencia: el nombre «English Speaking School» ya no descarta la oferta** | Tumbó un puesto de español en Dubái (Jumeirah English Speaking School, cierra el 3/1/2027). Sigue fuera el puesto enteramente en inglés | `profile.py` de docencia |
 | D89 | **Ninguna fuente nueva activada** | Ninguna candidata trae hoy algo que no llegue ya. La mejor es la EMT (`emtmadrid.es/Empresa/Empleo`). Congreso, Senado, SELAE, Alcobendas, Móstoles y Alcorcón rechazan al bot; no se fuerza | — |
-| D90 ❓ | **Mensaje claro, varias especialidades y seguimiento tras el plazo: hechos y apagados.** Ejemplos en [`ejemplos.md`](specs/004-revision-nocturna/ejemplos.md) | Cambian lo que recibes | Encenderlos: una línea cada uno |
-| D91 | **Los bots se suben a v0.19.0 en PR en borrador**: su CI no puede pasar hasta que la etiqueta exista, y se crea al fusionar el PR #78 | — | — |
+| D90 | **Mensaje claro, varias especialidades y seguimiento tras el plazo: hechos y apagados.** Ejemplos en [`ejemplos.md`](specs/004-revision-nocturna/ejemplos.md) | Cambian lo que recibes | Encendidos el 22/12 (D94) |
+| D91 | **Bots a v0.19.0**, fusionados con el CI en verde tras el PR #78 | Lo acordado: «fusionar lo seguro» | Enfermería a `@v0.18.1`; docencia, revertir el #63 y volver a `@v0.18.0` |
+| D92 | **Primeros dailies con v0.19.0, leídos.** Enfermería: 11 min, 0 novedades, 1 recordatorio, Telegram a 2 de 2. Docencia: 9 min, 4 avisos, el recordatorio de la Generalitat Valenciana, Telegram a 1 de 1 | Fallos de conexión: en docencia, BOE, Cervantes y Colegios.es no se leyeron (el BOE de esos días se vuelve a pedir mañana); en enfermería, 2 PDF municipales del BOCM, leídos después a mano: ninguno es de enfermería | — |
+| D93 | **Un plazo dudoso se queda con la fecha de la IA** (v0.19.1). La v0.19.0 lo corría al siguiente día hábil si caía en fin de semana o festivo | Podía dar una fecha más tardía que la real: justo lo que D86 quería evitar. Lo ya guardado no se recalcula: la elección de destino de Enfermería del Trabajo sigue con el 25/12, y su cierre es el 28/12 | Revertir la v0.19.1 |
+
+## 22/12: lo que contestó Laureano (v0.20.0)
+
+| | Decisión | Por qué | Cómo se deshace |
+|---|---|---|---|
+| D94 | **Encendidos** el mensaje claro (los dos bots) y, en enfermería, las convocatorias con varias especialidades, el seguimiento 365 días tras el plazo y el calendario del Canal de Isabel II. De paso, el primer cambio de una página ya avisada sale en amarillo y dice que ha cambiado; antes parecía una novedad | Los pidió Laureano. El calendario, probado contra la web real: el listado definitivo de notas de la convocatoria 245 está publicado desde el 11/11 y nunca se avisó | Su línea en el perfil: `False`, `0`, o quitar la fuente |
+| D95 | **Enfermería sin especialidad**: entra si es en la Comunidad de Madrid (o de un órgano estatal con sede en Madrid) y **no** es de hospital, centro de salud, urgencias ni residencia. El filtro deja pasar las plazas de enfermería y la IA decide el sitio | «Como las del gabinete médico del Congreso» no dice dónde acaba. Ayuntamientos, universidades y empresas públicas entran; el SERMAS, que convoca miles de plazas de enfermería general, no. Medido en 316 textos del BOE de octubre a diciembre: pasan el filtro 10 en vez de 6, y 2 son de Madrid sin especialidad (San Fernando de Henares y Alcobendas) | Quitar los dos últimos patrones de `_STRONG_PATTERNS` y el «TRUE también» del prompt |
+| D96 | **Las 18 ofertas de TES que cierran en enero** se mandan una vez, con su plazo, desde una lista escrita en `tes.py` de docencia | De las 45 nunca vistas, 35 no habían llegado por TodoELE (más la de Myanmar); se leyó el plazo de cada una. No van las 5 que cierran el 30/12 ni las 13 que cierran de febrero en adelante | Vaciar `RESCATE`; hay que quitarla en febrero |
+| D97 | **`robots.txt` no frena una fuente**: regla 9 del `CLAUDE.md` | Laureano llamó al BOCM y le dijeron que no pasa nada; el bot es de consumo propio. La pausa de 10 s sigue: sin ella el BOCM corta conexiones | Quitar la regla |
+| D98 | **El prompt nuevo, probado con la IA real** antes de publicarlo, en el banco de pruebas que ya existía (`eval-enricher`): 6 casos nuevos de enfermería sin especialidad y opción de lanzar un solo perfil. Acertó 21 de 22, sin ningún «sí» de más; el que faltó (San Fernando de Henares) se quedó pidiendo páginas sin contestar. Arreglado: en la última vuelta la IA contesta con lo que tiene | La noche del 21 escribí que los cambios de prompt no se podían probar sin la clave: no era verdad, se me pasó el banco | — |

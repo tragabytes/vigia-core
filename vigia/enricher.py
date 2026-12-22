@@ -40,7 +40,7 @@ from urllib.parse import urlparse
 import requests
 
 from vigia.config import USER_AGENT
-from vigia.plazos import cierre_segun_texto, siguiente_habil
+from vigia.plazos import cierre_segun_texto
 from vigia.profile import get_active_profile
 from vigia.sources._html import extract_clean_text
 from vigia.sources._pdf import extract_pdf_text
@@ -450,8 +450,8 @@ def _enrich_one(client, item: Item, uso: Optional[dict] = None,
     """Lanza la conversación con Sonnet hasta obtener el JSON final.
 
     Limita a `MAX_TOOL_ITERATIONS` para que un item no dispare un loop
-    runaway. Si el modelo se queda en stop_reason "tool_use" pasado el
-    tope, se aborta con excepción y el item queda sin enriquecer (lo
+    runaway; en la última vuelta se le quita la herramienta para que conteste.
+    Si aun así no hay respuesta, excepción y el item queda sin enriquecer (lo
     captura el `try/except` del caller).
     """
     modelo = modelo or MODEL
@@ -470,6 +470,11 @@ def _enrich_one(client, item: Item, uso: Optional[dict] = None,
         # marcador en el sistema y otro en el último tool_result hacen que se
         # cobre al 10 % lo ya enviado. Máximo 4 marcadores: sistema + uno por
         # vuelta de herramienta (≤ 3 con MAX_TOOL_ITERATIONS = 4).
+        # En la última vuelta no puede pedir más páginas: contesta con lo que
+        # tiene. Si no, el item se quedaba sin resumir y volvía a gastar 4
+        # llamadas cada día (plaza de San Fernando de Henares, 22/12/2026).
+        ultima = ({"tool_choice": {"type": "none"}}
+                  if iteration == MAX_TOOL_ITERATIONS - 1 else {})
         resp = client.messages.create(
             model=modelo,
             **ajustes,
@@ -477,6 +482,7 @@ def _enrich_one(client, item: Item, uso: Optional[dict] = None,
                      "cache_control": {"type": "ephemeral"}}],
             tools=[FETCH_URL_TOOL],
             messages=messages,
+            **ultima,
         )
         _sumar_uso(uso, resp)
 
@@ -504,6 +510,11 @@ def _enrich_one(client, item: Item, uso: Optional[dict] = None,
                 # estado inconsistente, abortamos.
                 raise RuntimeError("tool_use sin bloques tool_use")
             tool_results[-1]["cache_control"] = {"type": "ephemeral"}
+            if iteration == MAX_TOOL_ITERATIONS - 2:
+                # Sin decírselo, a veces contesta vacío (probado con la IA real).
+                tool_results.append({"type": "text", "text": (
+                    "No puedes consultar más páginas. Responde ahora con el JSON "
+                    "final usando lo que ya tienes; pon null en lo que no sepas.")})
             messages.append({"role": "user", "content": tool_results})
             continue
 
@@ -904,11 +915,8 @@ def _corregir_plazo(item: Item, fase: Optional[str]) -> None:
     # un plazo suelto del texto no sería el de inscripción.
     if item.deadline_inscripcion or fase == "convocatoria":
         calculada = cierre_segun_texto(texto, item.source, item.fecha)
-    if calculada is None and item.deadline_inscripcion:
-        try:
-            calculada = siguiente_habil(date.fromisoformat(item.deadline_inscripcion))
-        except ValueError:
-            return
+    # Si las bases no lo dejan claro, se queda la fecha de la IA aunque caiga en
+    # festivo: correrla al siguiente día hábil podría darla más tarde de la real.
     if calculada and calculada.isoformat() != item.deadline_inscripcion:
         logger.info(
             "Plazo de [%s] %s: %s según la IA, %s contando los días",
