@@ -26,6 +26,12 @@ Lee, por este orden:
 
 **En los dailies del 23/12, además**: `Panel exportado: N procesos vivos` y que «Ver en el panel», en Telegram, abre la convocatoria correcta.
 
+**Primer daily real con todo esto: ya pasó, el 22/12 por la tarde** (lo lanzó el horario de respaldo de GitHub: docencia 16:20 con la v0.22.1, enfermería 16:31 con la v0.22.1), **sin IA**:
+- Salió Telegram en los dos (docencia 21 avisos, casi todo TES; enfermería 3), **sin resumen ni filtro**. No se repetirán con resumen: ya constan como avisados. El resumen saldrá en el panel al recargar.
+- De la lista de abajo ya llegaron, por tanto, el calendario del Canal, San Fernando de Henares y las ofertas de TES.
+- **EGOA** (BOE-A-2026-26700): se le quitó el «no» y espera a la IA hasta el 27/12 (el relevo del bot dice 28: vale este). El panel ya la enseña, pero con cierre el **22/1/2027**, estimación vieja de la IA: el bueno es el **21/1**. Se corrige sola al resumirse; comprobarlo.
+- En enfermería el BOE no conectó (3 errores), y fallaron Las Rozas y 2 lecturas de universidades. El BOE se pide 3 días hacia atrás.
+
 **Empieza por aquí: comprobar los dailies del 23/12** (enfermería a las 9:00 y docencia a las 9:05, hora de Madrid) y contar a Laureano cómo salieron:
 - Los dos: el mensaje sale con el formato nuevo (`🔗 [BOE] · …`) y `Telegram: mensaje enviado a N/N`.
 - Enfermería: `canal_isabel_ii_calendario 1 raw items, 0 errores` (llega un aviso con las notas definitivas de la convocatoria 245) y más páginas en el DetailWatcher (unas 7).
