@@ -125,6 +125,19 @@ def test_sin_ficha_tambien_manda_la_fecha_escrita_en_un_paso(texto, tramite):
     assert procesos.montar([calculada, cambio])["tramite"] == tramite
 
 
+def test_la_ia_no_convierte_en_escrita_la_fecha_calculada():
+    calculada = _item("Aprobados", "https://x.es/1", dia="2026-12-11", fase="calificacion",
+                      process_type="oposicion", deadline_inscripcion="2026-12-25", deadline_estimated=True)
+    copia = {"fecha_limite": "2026-12-25"}
+    p = procesos.montar([calculada], copia)
+    assert p["tramite"] == "2026-12-25" and p["calculado"]
+    cambio = _item("Aprobados [snapshot 1]", "https://x.es/1", dia="2026-12-14", fase="calificacion",
+                   process_type="oposicion",
+                   change_summary="Elección de plaza del 14 al 28 de diciembre de 2026.")
+    p = procesos.montar([calculada, cambio], copia)
+    assert p["tramite"] == "2026-12-28" and "calculado" not in p
+
+
 def test_manda_la_fecha_escrita_sobre_la_calculada():
     calculada = _item("Aprobados", "https://x.es/1", fase="calificacion", process_type="oposicion",
                       deadline_inscripcion="2026-12-25", deadline_estimated=True)

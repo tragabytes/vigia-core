@@ -22,8 +22,8 @@ Spec: [`spec.md`](spec.md) · Plan, pérdidas y revisión: [`plan.md`](plan.md).
 ## 2 · Fichas
 - [x] `fichas.py` y su tabla, aparte del enricher; recurso sin IA
 - [x] Probar con la IA real y leer las 55 fichas distintas que salieron
-- [ ] Rellenar lo que ya hay: se paró al acabarse el saldo de la API; se rellenan solas cuando lo haya (40 por daily)
-- [ ] Comprobar con la IA real el arreglo de Haiku (D114)
+- [x] Rellenar lo que ya hay: 19 fichas en enfermería y 108 en docencia
+- [x] Comprobar con la IA real el arreglo de Haiku (D114): 108 de 108
 
 ## 3 · El panel, los dos bots a la vez (sin pasar por `nuevo.html`, D109)
 - [x] `vigia/panel/` en el núcleo, con la letra incluida, y el paso de copia en cada `daily.yml` (R17, R19)
