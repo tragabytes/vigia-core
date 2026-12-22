@@ -38,6 +38,7 @@ BASES = ("Bases para proveer una plaza de Técnico/a Medio/a Enfermero/a del "
 @pytest.fixture(autouse=True)
 def _sin_esperas(monkeypatch):
     monkeypatch.setattr(base, "_ESPERAS_REINTENTO", (0, 0))
+    monkeypatch.setattr("vigia.sources.bocm.PAUSA_PDF_S", 0)
 
 
 def _resp(content="", status=200):
@@ -186,3 +187,26 @@ def test_con_reintento_no_insiste_ante_un_error_http():
     with pytest.raises(requests.HTTPError):
         base.con_reintento(pedir)
     assert pedir.call_count == 1
+
+
+def test_los_pdfs_se_piden_de_uno_en_uno_y_con_la_pausa_que_pide_la_web(monkeypatch):
+    """robots.txt de bocm.es: `Crawl-delay: 10`."""
+    pausas = []
+    monkeypatch.setattr("vigia.sources.bocm.PAUSA_PDF_S", 10)
+    monkeypatch.setattr("vigia.sources.bocm.time.sleep", pausas.append)
+    uno = _xml()
+    otro = uno[uno.index("<disposicion>"):uno.index("</disposicion>") + len("</disposicion>")]
+    dos = uno.replace(otro, otro + otro.replace("-58<", "-59<"))
+    _, _, abierto = _parse(dos)
+    assert abierto.call_count == 2
+    assert pausas == [10]
+
+
+def test_puestos_de_la_consejeria_de_familia_se_abren():
+    """Caso real BOCM-20260807-9: puesto de la AMAS que pide la especialidad."""
+    _, items, abierto = _parse(_xml(
+        titulo="Convocatoria puesto de trabajo\n– Orden 1/2026, por la que se aprueba "
+               "convocatoria pública para la provisión de un puesto de trabajo",
+        organismo="CONSEJERÍA DE FAMILIA, JUVENTUD  Y ASUNTOS SOCIALES",
+        seccion="I. COMUNIDAD DE MADRID"))
+    assert abierto.called and items

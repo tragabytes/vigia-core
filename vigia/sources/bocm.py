@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import logging
 import re
-from concurrent.futures import ThreadPoolExecutor
+import time
 from datetime import date, timedelta
 from xml.etree import ElementTree as ET
 
@@ -60,6 +60,9 @@ HEALTH_ORGS = [
     "hospital",
     "gerencia",
     "agencia sanitaria",
+    # Residencias y centros de la AMAS: el puesto de Coordinador de Enfermería
+    # del BOCM-20260807-9 pedía la especialidad y no se abrió.
+    "consejeria de familia",
     # Organismos Públicos de Investigación con servicio de prevención propio
     "isciii",
     "instituto de salud carlos iii",
@@ -151,9 +154,10 @@ _EMPLEO_MUNICIPAL_RE = re.compile(
     r"|\bpersonal\b.{0,60}\b(?:bolsa|convocatoria|bases|proceso selectivo)\b"
 )
 
-# PDFs que se abren a la vez. Bajo a propósito: la web corta conexiones con
-# «Connection reset» si se le pide mucho.
-MAX_PDF_WORKERS = 3
+# Segundos entre un PDF y el siguiente, de uno en uno: es lo que pide la web en
+# su robots.txt (`Crawl-delay: 10`), y si se le pide más rápido corta conexiones.
+# En 2026 tocan 11 PDFs por edición (mediana; máximo 50): unos 2 minutos.
+PAUSA_PDF_S = 10
 
 _EDICION_RE = re.compile(r"BOCM-(\d{8})\d{3}\.xml", re.IGNORECASE)
 
@@ -307,9 +311,14 @@ class BOCMSource(Source):
             ):
                 candidatos.append((titulo, url_html or url_pdf, url_pdf))
 
-        # Segunda pasada: los PDFs, unos pocos a la vez.
-        with ThreadPoolExecutor(max_workers=MAX_PDF_WORKERS) as pool:
-            textos = list(pool.map(self._texto_pdf, [c[2] for c in candidatos]))
+        # Segunda pasada: los PDFs, de uno en uno y sin prisa.
+        textos: list[str | None] = []
+        abiertos = 0
+        for _, _, url_pdf in candidatos:
+            if url_pdf and abiertos:
+                time.sleep(PAUSA_PDF_S)
+            abiertos += bool(url_pdf)
+            textos.append(self._texto_pdf(url_pdf))
 
         fallidos = sum(1 for t in textos if t is None)
         if fallidos:

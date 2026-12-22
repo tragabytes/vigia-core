@@ -14,7 +14,9 @@ Sin tocar nada de este módulo.
 from __future__ import annotations
 
 import hmac
+import html
 import logging
+import re
 import time
 from datetime import date
 from typing import Optional
@@ -169,7 +171,7 @@ def _build_message(
 
     if items:
         for item in items:
-            lines.extend(_format_item(item, today))
+            lines.extend(_safe_block(_format_item, item, today))
             lines.append("")
     elif not reminders:
         # Sólo "sin novedades" si tampoco hay recordatorios que mostrar.
@@ -178,7 +180,7 @@ def _build_message(
     if reminders:
         lines.append("⏰ <b>Cierran pronto</b>\n")
         for rem in reminders:
-            lines.extend(_format_reminder(rem))
+            lines.extend(_safe_block(_format_reminder, rem))
             lines.append("")
 
     # `errors` se sigue recibiendo (firma estable para llamadores y mocks de
@@ -192,6 +194,18 @@ def _build_message(
     lines.append(f"🛰️ Panel completo: {profile.dashboard_url}")
 
     return "\n".join(lines)
+
+
+def _safe_block(formatter, obj, *args) -> list[str]:
+    """Bloque de un aviso; si un dato raro lo rompe, título y enlace.
+
+    Sin esto, un solo item que no se pudiera pintar tumbaría el mensaje entero,
+    hoy y todos los días siguientes (se reintenta hasta que sale)."""
+    try:
+        return formatter(obj, *args)
+    except Exception as exc:
+        logger.error("No se pudo formatear el aviso de %s: %s", obj.url, exc)
+        return [f"<b>{_escape(str(obj.titulo))}</b>", f"🔗 {_escape(str(obj.url))}"]
 
 
 def _format_reminder(rem: DeadlineReminder) -> list[str]:
@@ -282,9 +296,9 @@ def _format_item(item: Item, today: date) -> list[str]:
     # especialidad exigida, experiencia… lo que el usuario necesita para
     # saber si encaja sin abrir las bases.
     if item.requisitos_clave:
-        reqs = " · ".join(_escape(r) for r in item.requisitos_clave if r)
+        reqs = " · ".join(r for r in item.requisitos_clave if r)
         if reqs:
-            block.append(f"📋 Requisitos: {_truncate(reqs, 220)}")
+            block.append(f"📋 Requisitos: {_escape(_truncate(reqs, 220))}")
 
     # Acción inmediata
     if item.next_action:
@@ -343,8 +357,8 @@ def _format_eur(amount: float) -> str:
 
 def _truncate(text: str, limit: int) -> str:
     """Recorta `text` a `limit` chars con elipsis, para no inflar el mensaje.
-    Se aplica tras escapar; el cap es generoso (no parte entidades HTML en
-    los casos reales, donde el texto son requisitos cortos)."""
+    Se aplica ANTES de escapar: cortar por medio de un `&amp;` hace que
+    Telegram rechace el mensaje entero."""
     if len(text) <= limit:
         return text
     return text[: limit - 1].rstrip() + "…"
@@ -434,23 +448,42 @@ def _send_chunk(text: str, chat_ids: Optional[list[str]] = None) -> list[str]:
     return failed
 
 
+def _plain(text: str) -> str:
+    """El mensaje sin formato: fuera etiquetas y entidades."""
+    return html.unescape(re.sub(r"</?[bi]>", "", text))
+
+
 def _post(url: str, chat_id: str, text: str) -> str:
-    """Un envío con reintentos. Devuelve "ok", "rejected" (Telegram contestó
-    con un 4xx: repetirlo daría lo mismo) o "no_response" (red, timeout, 429
+    """Envía con formato y, si Telegram rechaza el formato (400), sin él: antes
+    el aviso se perdía entero por una etiqueta mal cerrada."""
+    result = _post_once(url, chat_id, text, "HTML")
+    if result == "bad_format":
+        plain = _plain(text)
+        if plain != text:
+            logger.warning("Telegram rechazó el formato — se envía en texto plano")
+            result = _post_once(url, chat_id, plain, None)
+    return "rejected" if result == "bad_format" else result
+
+
+def _post_once(url: str, chat_id: str, text: str, parse_mode: Optional[str]) -> str:
+    """Un envío con reintentos. Devuelve "ok", "bad_format" (400: puede ser el
+    formato), "rejected" (otro 4xx: repetirlo daría lo mismo) o "no_response" (red, timeout, 429
     o 5xx en todos los intentos).
 
     Si Telegram llegó a entregar pero la respuesta se perdió, el reintento
     duplica el mensaje: se prefiere un duplicado a un aviso perdido."""
+    payload = {
+        "chat_id": chat_id,
+        "text": text,
+        "disable_web_page_preview": True,
+    }
+    if parse_mode:
+        payload["parse_mode"] = parse_mode
     for wait in _RETRY_WAITS + (None,):
         try:
             resp = requests.post(
                 url,
-                json={
-                    "chat_id": chat_id,
-                    "text": text,
-                    "parse_mode": "HTML",
-                    "disable_web_page_preview": True,
-                },
+                json=payload,
                 headers={"User-Agent": USER_AGENT},
                 timeout=15,
             )
@@ -461,10 +494,11 @@ def _post(url: str, chat_id: str, text: str) -> str:
                 return "ok"
             if resp.status_code != 429 and resp.status_code < 500:
                 logger.error(
-                    "Telegram error chat_id=%s status=%s body=%s",
-                    chat_id, resp.status_code, resp.text[:200],
+                    "Telegram error destino=%s status=%s body=%s",
+                    # Huella y no el chat_id: el log de Actions es público.
+                    _destination(chat_id), resp.status_code, resp.text[:200],
                 )
-                return "rejected"
+                return "bad_format" if resp.status_code == 400 else "rejected"
             reason = f"status={resp.status_code}"
         if wait is None:
             break

@@ -263,6 +263,16 @@ class Storage:
                 fecha       TEXT NOT NULL
             )
         """)
+        # Tabla unnotified: items guardados cuyo aviso todavía no ha pasado
+        # por el envío. `filter_new` los apunta y `main` los borra después de
+        # enviar; si el run se cae entre medias, el siguiente los recupera.
+        # `esperar_hasta` (YYYY-MM-DD) retiene el que la IA no pudo juzgar.
+        self._conn.execute("""
+            CREATE TABLE IF NOT EXISTS unnotified (
+                id_hash       TEXT PRIMARY KEY,
+                esperar_hasta TEXT
+            )
+        """)
         self._conn.commit()
 
     def is_new(self, item: Item) -> bool:
@@ -510,16 +520,68 @@ class Storage:
         )
 
     def filter_new(self, items: list[Item]) -> list[Item]:
-        """Filtra la lista devolviendo solo los ítems nuevos, y los guarda."""
+        """Filtra la lista devolviendo solo los ítems nuevos, y los guarda.
+
+        Quedan apuntados como «sin avisar» hasta `clear_unnotified()`: la BD se
+        sube a la rama `state` aunque el run se caiga, y sin esa marca un item
+        guardado pero no enviado ya no se avisaría nunca."""
         new_items = []
         for item in items:
             if self.is_new(item):
-                self.save(item)
+                self._conn.execute(
+                    "INSERT OR IGNORE INTO unnotified (id_hash) VALUES (?)",
+                    (item.id_hash,),
+                )
+                self.save(item)  # hace commit de los dos INSERT
                 new_items.append(item)
                 logger.info("Nuevo: [%s] %s", item.source, item.titulo[:80])
             else:
                 logger.debug("Ya visto: %s", item.id_hash)
         return new_items
+
+    def get_unnotified(
+        self, exclude: Iterable[str] = (), today: Optional[date] = None,
+    ) -> list[Item]:
+        """Items de runs anteriores que se guardaron pero no llegaron al envío,
+        con todo lo que se sabe de ellos (enriquecimiento incluido).
+
+        Los retenidos con `hold_unnotified` salen cuando la IA ya ha
+        contestado o cuando se cumple su plazo."""
+        excluded = set(exclude)
+        rows = self._conn.execute(
+            f"""
+            SELECT {", ".join("i." + c for c in _FULL_ITEM_COLUMNS)}
+            FROM unnotified u JOIN items i ON i.id_hash = u.id_hash
+            WHERE u.esperar_hasta IS NULL
+               OR u.esperar_hasta <= ?
+               OR i.enriched_version IS NOT NULL
+            ORDER BY i.first_seen_at, i.rowid
+            """,
+            ((today or date.today()).isoformat(),),
+        )
+        return [_row_to_full_item(r) for r in rows if r[0] not in excluded]
+
+    def hold_unnotified(self, id_hash: str, until: str) -> None:
+        """Retiene un aviso hasta `until` (YYYY-MM-DD) o hasta que la IA pueda
+        juzgarlo, lo que llegue antes."""
+        self._conn.execute(
+            "UPDATE unnotified SET esperar_hasta = ? WHERE id_hash = ?",
+            (until, id_hash),
+        )
+        self._conn.commit()
+
+    def clear_unnotified(self, today: Optional[date] = None) -> None:
+        """Tras el envío: solo quedan apuntados los que siguen en espera."""
+        self._conn.execute(
+            """
+            DELETE FROM unnotified
+            WHERE esperar_hasta IS NULL OR esperar_hasta <= ?
+               OR id_hash IN (SELECT id_hash FROM items
+                              WHERE enriched_version IS NOT NULL)
+            """,
+            ((today or date.today()).isoformat(),),
+        )
+        self._conn.commit()
 
     def iter_live_items_for_detail_watch(
         self,
@@ -734,3 +796,27 @@ def _row_to_basic_item(row: tuple[Any, ...]) -> Item:
         id_hash=row[0],
         first_seen_at=datetime.fromisoformat(row[6]),
     )
+
+
+# Columnas que necesita `_row_to_full_item`, en su orden: las 7 básicas que
+# espera `_row_to_basic_item` y luego las opcionales, por su nombre en `Item`.
+_BASIC_ITEM_COLUMNS = [
+    "id_hash", "source", "url", "titulo", "fecha", "categoria", "first_seen_at",
+]
+_OPTIONAL_ITEM_COLUMNS = (
+    ["summary"] + [c for c, _ in _V2_COLUMNS] + [c for c, _ in _DIFF_COLUMNS]
+)
+_FULL_ITEM_COLUMNS = _BASIC_ITEM_COLUMNS + _OPTIONAL_ITEM_COLUMNS
+_BOOL_ITEM_COLUMNS = {"is_relevant", "deadline_estimated", "change_substantive"}
+
+
+def _row_to_full_item(row: tuple[Any, ...]) -> Item:
+    """Reconstruye un `Item` con sus campos de enriquecimiento y de diff."""
+    item = _row_to_basic_item(row)
+    for name, value in zip(_OPTIONAL_ITEM_COLUMNS, row[len(_BASIC_ITEM_COLUMNS):]):
+        if value is not None and name in _BOOL_ITEM_COLUMNS:
+            value = bool(value)
+        elif value is not None and name == "requisitos_clave":
+            value = json.loads(value)
+        setattr(item, name, value)
+    return item

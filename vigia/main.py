@@ -350,6 +350,15 @@ def main() -> None:
             storage.update_enrichment(item)
         else:
             storage.update_summary(item)
+    # Los que la IA descartó sin haber podido abrir la página no se avisan ni
+    # se tiran: quedan en espera y el reintento de abajo vuelve a preguntar.
+    for item in new_items:
+        if (item.extra or {}).get("en_espera_hasta"):
+            storage.hold_unnotified(item.id_hash, item.extra["en_espera_hasta"])
+    seen_today = {it.id_hash for it in new_items}
+    new_items = [
+        it for it in new_items if not (it.extra or {}).get("en_espera_hasta")
+    ]
 
     # Reintento (spec 002): convocatorias que nunca se resumieron porque la API
     # falló otro día (límite de gasto agotado del 22 al 29/09/2026). Sin las de
@@ -358,7 +367,7 @@ def main() -> None:
         try:
             enricher.enrich_pending(
                 storage, solo_sin_resumir=True,
-                excluir={i.id_hash for i in new_items}, limite=20,
+                excluir=seen_today, limite=20,
             )
         except Exception as exc:
             logger.warning("Reintento del enricher falló: %s", exc)
@@ -379,6 +388,7 @@ def main() -> None:
     # que necesita el storage abierto; no aplica en dry_run (retorna antes).
     today = date.today()
     reminders: list = []
+    reminder_marks: list = []  # (id_hash, umbral): se apuntan tras el envío
     thresholds = tuple(get_active_profile().deadline_reminder_days)
     if thresholds:
         max_t = max(thresholds)
@@ -397,7 +407,7 @@ def main() -> None:
                 rem.days_left = days_left
                 reminders.append(rem)
                 for t in pending:
-                    storage.mark_reminder_sent(rem.id_hash, t, now_iso)
+                    reminder_marks.append((rem.id_hash, t))
         if reminders:
             logger.info("Recordatorios de cierre de plazo: %d", len(reminders))
 
@@ -406,6 +416,16 @@ def main() -> None:
     # sin salir se guarda en la BD (que se sube a la rama `state` aunque el
     # run falle) y se reintenta mañana. Antes se perdía (DECISIONES D48).
     undelivered = resend_pending(storage.get_pending_messages())
+
+    # Items de un run anterior que se cayó después de guardarlos y antes de
+    # enviarlos (el reintento del enricher de arriba ya los ha podido resumir).
+    rescued = storage.get_unnotified(exclude=seen_today)
+    if rescued:
+        logger.warning(
+            "%d items guardados en un run anterior sin avisar — se avisan hoy",
+            len(rescued),
+        )
+        new_items = new_items + rescued
 
     # Filtramos:
     #   - is_relevant=False: FP del enricher (Salud Mental, Pediátrica…).
@@ -449,7 +469,12 @@ def main() -> None:
             )
         logger.info("Sin novedades relevantes hoy — no se envía notificación Telegram")
 
+    # Solo ahora se da todo por avisado: si algo de lo anterior revienta, el
+    # siguiente run lo vuelve a intentar (mejor un aviso repetido que perdido).
     storage.replace_pending_messages(undelivered)
+    storage.clear_unnotified()
+    for id_hash, threshold in reminder_marks:
+        storage.mark_reminder_sent(id_hash, threshold, now_iso)
     storage.close()
     if undelivered:
         # Run en rojo para que el operador lo vea; los avisos no se pierden.
