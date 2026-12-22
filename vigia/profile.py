@@ -84,6 +84,12 @@ class Profile:
     # examen y las notas. 0 = como siempre, se deja de mirar al cerrar el plazo.
     seguir_tras_plazo_dias: int = 0
 
+    # --- Volver a preguntar a la IA por algo que descartó mal ---
+    # (enlace, YYYY-MM-DD en que se corrigió el prompt). El siguiente daily la
+    # juzga otra vez y, si ahora es que sí, avisa. Una sola vez por fecha: lo
+    # juzgado desde ese día no se toca. Hasta 30 días después de verla.
+    volver_a_preguntar: tuple[tuple[str, str], ...] = ()
+
     # --- Recordatorios de cierre de plazo ---
     # Días antes del cierre en los que se re-avisa de una convocatoria abierta
     # (un único aviso por umbral). Vacío = desactiva los recordatorios.

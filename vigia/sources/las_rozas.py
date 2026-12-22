@@ -105,7 +105,15 @@ class LasRozasSource(Source):
         items: list[RawItem] = []
         seen_urls: set[str] = set()
 
-        for row in soup.select("table tbody tr"):
+        rows = soup.select("table tbody tr")
+        if not rows:
+            # Pasó el 16, 19 y 21/12/2026: la web contesta 200 con la página sin
+            # la tabla (los demás días trae cientos de filas). Sin decirlo, era
+            # un día sin leer con «0 errores».
+            logger.warning("Las Rozas: la página llegó sin ninguna convocatoria")
+            self.last_errors.append("la página llegó sin ninguna convocatoria")
+
+        for row in rows:
             cells = row.find_all("td")
             if len(cells) < 3:
                 continue  # cabecera (<th>) o fila vacía

@@ -357,7 +357,10 @@ class DetailWatcher:
             title=snapshot_title,
             date=date.today(),
             text=fr.body,
-            extra={"detected_by": "detail_watcher", "previous_hash": prev_hash},
+            # `previous_body`: con qué comparar para decir qué ha cambiado. En el
+            # primer cambio de una página, `items` no guarda el texto anterior.
+            extra={"detected_by": "detail_watcher", "previous_hash": prev_hash,
+                   "previous_body": prev[1]},
         )
 
     @staticmethod

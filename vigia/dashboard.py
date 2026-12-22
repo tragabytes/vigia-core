@@ -220,6 +220,7 @@ def _sources_payload(
                 "detail": r.get("detail", ""),
                 "last_probe_at": last_probe_iso,
                 "total_hits": hits_by_source.get(name, 0),
+                **({"leida_hoy": True} if r.get("leida_hoy") else {}),
             })
         # Cualquier fuente con hallazgos pero sin probe (ej. fuentes-stub
         # que devolverían "skipped") la añadimos para que el dashboard la

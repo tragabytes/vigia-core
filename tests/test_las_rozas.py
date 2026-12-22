@@ -206,6 +206,24 @@ class TestLasRozasSource:
             "https://www.lasrozas.es/el-ayuntamiento/Convocatorias-en-plazo#"
         )
 
+    def test_pagina_sin_la_tabla_es_un_error_no_cero_ofertas(self):
+        """16, 19 y 21/12/2026: 200 con la página sin filas, y el log decía
+        «0 raw items, 0 errores»."""
+        source = LasRozasSource()
+        with patch.object(
+            las_rozas.requests, "get",
+            return_value=_resp("<html><body><main>Convocatorias</main></body></html>"),
+        ):
+            assert source.fetch(since_date=date(2000, 1, 1)) == []
+        assert "sin ninguna convocatoria" in source.last_errors[0]
+
+        source = LasRozasSource()
+        with patch.object(
+            las_rozas.requests, "get", return_value=_resp(LAS_ROZAS_HTML),
+        ):
+            source.fetch(since_date=date(2000, 1, 1))
+        assert source.last_errors == []
+
     def test_probe_url_es_listado(self):
         source = LasRozasSource()
         assert source.probe_url == \
