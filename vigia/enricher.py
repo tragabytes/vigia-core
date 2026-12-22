@@ -450,8 +450,8 @@ def _enrich_one(client, item: Item, uso: Optional[dict] = None,
     """Lanza la conversación con Sonnet hasta obtener el JSON final.
 
     Limita a `MAX_TOOL_ITERATIONS` para que un item no dispare un loop
-    runaway. Si el modelo se queda en stop_reason "tool_use" pasado el
-    tope, se aborta con excepción y el item queda sin enriquecer (lo
+    runaway; en la última vuelta se le quita la herramienta para que conteste.
+    Si aun así no hay respuesta, excepción y el item queda sin enriquecer (lo
     captura el `try/except` del caller).
     """
     modelo = modelo or MODEL
@@ -470,6 +470,11 @@ def _enrich_one(client, item: Item, uso: Optional[dict] = None,
         # marcador en el sistema y otro en el último tool_result hacen que se
         # cobre al 10 % lo ya enviado. Máximo 4 marcadores: sistema + uno por
         # vuelta de herramienta (≤ 3 con MAX_TOOL_ITERATIONS = 4).
+        # En la última vuelta no puede pedir más páginas: contesta con lo que
+        # tiene. Si no, el item se quedaba sin resumir y volvía a gastar 4
+        # llamadas cada día (plaza de San Fernando de Henares, 22/12/2026).
+        ultima = ({"tool_choice": {"type": "none"}}
+                  if iteration == MAX_TOOL_ITERATIONS - 1 else {})
         resp = client.messages.create(
             model=modelo,
             **ajustes,
@@ -477,6 +482,7 @@ def _enrich_one(client, item: Item, uso: Optional[dict] = None,
                      "cache_control": {"type": "ephemeral"}}],
             tools=[FETCH_URL_TOOL],
             messages=messages,
+            **ultima,
         )
         _sumar_uso(uso, resp)
 

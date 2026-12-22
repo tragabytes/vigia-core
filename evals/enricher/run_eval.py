@@ -31,6 +31,7 @@ def main() -> None:
     ap.add_argument("--perfil", choices=["enfermeria", "docencia"], required=True)
     ap.add_argument("--modelos", default=MODELOS)
     ap.add_argument("--casos", default=str(Path(__file__).with_name("casos.json")))
+    ap.add_argument("--solo", default="", help="solo los casos cuyo id empiece así")
     ap.add_argument("--salida", default="resultados.jsonl")
     ap.add_argument("--simular", action="store_true", help="cliente falso: comprueba el montaje sin gastar")
     ap.add_argument("--precargar", type=int, default=0,
@@ -45,7 +46,7 @@ def main() -> None:
     from vigia.storage import Item
 
     casos = [c for c in json.loads(Path(args.casos).read_text(encoding="utf-8"))
-             if c["perfil"] == args.perfil]
+             if c["perfil"] == args.perfil and c["id"].startswith(args.solo)]
 
     # Cuerpo de cada convocatoria, una vez para todos los modelos.
     for c in casos:
