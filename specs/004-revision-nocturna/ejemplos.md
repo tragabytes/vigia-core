@@ -118,6 +118,8 @@ Hoy, en cuanto cierra la inscripción se deja de mirar la página: no te enteras
 
 La fuente está escrita y con tests, pero **nunca se ha ejecutado**: falta en la lista de activas. Avisaría de cada cambio en el calendario de la convocatoria 245. Se abandona si en un mes solo trae cambios sin importancia.
 
+De paso: el panel enseña como vigiladas cuatro fuentes que no leen nada por diseño (`metro_madrid`, `boam`, `ayuntamiento_madrid` y `administracion_gob`; lo suyo se busca en BOE, BOCM y datos.madrid.es). Convendría quitarlas del panel para no dar una seguridad falsa.
+
 ## 5 · EGOA Sanidad y Consumo
 
 El perfil busca esta oposición a propósito (31 plazas del área de Enfermería, turno libre, 5 reservadas a discapacidad), pero la IA la descartó el 21/12 (BOE-A-2026-26700) porque su prompt no la nombra. Frase para el perfil objetivo del prompt de `_default_profile.py`:
