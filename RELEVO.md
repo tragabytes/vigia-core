@@ -20,7 +20,9 @@ Lee, por este orden:
 - Enfermería: llega la **plaza de San Fernando de Henares** (BOCM del 22/12, n.º 84: 1 plaza de Enfermero/a, laboral fijo con contrato de relevo) con cierre hacia el **11/1/2027**. Es la primera sin especialidad; el simulacro del CI ya la encontró.
 - Docencia: 18 ofertas de TES con su plazo.
 - Los dos: que **el BOE se lea**. El 22/12 no conectó en el daily de docencia ni en el CI de enfermería (`ConnectTimeoutError`), pero sí en el daily de enfermería: depende del servidor de GitHub que toque. El bot pide los 3 últimos días, así que un corte suelto no pierde nada; si dura 3 días, sí, y saltará la issue de avería.
-- Issues de salud abiertas: enfermería #58 (ISCIII) y docencia #64 (BOE, Cervantes y Colegios.es). Deberían cerrarse solas con un probe limpio.
+- **Issues de salud abiertas, revisadas el 22/12** (las cuatro webs respondían 200 desde la nube de Claude):
+  - **docencia #64: fallo real de un día.** El daily no leyó BOE, Cervantes ni Colegios.es. Se cierra sola si el 23/12 responden todas.
+  - **enfermería #58: falsa alarma.** El ISCIII se leyó bien a las 08:01 (`1 raw items, 0 errores`); lo que falló fue la comprobación de después (un solo intento, 10 s). Lleva abierta desde el 19/12 porque solo se cierra si **todas** las fuentes responden a la vez, y cada día falla una distinta.
 - Al terminar, marcar lo hecho en el `tasks.md` de la spec 004.
 
 **Pendiente para otra sesión** (Laureano, 22/12):
@@ -29,7 +31,8 @@ Lee, por este orden:
 3. **InfoJobs**: falta la clave de Laureano.
 4. **Quitar del panel** las cuatro fuentes que no leen nada (`metro_madrid`, `boam`, `ayuntamiento_madrid`, `administracion_gob`).
 5. **Que el primer cambio de una página diga qué ha cambiado.** Desde la v0.20.0 ya no parece una novedad, pero solo dice «ha cambiado»: `main.py` compara con el texto guardado en `items`, vacío en el primer cambio, aunque `detail_snapshots` sí tiene el anterior.
-6. **Febrero**: quitar `RESCATE` de `tes.py` en docencia.
+6. **Que la issue de salud avise solo de averías de verdad** (propuesto a Laureano el 22/12, sin decidir). Hoy se abre por un fallo suelto del probe aunque la fuente se haya leído bien. Propuesta: abrirla solo a los 3 días seguidos (`DIAS_AVERIA`, `health_alert.py`) y no contar el fallo del probe si ese día la lectura trajo algo; el fallo de un día se sigue viendo en el panel. De paso, mirar por qué el probe de `las_rozas` encuentra a veces 0 filas (16, 19 y 21/12; el 22/12 había 391).
+7. **Febrero**: quitar `RESCATE` de `tes.py` en docencia.
 
 **Estado (21/12, tarde).**
 - **CODEM se lee desde su web** (**v0.18.1 publicada**, D73-D77: [vigia-core#76](https://github.com/tragabytes/vigia-core/pull/76); la etiqueta salió sola sobre el commit de merge). No eran timeouts sueltos: desde el 16/12 el RSS de actualidad fallaba en todos los dailies (6 de 6), porque el servidor de CODEM tarda más de 90 s en generarlo y su cortafuegos corta con un 504; subir el tiempo de espera no sirve. El listado `/actualidad` responde en 3 s, y cada noticia lleva ya su enlace propio (el RSS daba a todas el mismo). «Empleo público» de CODEM no se actualiza desde el 11/11/2025.
