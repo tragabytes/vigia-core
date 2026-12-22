@@ -12,10 +12,20 @@ Lee, por este orden:
 3. El `RELEVO.md` del bot que toque (`vigia-enfermeria`, `vigia-docencia`): ahí están sus pendientes.
 4. `MANTENIMIENTO.md`, según lo que toque.
 
-**Estado (22/12).** Revisión nocturna (spec 004) **publicada**: núcleo v0.19.0 en los dos bots, primeros dailies leídos y bien (D92). **Empieza por «Para leer primero (noche del 21 al 22/12)» de `DECISIONES.md`**: plazos que vencen y lo que decide Laureano. Pendiente:
-- **v0.19.1** (D93): fusionarla y subir los dos bots.
-- **Daily del 23/12 de docencia**: que el BOE se lea (el 22/12 no conectó; `boe … 0 errores`).
-- **El primer cambio de una página ya avisada sale como «NUEVO … [snapshot …]» y sin decir qué ha cambiado**: el 22/12, dos en docencia (Profesor/a de Historia y Filosofía, la misma sustitución en dos direcciones). `main.py` compara con el texto guardado en `items`, que en el primer cambio está vacío, aunque `detail_snapshots` sí tiene el anterior. Cambia lo que se avisa: proponerlo con ejemplo.
+**Estado (22/12).** Revisión nocturna (spec 004) publicada en la v0.19.0, y lo que contestó Laureano por la mañana en la **v0.20.0** (D93-D98): mensaje claro en los dos bots; en enfermería, varias especialidades, seguimiento 365 días, calendario del Canal y plazas sin especialidad; en docencia, 18 ofertas de TES rescatadas.
+
+**Por comprobar en el daily del 23/12:**
+- Los dos: el mensaje sale con el formato nuevo (`🔗 [BOE] · …`) y `Telegram: mensaje enviado a N/N`.
+- Enfermería: `canal_isabel_ii_calendario 1 raw items, 0 errores` (llega un aviso con las notas definitivas de la convocatoria 245) y más páginas en el DetailWatcher (unas 7).
+- Docencia: 18 ofertas de TES con su plazo, y que el BOE se lea (el 22/12 no conectó).
+
+**Pendiente para otra sesión** (Laureano, 22/12):
+1. **EGOA Sanidad y Consumo en el prompt de enfermería** (propuesta 5 de [`ejemplos.md`](specs/004-revision-nocturna/ejemplos.md)). La convocatoria abierta cierra el **21/1/2027**, así que mejor antes. Se puede probar con el workflow `probar-ia` de vigia-enfermeria.
+2. **Prompt de docencia** (propuesta 6): fuera los traslados de otras comunidades y que las Novedades de RRHH abran el PDF. Docencia aún no tiene `probar-ia`.
+3. **InfoJobs**: falta la clave de Laureano.
+4. **Quitar del panel** las cuatro fuentes que no leen nada (`metro_madrid`, `boam`, `ayuntamiento_madrid`, `administracion_gob`).
+5. **Que el primer cambio de una página diga qué ha cambiado.** Desde la v0.20.0 ya no parece una novedad, pero solo dice «ha cambiado»: `main.py` compara con el texto guardado en `items`, vacío en el primer cambio, aunque `detail_snapshots` sí tiene el anterior.
+6. **Febrero**: quitar `RESCATE` de `tes.py` en docencia.
 
 **Estado (21/12, tarde).**
 - **CODEM se lee desde su web** (**v0.18.1 publicada**, D73-D77: [vigia-core#76](https://github.com/tragabytes/vigia-core/pull/76); la etiqueta salió sola sobre el commit de merge). No eran timeouts sueltos: desde el 16/12 el RSS de actualidad fallaba en todos los dailies (6 de 6), porque el servidor de CODEM tarda más de 90 s en generarlo y su cortafuegos corta con un 504; subir el tiempo de espera no sirve. El listado `/actualidad` responde en 3 s, y cada noticia lleva ya su enlace propio (el RSS daba a todas el mismo). «Empleo público» de CODEM no se actualiza desde el 11/11/2025.

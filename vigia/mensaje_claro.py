@@ -46,10 +46,9 @@ def titulo_corto(titulo: str) -> str:
     for preambulo in (_PREAMBULO_RE, _REFERENTE_RE):
         resto = preambulo.sub("", t, count=1)
         if resto != t:
-            t = resto
+            t = resto[:1].upper() + resto[1:]
             break
     t = re.sub(r"\s+", " ", t).strip(" –—-")
-    t = t[:1].upper() + t[1:]
     if len(t) > MAX_TITULO:
         t = t[:MAX_TITULO].rsplit(" ", 1)[0].rstrip(",;") + "…"
     return t
@@ -95,7 +94,10 @@ def _fuente(item: Item) -> str:
 def bloque(nombre: Optional[str], grupo: list[Item], today: date) -> list[str]:
     e = n._escape
     item = grupo[0]
-    icono = "🟡" if item.change_substantive is True else "🟢"
+    # El primer cambio de una página ya avisada llega sin explicación (no hay
+    # texto anterior guardado en `items`): al menos, que no parezca una novedad.
+    sin_explicar = (item.extra or {}).get("detected_by") == "detail_watcher"
+    icono = "🟡" if item.change_substantive is True or sin_explicar else "🟢"
     out = [f"{icono} <b>{e(nombre or titulo_corto(item.titulo))}</b>"]
     if item.organismo:
         out.append(f"🏛️ {e(item.organismo)}")
@@ -103,6 +105,8 @@ def bloque(nombre: Optional[str], grupo: list[Item], today: date) -> list[str]:
     cambio = next((i.change_summary for i in grupo if i.change_summary), None)
     if cambio:
         out.append(f"🔄 {e(cambio)}")
+    elif sin_explicar:
+        out.append("🔄 La página de esta convocatoria, que ya conocías, ha cambiado")
     if _abierto(item, today):
         cierre = n._format_countdown(
             item.deadline_inscripcion, today, estimated=bool(item.deadline_estimated))

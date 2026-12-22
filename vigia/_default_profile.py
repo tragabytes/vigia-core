@@ -25,6 +25,13 @@ from vigia.sources.rtve import RTVESource
 # Términos de búsqueda (sección 3 del plan)
 # ---------------------------------------------------------------------------
 
+# Enfermería de hospital, residencia u otra especialidad: no abre por sí sola el
+# match de «enfermería sin especialidad» (tras normalize()).
+_NO_ASISTENCIAL = (
+    r"(?!.{0,80}\b(?:hospital|quirofano|urgencias|uci|residencia|atencion primaria|"
+    r"centro de salud|pediatri|salud mental|geriatri|obstetric|matron|familiar y comunitaria))"
+)
+
 # Match fuerte: cualquiera de estos patrones en el texto normalizado → alerta
 _STRONG_PATTERNS = [
     r"enfermeri[ao]\s+del\s+trabajo",             # "Enfermería del Trabajo"
@@ -75,6 +82,15 @@ _STRONG_PATTERNS = [
     # un identificador único usado por el ministerio en TODOS los actos del
     # proceso (convocatoria, admitidos, plantillas, nombramientos).
     r"escala\s+de\s+gestion\s+de\s+organismos\s+autonomos.{0,40}sanidad\s+y\s+consumo",
+    # Enfermería sin especialidad (Laureano, 22/12/2026: «muchísimo sí»). Caso
+    # real: 2 plazas en el Gabinete Médico del Congreso (BOE-A-2026-12330). Aquí
+    # pasa cualquier plaza de enfermería; el prompt deja las de Madrid que no
+    # son de hospital, centro de salud ni residencia.
+    r"\b(?:plazas?|puestos?|bolsas?)\s+(?:de\s+(?:empleo|trabajo)\s+)?(?:de\s+|para\s+)?"
+    r"(?:ats\s+)?(?:enfermer[oa]s?|due|(?:diplomad|graduad)[oa]s?\b.{0,25}\benfermeria|"
+    r"grado\s+en\s+enfermeria)\b" + _NO_ASISTENCIAL,
+    r"^\s*(?:enfermer[oa]s?\b|(?:diplomad|graduad)[oa]s?\b.{0,25}\benfermeria\b)"
+    + _NO_ASISTENCIAL,
 ]
 
 # Match débil: solo si ADEMÁS aparece "enfermer" en el mismo fragmento (100 chars)
@@ -85,6 +101,7 @@ _WEAK_CONTEXT_PATTERNS = [
     # Denominación habitual en mutuas y servicios de prevención (caso real:
     # Applus, "Enfermero/a Especialista en Vigilancia de la Salud", 2026-09).
     (r"vigilancia de la salud", r"enfermer"),
+    (r"(?:gabinete|servicio)s?\s+medicos?", r"enfermer"),
     # ATS/DUE histórico: si aparece junto a contexto de PRL/salud laboral,
     # es match. El patrón "ats due" ya implica enfermería (DUE = Diplomado
     # Universitario en Enfermería), por eso aquí el confirmador es el
@@ -297,6 +314,7 @@ _SOURCES_ENABLED = [
     "cm_ficha_enfermeria",
     "metro_madrid",
     "canal_isabel_ii",
+    "canal_isabel_ii_calendario",
     "administracion_gob",
     "codem",
     "datos_madrid",
@@ -326,7 +344,10 @@ Tu trabajo: recibir el dato bruto de una convocatoria y devolver un JSON con los
 
 CRITERIOS PARA `is_relevant`:
 - TRUE → la convocatoria ofrece plazas, bolsa o concurso de traslados específicamente para la especialidad de Enfermería del Trabajo / Salud Laboral / Enfermería de Empresa, o es un servicio de prevención de riesgos laborales que requiere esa titulación.
-- FALSE → falsos positivos típicos: Enfermería de Salud Mental, Pediátrica, Familiar y Comunitaria, Geriátrica, Obstétrico-Ginecológica (matronas), o Enfermería general sin especialidad. También FALSE si es un nombramiento o cese individual ajeno a un proceso selectivo de la especialidad.
+- TRUE también → ENFERMERÍA GENERAL (Enfermero/a, DUE, ATS, Diplomado/a o Grado en Enfermería, sin exigir especialidad) si se cumplen LAS DOS condiciones:
+  · El puesto está en la Comunidad de Madrid, o lo convoca un órgano estatal con sede en Madrid (Congreso, Senado, ministerios, organismos y empresas públicas).
+  · El puesto NO es de hospital, atención primaria, urgencias ni residencia: gabinetes y servicios médicos, servicios de prevención, ayuntamientos, universidades, centros educativos, empresas públicas… Ejemplo: 2 plazas de Enfermero/a en el Gabinete Médico del Congreso. Si es de un ayuntamiento de la Comunidad de Madrid y no se dice el centro, cuenta como TRUE.
+- FALSE → falsos positivos típicos: Enfermería de Salud Mental, Pediátrica, Familiar y Comunitaria, Geriátrica, Obstétrico-Ginecológica (matronas); Enfermería general fuera de Madrid o en hospitales, centros de salud y residencias (SERMAS, INGESA, AMAS, Defensa); auxiliares y técnicos en cuidados de enfermería. También FALSE si es un nombramiento o cese individual ajeno a un proceso selectivo de la especialidad.
 - Los actos de un proceso selectivo de la especialidad (listas de admitidos, notas, adjudicaciones, nombramientos de los aprobados, plazas reofertadas) son TRUE aunque no abran plazas nuevas: Laureano quiere seguirlos hasta el final.
 - En la duda, prioriza FALSE — el sistema reduce ruido eliminando items con is_relevant=false.
 
@@ -365,7 +386,7 @@ REGLAS DE EXTRACCIÓN:
 USO DE LA TOOL:
 - Si el título y `raw_text` son suficientes para todos los campos pedidos, NO llames a la tool — responde directamente con el JSON.
 - Si te falta algún dato clave (deadline, plazas, tasas, bases) y la URL principal está en dominio oficial, llámala una vez para inspeccionar el cuerpo.
-- IMPORTANTE — falsos negativos a evitar: si el sistema te ha enviado este item es porque un matcher automático YA detectó "Enfermería del Trabajo", "Enfermería de Empresa", "Enfermería de Salud Laboral" o "salud laboral + enfermer" en el cuerpo descargado de la convocatoria. Si el `raw_text` que recibes no muestra esa evidencia, ES PORQUE LLEGA TRUNCADO — los listados de plazas suelen estar más adelante en el documento. En ese caso DEBES llamar a `fetch_url` para descargar el HTML/PDF completo antes de marcar `is_relevant=false`. Solo descarta si tras consultar la URL tampoco aparece la especialidad.
+- IMPORTANTE — falsos negativos a evitar: si el sistema te ha enviado este item es porque un matcher automático YA detectó "Enfermería del Trabajo", "Enfermería de Empresa", "Enfermería de Salud Laboral" o "salud laboral + enfermer" o una plaza de enfermería en el cuerpo descargado de la convocatoria. Si el `raw_text` que recibes no muestra esa evidencia, ES PORQUE LLEGA TRUNCADO — los listados de plazas suelen estar más adelante en el documento. En ese caso DEBES llamar a `fetch_url` para descargar el HTML/PDF completo antes de marcar `is_relevant=false`. Solo descarta si tras consultar la URL tampoco aparece la especialidad.
 - Como mucho 2 llamadas a tool por item. Después responde con lo que tengas.
 
 FORMATO DE SALIDA OBLIGATORIO:
@@ -485,11 +506,10 @@ DEFAULT = Profile(
     # Las bolsas y las interinidades públicas sí llegan: no se excluyen
     # "bolsa" ni "interinaje".
     excluded_process_types=("temporal",),
-    # Spec 004, apagados: los enciende Laureano (specs/004…/ejemplos.md). Para
-    # encender uno, su línea a True (o a 365 en el último).
-    mensaje_claro=False,
-    matching_amplio=False,
-    seguir_tras_plazo_dias=0,
+    # Encendidos por Laureano el 22/12/2026 (specs/004…/ejemplos.md).
+    mensaje_claro=True,
+    matching_amplio=True,
+    seguir_tras_plazo_dias=365,
     nombres_fuente={
         "boe": "BOE", "bocm": "BOCM", "codem": "CODEM", "isciii": "ISCIII",
         "aena": "Aena", "rtve": "RTVE", "iac": "IAC", "csic_sede": "CSIC",
@@ -505,6 +525,8 @@ DEFAULT = Profile(
         ("Diplomado en Enfermería del Trabajo (Comunidad de Madrid)",
          r"diplomado en enfermeria especialista .{0,60}enfermeria del trabajo"
          r"|(?:empleo|oferta empleo) diplomado enfermeria trabajo"),
+        ("Enfermero/a del Trabajo del Canal de Isabel II (convocatoria 245)",
+         r"canaldeisabelsegunda es (?:convocatoria|calendario) 245\b"),
     ),
     # Fuentes específicas del perfil enfermería (no genéricas): las noticias del
     # Colegio de Enfermería de Madrid y los hash-watchers sanitarios. El core

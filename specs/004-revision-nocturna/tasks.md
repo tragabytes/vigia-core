@@ -24,11 +24,11 @@ Spec: [`spec.md`](spec.md).
 
 ## C, D y mensajes · Construido y apagado, o propuesto
 - [x] `matching_amplio`, `seguir_tras_plazo_dias`, `mensaje_claro`, con ejemplos en [`ejemplos.md`](ejemplos.md)
-- [ ] ❓ Laureano decide cuáles se encienden
-- [ ] Cambios de prompt (EGOA, traslados de otras comunidades, RRHH): probarlos con la clave de la API antes de fusionar
+- [x] Laureano enciende las cuatro primeras (22/12, D94)
+- [ ] Para otra sesión (Laureano, 22/12): cambios de prompt (EGOA, traslados de otras comunidades, RRHH): probarlos con la clave de la API antes de fusionar
 
 ## Publicar
 - [x] Fusionar vigia-core#78 y comprobar la etiqueta v0.19.0
 - [x] CI en verde y fusión en los dos bots
 - [x] Primer daily de cada bot leído (D92)
-- [ ] v0.19.1 (D93): fusionar y subir los bots
+- [ ] v0.20.0 (D93-D98): fusionar, subir los bots y leer el daily del 23/12

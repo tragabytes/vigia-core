@@ -1,6 +1,6 @@
 # Lo que decides tú, con ejemplos
 
-Todo esto está **construido y apagado**, o escrito para copiar. Nada cambia hasta que lo enciendas. Los mensajes son reales, sacados de las bases de producción.
+**22/12: encendidas las cuatro primeras (v0.20.0); la 5 y la 6, para otra sesión.** Lo de abajo es la propuesta tal como se presentó. Los mensajes son reales, sacados de las bases de producción.
 
 | | Qué | Dónde se enciende | Recomendación |
 |---|---|---|---|

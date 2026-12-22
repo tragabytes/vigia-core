@@ -78,6 +78,7 @@ UNIV_STAFF_TITLE_KEYWORDS = [
 # de prevención propio que pueden no caer bajo esa etiqueta.
 DEPT_KEYWORDS_FOR_BODY = [
     "administracion local",
+    "cortes generales",  # Congreso y Senado: tienen gabinete médico
     "comunidades autonomas",
     "consejeria de sanidad",
     "sermas",
