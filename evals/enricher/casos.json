@@ -730,5 +730,29 @@
   "raw_text": "",
   "relevante": true,
   "nota": "Interinos: llamamientos — control, el prompt nuevo no debe tocarlo"
+ },
+ {
+  "id": "las-rozas-due",
+  "perfil": "enfermeria",
+  "source": "las_rozas",
+  "url": "https://www.lasrozas.es/el-ayuntamiento/Convocatorias-en-plazo#PI-03/2024",
+  "titulo": "Diplomado Universitario de Enfermería (DUE)",
+  "fecha": "2026-12-22",
+  "categoria": "otro",
+  "raw_text": "PI-03/2024 Diplomado Universitario de Enfermería (DUE) Publicación listado provisional de admitidos y listado provisional de excluidos A2 Promoción interna 2 Personal laboral fijo Anuncio contratación",
+  "relevante": true,
+  "nota": "Ayto. de Las Rozas, solo promoción interna: no se descarta (Laureano, 22/12/2026)"
+ },
+ {
+  "id": "BOE-A-2026-25212",
+  "perfil": "enfermeria",
+  "source": "boe",
+  "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-25212",
+  "titulo": "Resolución 430/38474/2026, de 19 de noviembre, de la Subsecretaría, por la que se convoca el proceso selectivo para ingreso, por promoción interna, a la condición de personal estatutario fijo en plazas de las categorías de Enfermero/a, de Enfermero/a especialista en Enfermería Obstétrico-Ginecológica (Matrona), de Enfermero/a especialista en Enfermería Pediátrica, de Enfermero/a especialista en Enfermería del Trabajo, de Enfermero/a especialista en Enfermería de Salud Mental, de Fisioterapeuta, de Logopeda, de Podólogo/a y de Técnico/a Medio Sanitario: Cuidados Auxiliares de Enfermería en la Red Sanitaria Militar.",
+  "fecha": "2026-12-01",
+  "categoria": "oposicion",
+  "raw_text": "",
+  "relevante": true,
+  "nota": "Hospital Gómez Ulla: 1 plaza de Enfermería del Trabajo, solo promoción interna: no se descarta (Laureano, 22/12/2026)"
  }
 ]

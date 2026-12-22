@@ -336,8 +336,12 @@ def main() -> None:
     for item in new_items:
         if not item.raw_text or not _SNAPSHOT_RE.search(item.titulo):
             continue
-        prev_text = storage.get_previous_snapshot_raw_text(
-            source=item.source, url=item.url, exclude_id_hash=item.id_hash,
+        # El DetailWatcher trae el texto anterior de esa misma página; los
+        # hash-watchers no, y se busca en su snapshot previo.
+        prev_text = (item.extra or {}).get("previous_body") or (
+            storage.get_previous_snapshot_raw_text(
+                source=item.source, url=item.url, exclude_id_hash=item.id_hash,
+            )
         )
         if prev_text is None:
             continue  # primer snapshot del proceso post-feature B

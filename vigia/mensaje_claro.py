@@ -94,8 +94,8 @@ def _fuente(item: Item) -> str:
 def bloque(nombre: Optional[str], grupo: list[Item], today: date) -> list[str]:
     e = n._escape
     item = grupo[0]
-    # El primer cambio de una página ya avisada llega sin explicación (no hay
-    # texto anterior guardado en `items`): al menos, que no parezca una novedad.
+    # Si no se ha podido explicar el cambio de una página ya avisada (sin clave
+    # de la IA, o falló): al menos, que no parezca una novedad.
     sin_explicar = (item.extra or {}).get("detected_by") == "detail_watcher"
     icono = "🟡" if item.change_substantive is True or sin_explicar else "🟢"
     out = [f"{icono} <b>{e(nombre or titulo_corto(item.titulo))}</b>"]
