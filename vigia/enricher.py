@@ -510,6 +510,11 @@ def _enrich_one(client, item: Item, uso: Optional[dict] = None,
                 # estado inconsistente, abortamos.
                 raise RuntimeError("tool_use sin bloques tool_use")
             tool_results[-1]["cache_control"] = {"type": "ephemeral"}
+            if iteration == MAX_TOOL_ITERATIONS - 2:
+                # Sin decírselo, a veces contesta vacío (probado con la IA real).
+                tool_results.append({"type": "text", "text": (
+                    "No puedes consultar más páginas. Responde ahora con el JSON "
+                    "final usando lo que ya tienes; pon null en lo que no sepas.")})
             messages.append({"role": "user", "content": tool_results})
             continue
 

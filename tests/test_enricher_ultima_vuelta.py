@@ -21,6 +21,7 @@ def test_en_la_ultima_vuelta_contesta_con_lo_que_tiene(monkeypatch):
     def create(**kw):
         llamadas.append(kw.get("tool_choice"))
         if kw.get("tool_choice") == {"type": "none"}:
+            assert "Responde ahora" in kw["messages"][-1]["content"][-1]["text"]
             return SimpleNamespace(
                 stop_reason="end_turn", usage=None,
                 content=[SimpleNamespace(type="text", text='{"is_relevant": true}')])
