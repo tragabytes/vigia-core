@@ -49,7 +49,7 @@ import requests
 from vigia import config
 from vigia.config import normalize
 from vigia.profile import get_active_profile
-from vigia.sources.base import RawItem, Source, comprobar_respuesta
+from vigia.sources.base import RawItem, Source, comprobar_respuesta, con_reintento
 
 logger = logging.getLogger(__name__)
 
@@ -157,9 +157,9 @@ class SapSuccessfactorsSource(Source):
             sep = "&" if "?" in emp.search_url else "?"
             url = f"{emp.search_url}{sep}startrow={startrow}&num={_PAGE_SIZE}"
             try:
-                resp = requests.get(
+                resp = con_reintento(lambda: requests.get(
                     url, headers=self._default_headers(), timeout=20
-                )
+                ))
                 comprobar_respuesta(resp)
             except Exception as exc:
                 logger.warning("%s search error (startrow=%d): %s", emp.code, startrow, exc)

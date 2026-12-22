@@ -154,9 +154,16 @@ _EMPLEO_MUNICIPAL_RE = re.compile(
     r"|\bpersonal\b.{0,60}\b(?:bolsa|convocatoria|bases|proceso selectivo)\b"
 )
 
+# Licitaciones y subvenciones: dicen «convocatoria» pero no son empleo. Eran uno
+# de cada cinco PDFs abiertos en 2026 (611 de 3.338).
+_NO_ES_EMPLEO_RE = re.compile(
+    r"^\W*(?:(?:extracto )?convocatoria (?:contrato|subvenciones|ayudas)"
+    r"|concesion subvenciones)\b"
+)
+
 # Segundos entre un PDF y el siguiente, de uno en uno: es lo que pide la web en
 # su robots.txt (`Crawl-delay: 10`), y si se le pide más rápido corta conexiones.
-# En 2026 tocan 11 PDFs por edición (mediana; máximo 50): unos 2 minutos.
+# En 2026 tocan 10 PDFs por edición (mediana; máximo 50): unos 2 minutos.
 PAUSA_PDF_S = 10
 
 _EDICION_RE = re.compile(r"BOCM-(\d{8})\d{3}\.xml", re.IGNORECASE)
@@ -349,6 +356,8 @@ class BOCMSource(Source):
         """¿El título deja en duda la categoría y merece abrir el PDF?"""
         if _es_empleo_municipal(seccion, titulo_norm):
             return True
+        if _NO_ES_EMPLEO_RE.search(titulo_norm):
+            return False
         org_norm = normalize(organismo)
         relevante = any(kw in org_norm for kw in HEALTH_ORGS)
         # Universidades: solo personal no docente (mismo hueco y mismas

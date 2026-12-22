@@ -202,11 +202,24 @@ def test_los_pdfs_se_piden_de_uno_en_uno_y_con_la_pausa_que_pide_la_web(monkeypa
     assert pausas == [10]
 
 
+FAMILIA = "CONSEJERÍA DE FAMILIA, JUVENTUD  Y ASUNTOS SOCIALES"
+
+
 def test_puestos_de_la_consejeria_de_familia_se_abren():
     """Caso real BOCM-20260807-9: puesto de la AMAS que pide la especialidad."""
     _, items, abierto = _parse(_xml(
-        titulo="Convocatoria puesto de trabajo\n– Orden 1/2026, por la que se aprueba "
-               "convocatoria pública para la provisión de un puesto de trabajo",
-        organismo="CONSEJERÍA DE FAMILIA, JUVENTUD  Y ASUNTOS SOCIALES",
-        seccion="I. COMUNIDAD DE MADRID"))
+        titulo="Puesto libre designación\n– Resolución 1911/2026, de 30 de julio, del "
+               "Gerente de la Agencia Madrileña de Atención Social, por la que se aprueba "
+               "convocatoria pública para la provisión de un puesto de carrera vacante",
+        organismo=FAMILIA, seccion="I. COMUNIDAD DE MADRID"))
     assert abierto.called and items
+
+
+@pytest.mark.parametrize("epigrafe", [
+    "Convocatoria contrato", "Extracto convocatoria subvenciones", "Convocatoria ayudas",
+])
+def test_licitaciones_y_subvenciones_no_se_abren(epigrafe):
+    _, _, abierto = _parse(_xml(
+        titulo=f"{epigrafe}\n– Orden 1/2026, por la que se aprueba la convocatoria",
+        organismo=FAMILIA, seccion="I. COMUNIDAD DE MADRID"))
+    assert not abierto.called

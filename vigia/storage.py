@@ -273,6 +273,20 @@ class Storage:
                 esperar_hasta TEXT
             )
         """)
+        # Tabla rachas: días distintos seguidos que algo lleva fallando. `tipo`:
+        # "lectura" y "probe" (nombre = fuente) y "detalle" (nombre = URL que
+        # vigila el DetailWatcher). Al primer acierto se borra la fila.
+        self._conn.execute("""
+            CREATE TABLE IF NOT EXISTS rachas (
+                tipo   TEXT NOT NULL,
+                nombre TEXT NOT NULL,
+                desde  TEXT NOT NULL,
+                ultimo TEXT NOT NULL,
+                dias   INTEGER NOT NULL,
+                error  TEXT,
+                PRIMARY KEY (tipo, nombre)
+            )
+        """)
         self._conn.commit()
 
     def is_new(self, item: Item) -> bool:
@@ -715,6 +729,45 @@ class Storage:
             (id_hash, threshold, sent_at),
         )
         self._conn.commit()
+
+    # ------------------------------------------------------------------
+    # rachas — cuántos días seguidos lleva fallando algo
+    # ------------------------------------------------------------------
+
+    def anotar_resultado(
+        self, tipo: str, nombre: str, error: Optional[str],
+        hoy: Optional[date] = None,
+    ) -> None:
+        """Apunta cómo ha ido hoy: `error=None` cierra la racha; si no, la abre
+        o le suma un día. Varios fallos el mismo día cuentan como uno."""
+        dia = (hoy or date.today()).isoformat()
+        if error is None:
+            self._conn.execute(
+                "DELETE FROM rachas WHERE tipo = ? AND nombre = ?", (tipo, nombre),
+            )
+        else:
+            self._conn.execute(
+                """
+                INSERT INTO rachas (tipo, nombre, desde, ultimo, dias, error)
+                VALUES (?, ?, ?, ?, 1, ?)
+                ON CONFLICT(tipo, nombre) DO UPDATE SET
+                    dias = dias + (ultimo != excluded.ultimo),
+                    ultimo = excluded.ultimo,
+                    error = excluded.error
+                """,
+                (tipo, nombre, dia, dia, error[:300]),
+            )
+        self._conn.commit()
+
+    def get_rachas(self, tipo: str) -> dict[str, dict]:
+        """`{nombre: {"dias", "desde", "error"}}` de lo que está fallando."""
+        return {
+            r[0]: {"dias": r[1], "desde": r[2], "error": r[3]}
+            for r in self._conn.execute(
+                "SELECT nombre, dias, desde, error FROM rachas WHERE tipo = ?",
+                (tipo,),
+            )
+        }
 
     def get_pending_messages(self) -> list[tuple[str, str, str]]:
         """Mensajes sin entregar: `(destination, text, fecha_iso)`, en orden."""

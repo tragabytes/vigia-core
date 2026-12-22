@@ -119,6 +119,8 @@ EXCLUDED_SOURCES = frozenset({
 FETCH_TIMEOUT = 20
 MAX_BODY_BYTES = 16 * 1024  # cap defensivo al persistir el body
 MAX_WORKERS = 4
+# Días seguidos con 404/410 para dejar de pedir una página.
+DIAS_RETIRADA = 3
 
 # URL sintética `<listado>#<sha1[:12]>`: apunta al listado, no a un detalle.
 # Ver docstring del módulo.
@@ -155,6 +157,7 @@ class DetailWatcher:
         self.timeout = timeout
         self.max_workers = max_workers
         self.last_errors: list[str] = []
+        self._no_existe: set[str] = set()
 
     def run(self) -> list[RawItem]:
         """Punto de entrada — devuelve RawItems para inyectar en el pipeline.
@@ -194,7 +197,23 @@ class DetailWatcher:
             logger.info("DetailWatcher: 0 items vivos para vigilar")
             return []
 
+        # Páginas que la web ha retirado (404/410 varios días seguidos).
+        retiradas = {
+            url for url, r in self.storage.get_rachas("detalle").items()
+            if r["dias"] >= DIAS_RETIRADA
+        }
+        n_antes = len(targets)
+        targets = [t for t in targets if t[1] not in retiradas]
+        if len(targets) < n_antes:
+            logger.info(
+                "DetailWatcher: %d páginas retiradas por la web, ya no se vigilan",
+                n_antes - len(targets),
+            )
+        if not targets:
+            return []
+
         logger.info("DetailWatcher: %d URLs a vigilar", len(targets))
+        self._no_existe = set()
 
         # Fase 1: fetch paralelo (sin BD).
         fetched: list[_FetchResult] = []
@@ -216,6 +235,10 @@ class DetailWatcher:
                     self.last_errors.append(msg)
 
         # Fase 2: compare + upsert + emit (secuencial, BD).
+        for url in self._no_existe:
+            self.storage.anotar_resultado("detalle", url, "404/410")
+        for fr in fetched:
+            self.storage.anotar_resultado("detalle", fr.url, None)
         new_raw_items: list[RawItem] = []
         for fr in fetched:
             raw = self._compare_and_emit(fr)
@@ -249,6 +272,9 @@ class DetailWatcher:
             msg = f"{source} {url}: {getattr(exc, 'motivo', None) or exc}"
             logger.warning("DetailWatcher GET: %s", msg)
             self.last_errors.append(msg)
+            respuesta = getattr(exc, "response", None)
+            if getattr(respuesta, "status_code", None) in (404, 410):
+                self._no_existe.add(url)
             return None
 
         # Texto plano (separador espacio) para el HASH: estable entre runs.
