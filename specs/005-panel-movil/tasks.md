@@ -1,35 +1,45 @@
 # Tareas — 005 Panel para el móvil
 
-Spec: [`spec.md`](spec.md). Cada fase se puede parar sin dejar nada a medias.
+Spec: [`spec.md`](spec.md) · Plan, pérdidas y revisión: [`plan.md`](plan.md). Cada fase se puede parar sin dejar nada a medias.
 
-## 0 · Elegir
+## 0 · Decidir
 - [x] Medir el panel actual y hacer tres maquetas con procesos reales
 - [x] Laureano elige: la mezcla, igual en los dos bots, con lluvia de fondo y texto con bloque verde
 - [x] Segunda maqueta con datos reales de los dos bots
-- [ ] Visto bueno para construir
+- [x] Plan detallado, lista de pérdidas y revisión adversarial con los datos de producción
+- [ ] Visto bueno a las pérdidas y a la ficha corta con IA (menos de 1 $ al mes)
+- [ ] Leídos los dailies del 23/12
 
-## 1 · Juntar avisos en procesos (núcleo)
-Empieza después de leer los dailies del 23/12, para no mezclar fallos.
-- [ ] `procesos.json`: título corto, nombre corto para el radar, tipo, importancia, organismo, plazas, estado, días, qué hacer ahora, pasos con fecha y enlace
-- [ ] Tests con casos reales: los 65 avisos de la Comunidad dan un proceso; su promoción interna, otro
-- [ ] Revisar a mano la lista completa de enfermería antes de seguir
-- [ ] Suite en verde sin tocar los tests existentes
+## 1 · Procesos (núcleo)
+- [ ] `procesos.py`: juntar por reglas del perfil, por centro y título, y por dirección y título (R4)
+- [ ] Separar promoción interna y turno libre en `mismo_proceso` (R5), también en Telegram
+- [ ] Estados según la fase, no solo el plazo (R2); «sin fecha de cierre» (R6); exclusiones del perfil (R7)
+- [ ] Fecha escrita antes que calculada, y exportar `deadline_estimated` (R9); fuera los cambios que se anulan (R10)
+- [ ] Bolsas siempre abiertas, declaradas en el perfil
+- [ ] Tests con los casos reales de la revisión; suite en verde sin tocar los existentes
+- [ ] Revisar a mano todos los procesos de enfermería y los vivos de docencia
 
-## 2 · El panel nuevo, al lado del actual (enfermería)
-- [ ] Página aparte (`nuevo.html`, con su `.js` y su `.css` en `web/`, sin subcarpetas: el daily copia `web/*` sin entrar en ellas)
-- [ ] Radar, lista con buscador, pregunta e historia de cada proceso
-- [ ] Lo propio de cada bot (nombre, pregunta), en un único bloque de configuración, para que el resto se copie sin tocar
-- [ ] Histórico: decidir cómo se llega a los procesos ya cerrados (la maqueta no lo enseña)
-- [ ] Fuentes y estado del bot, en una pantalla secundaria
-- [ ] Probado a 360, 390 y 430 px, con «reducir movimiento» y con los datos de producción
+## 2 · Fichas
+- [ ] `fichas.py` y su tabla, aparte del enricher; recurso sin IA
+- [ ] Rellenar lo que ya hay, leerlo entero y medir el coste
 
-## 3 · Cambio
-- [ ] Una semana de uso real desde el móvil, y ajustes
+## 3 · El panel, en `nuevo.html`, los dos bots a la vez
+- [ ] `vigia/panel/` en el núcleo, con la letra incluida, y el paso de copia en cada `daily.yml` (R17, R19)
+- [ ] Portada: con plazos, **sin plazos** (R1), con novedades y con aviso de lectura (R12)
+- [ ] Lista con buscador y cerradas; Pregunta con las cuatro preguntas; Detalle con tasa, requisitos, bases e inscripción
+- [ ] Direcciones por pantalla y botón «atrás» (R13); desplazamiento sobre el radar (R14); de 320 px a escritorio (R15)
+- [ ] Texto tecleado en 1,2 s como mucho (R16)
+- [ ] Pruebas automáticas en el CI del núcleo: cinco anchos, tres días tipo, «reducir movimiento»
+- [ ] Probado en un teléfono real
+
+## 4 · Uso real
+- [ ] Una semana en el teléfono de Laureano, y ajustes
+
+## 5 · Cambio
 - [ ] El nuevo pasa a la portada; el actual queda en `clasico.html`
 
-## 4 · Docencia
-- [ ] Los mismos ficheros con su configuración; comprobar con sus datos de producción (más de 50 plazos abiertos)
-- [ ] Juntar la misma oferta cuando llega por TodoELE y por TES
+## 6 · Telegram
+- [ ] Cada aviso enlaza a su proceso en el panel
 
 ## Después, si apetece
-- [ ] Seguir un proceso: avisos de Telegram solo de los fijados (diseño en `historico/BACKLOG.md` de vigia-enfermeria)
+- [ ] Avisos de Telegram solo de lo fijado (diseño en `historico/BACKLOG.md` de vigia-enfermeria)

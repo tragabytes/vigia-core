@@ -30,7 +30,7 @@ Lee, por este orden:
   - **enfermería #58: falsa alarma.** El ISCIII se leyó bien a las 08:01 (`1 raw items, 0 errores`); lo que falló fue la comprobación de después (un solo intento, 10 s). Lleva abierta desde el 19/12 porque solo se cierra si **todas** las fuentes responden a la vez, y cada día falla una distinta. Con la v0.21.0 se cierra sola si no hay ninguna avería de 3 días.
 - Al terminar, marcar lo hecho en el `tasks.md` de la spec 004.
 
-**Propuesto el 22/12: panel nuevo para el móvil** ([`specs/005-panel-movil/`](specs/005-panel-movil/spec.md)), un solo diseño para los dos bots, con maqueta que se puede tocar. Falta el visto bueno para construirlo, después de leer los dailies del 23/12; no se ha tocado nada del panel actual.
+**Propuesto el 22/12: panel nuevo para el móvil** ([`specs/005-panel-movil/`](specs/005-panel-movil/spec.md)), un solo diseño para los dos bots, con maqueta que se puede tocar y [plan detallado](specs/005-panel-movil/plan.md) (qué se pierde y revisión adversarial). Falta el visto bueno para construirlo, después de leer los dailies del 23/12; no se ha tocado nada del panel actual.
 
 **Pendiente para otra sesión** (Laureano, 22/12):
 1. ~~EGOA en el prompt de enfermería.~~ Hecho, en la v0.21.0 (D101, D102).

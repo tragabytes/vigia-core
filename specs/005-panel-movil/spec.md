@@ -2,7 +2,7 @@
 
 Encargo de Laureano (22/12/2026): mejorar el panel pensando primero en el teléfono, con una experiencia muy cuidada, efectos suaves y lentos, estilo hacker/Matrix, navegación intuitiva y que aporte valor. «Sé valiente, quiero efecto wow».
 
-**Estado: dirección elegida, falta el visto bueno para construir.** A Laureano le gustaron las tres maquetas y pidió tres cosas (22/12): **un solo panel, igual en los dos bots**; que no se pierda la lluvia de fondo; y el texto que se teclea como en el panel actual, con el bloque verde en el hueco de la letra. La segunda maqueta ya lo lleva, con datos reales de enfermería y docencia, y la primera ronda sigue en otra página del mismo lienzo: <https://claude.ai/artifact/GZQgUrgdt38DomaQptDVXh> (privado, de Laureano).
+**Estado: dirección elegida, falta el visto bueno para construir.** El detalle, lo que se pierde y la revisión adversarial están en [`plan.md`](plan.md); **si algo no cuadra, manda el plan**. A Laureano le gustaron las tres maquetas y pidió tres cosas (22/12): **un solo panel, igual en los dos bots**; que no se pierda la lluvia de fondo; y el texto que se teclea como en el panel actual, con el bloque verde en el hueco de la letra. La segunda maqueta ya lo lleva, con datos reales de enfermería y docencia, y la primera ronda sigue en otra página del mismo lienzo: <https://claude.ai/artifact/GZQgUrgdt38DomaQptDVXh> (privado, de Laureano).
 
 ## Qué falla hoy (panel de enfermería, medido el 22/12)
 | Hallazgo | Medida |
@@ -47,5 +47,5 @@ Por orden:
 3. Lo que quede dudoso **no se junta**: es peor mezclar dos procesos que ver uno repetido. Ejemplo: el turno libre y la promoción interna de la Comunidad tienen títulos casi iguales y son procesos distintos.
 
 ## Qué no cambia
-- La búsqueda, los avisos de Telegram ni la IA. Es un fichero de datos más (`procesos.json`) y otra página.
+- La búsqueda ni la IA que decide qué se avisa. La ficha corta del panel es una llamada aparte (plan, 4.3). En Telegram solo cambia que la promoción interna deja de juntarse con el turno libre.
 - `items.json` y los demás ficheros siguen igual: los bots no se rompen.
