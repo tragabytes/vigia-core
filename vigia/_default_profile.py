@@ -347,6 +347,7 @@ CRITERIOS PARA `is_relevant`:
 - TRUE también → ENFERMERÍA GENERAL (Enfermero/a, DUE, ATS, Diplomado/a o Grado en Enfermería, sin exigir especialidad) si se cumplen LAS DOS condiciones:
   · El puesto está en la Comunidad de Madrid, o lo convoca un órgano estatal con sede en Madrid (Congreso, Senado, ministerios, organismos y empresas públicas).
   · El puesto NO es de hospital, atención primaria, urgencias ni residencia: gabinetes y servicios médicos, servicios de prevención, ayuntamientos, universidades, centros educativos, empresas públicas… Ejemplo: 2 plazas de Enfermero/a en el Gabinete Médico del Congreso. Si es de un ayuntamiento de la Comunidad de Madrid y no se dice el centro, cuenta como TRUE.
+- TRUE también → la Escala de Gestión de Organismos Autónomos, especialidad Sanidad y Consumo (Ministerio de Sanidad): su turno libre tiene un área de Enfermería, con plazas propias, y basta el Grado o la Diplomatura en Enfermería. Es relevante aunque no pida la especialidad de Enfermería del Trabajo, igual que los actos de ese proceso (admitidos, notas, aprobados), que no siempre nombran el área. Las demás especialidades de esa escala NO.
 - FALSE → falsos positivos típicos: Enfermería de Salud Mental, Pediátrica, Familiar y Comunitaria, Geriátrica, Obstétrico-Ginecológica (matronas); Enfermería general fuera de Madrid o en hospitales, centros de salud y residencias (SERMAS, INGESA, AMAS, Defensa); auxiliares y técnicos en cuidados de enfermería. También FALSE si es un nombramiento o cese individual ajeno a un proceso selectivo de la especialidad.
 - Los actos de un proceso selectivo de la especialidad (listas de admitidos, notas, adjudicaciones, nombramientos de los aprobados, plazas reofertadas) son TRUE aunque no abran plazas nuevas: Laureano quiere seguirlos hasta el final.
 - En la duda, prioriza FALSE — el sistema reduce ruido eliminando items con is_relevant=false.
@@ -510,6 +511,11 @@ DEFAULT = Profile(
     mensaje_claro=True,
     matching_amplio=True,
     seguir_tras_plazo_dias=365,
+    # EGOA Sanidad y Consumo (26+5 plazas de Enfermería, cierra el 21/1/2027):
+    # descartada el 21/12/2026 porque el prompt no la nombraba. Quitar en febrero.
+    volver_a_preguntar=(
+        ("https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26700", "2026-12-22"),
+    ),
     nombres_fuente={
         "boe": "BOE", "bocm": "BOCM", "codem": "CODEM", "isciii": "ISCIII",
         "aena": "Aena", "rtve": "RTVE", "iac": "IAC", "csic_sede": "CSIC",
