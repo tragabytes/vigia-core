@@ -62,6 +62,19 @@ class Profile:
     # Enfermería excluye "temporal" (spec 003).
     excluded_process_types: tuple[str, ...] = ()
 
+    # --- Matching: criterio amplio (spec 004, a prueba) ---
+    # False = como siempre. True = (1) un falso positivo que solo sale en el
+    # CUERPO no tumba un anuncio con una coincidencia fuerte: las convocatorias
+    # grandes nombran todas las especialidades; (2) la coincidencia débil se
+    # busca en todas las apariciones, no solo en la primera. Avisa de más cosas.
+    matching_amplio: bool = False
+
+    # --- DetailWatcher: seguir el proceso después del cierre (spec 004) ---
+    # Días tras el fin de plazo en los que se sigue mirando la página de una
+    # convocatoria relevante: ahí salen las listas de admitidos, las fechas de
+    # examen y las notas. 0 = como siempre, se deja de mirar al cerrar el plazo.
+    seguir_tras_plazo_dias: int = 0
+
     # --- Recordatorios de cierre de plazo ---
     # Días antes del cierre en los que se re-avisa de una convocatoria abierta
     # (un único aviso por umbral). Vacío = desactiva los recordatorios.

@@ -602,6 +602,7 @@ class Storage:
         excluded_sources: Iterable[str],
         days_without_deadline: int = 90,
         today: Optional[date] = None,
+        days_after_deadline: int = 0,
     ) -> list[tuple[str, str, str]]:
         """Devuelve `(source, url, titulo)` de items "vivos" cuyo source NO
         está en `excluded_sources`.
@@ -611,6 +612,8 @@ class Storage:
           - `deadline_inscripcion >= today` (deadline declarado pendiente)
           - `deadline_inscripcion IS NULL AND first_seen_at >= today - N
             días` (sin deadline conocido, pero descubierto recientemente)
+          - con `days_after_deadline`, también los relevantes (`is_relevant=1`)
+            cuyo plazo cerró hace esos días o menos
 
         Si una misma URL aparece en varios items (caso típico: snapshots
         sucesivos del mismo hash-watcher comparten `url`), devuelve sólo
@@ -643,11 +646,13 @@ class Storage:
                        AND deadline_inscripcion >= ?)
                       OR (deadline_inscripcion IS NULL
                           AND first_seen_at >= ?)
+                      OR (is_relevant = 1 AND deadline_inscripcion >= ?)
                   )
             ) WHERE rn = 1
             ORDER BY source, url
             """,
-            (*excluded, today_iso, cutoff_first_seen),
+            (*excluded, today_iso, cutoff_first_seen,
+             (today - timedelta(days=days_after_deadline)).isoformat()),
         )
         return [(row[0], row[1], row[2]) for row in cur]
 

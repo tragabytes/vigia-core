@@ -46,6 +46,10 @@ _STRONG_PATTERNS = [
     # la "a"/"o" intercalada como opcional.
     r"enfermer[ao]\s+(?:[ao]\s+)?del\s+trabajo",
     r"enfermer[ao]\s+(?:[ao]\s+)?de\s+trabajo",
+    # Plurales: «Enfermeros/as del Trabajo», «Enfermeras/os de empresa»; y con el
+    # «/a» delante de «especialista»: «Enfermero/a especialista del trabajo».
+    r"enfermer[ao]s\s+(?:[ao]s\s+)?del?\s+(?:trabajo|empresa)",
+    r"enfermer[ao]s?\s+(?:[ao]s?\s+)?especialistas?\s+(?:en\s+\w+\s+)?del?\s+trabajo",
     # "Enfermería de Empresa" — denominación histórica previa al MIR, sigue en
     # uso en RTVE y otras empresas públicas estatales. A efectos formativos es
     # sinónimo de Enfermería del Trabajo en el catálogo del Ministerio.

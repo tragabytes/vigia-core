@@ -73,6 +73,7 @@ from urllib.parse import urlparse
 import requests
 
 from vigia.config import USER_AGENT
+from vigia.profile import get_active_profile
 from vigia.sources._html import extract_clean_text
 from vigia.sources.base import RawItem, comprobar_respuesta
 from vigia.storage import Storage
@@ -173,6 +174,7 @@ class DetailWatcher:
         """
         targets = self.storage.iter_live_items_for_detail_watch(
             excluded_sources=self.excluded_sources,
+            days_after_deadline=get_active_profile().seguir_tras_plazo_dias,
         )
         # URLs sintéticas: el GET devolvería el listado entero, no un
         # detalle. Ver docstring del módulo.
