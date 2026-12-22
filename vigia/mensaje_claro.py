@@ -22,6 +22,8 @@ from vigia.storage import Item
 
 MAX_TITULO = 180
 MAX_ENLACES = 5
+# Avisos que están en el panel (id_hash[:10]); lo rellena main tras exportarlo.
+EN_PANEL: set = set()
 
 _TIPOS = {**n.PROCESS_TYPE_LABEL, "lectorado": "Lectorado", "auxiliar":
           "Auxiliar de conversación", "privada": "Colegio privado o concertado",
@@ -150,6 +152,10 @@ def bloque(nombre: Optional[str], grupo: list[Item], today: date) -> list[str]:
     ]
     if len(enlaces) > MAX_ENLACES:
         pintados.append(f"y {len(enlaces) - MAX_ENLACES} más en el panel")
+    en_panel = next((i.id_hash[:10] for i in grupo if i.id_hash[:10] in EN_PANEL), None)
+    if en_panel:
+        base = e(get_active_profile().dashboard_url).replace('"', "&quot;")
+        pintados.append(f'<a href="{base}#p/{en_panel}">Ver en el panel</a>')
     out.append("🔗 " + " · ".join(pintados))
     return out
 

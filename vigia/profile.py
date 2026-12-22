@@ -71,6 +71,18 @@ class Profile:
     nombres_fuente: dict = field(default_factory=dict)
     mismo_proceso: tuple[tuple[str, str], ...] = ()
 
+    # --- Panel (spec 005) ---
+    # Lo que cambia de un bot a otro en el panel; el resto es el mismo código
+    # (`vigia/panel/`). Claves, todas opcionales:
+    #   nombre, errata, queda: el nombre, cómo se teclea mal y hasta dónde borra;
+    #   tipos {process_type: etiqueta}, tipo_defecto: filtro de la lista;
+    #   pregunta, opciones ((clave, texto), …): «¿Cuál me encaja?»;
+    #   guia_encaje: cómo decide la IA esas claves; modelo: con cuál;
+    #   portales: fuentes que repiten la misma oferta; juntar_pagina: fuentes
+    #   donde toda una página es un proceso; sin_cierre: patrones (título y
+    #   dirección ya normalizados) de lo que no tiene fecha de cierre.
+    panel: dict = field(default_factory=dict)
+
     # --- Matching: criterio amplio (spec 004, a prueba) ---
     # False = como siempre. True = (1) un falso positivo que solo sale en el
     # CUERPO no tumba un anuncio con una coincidencia fuerte: las convocatorias

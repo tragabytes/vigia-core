@@ -16,6 +16,7 @@ sin modificar nada más.
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
 import sys
@@ -23,7 +24,9 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from vigia import dashboard, diff_summarizer, enricher, maintenance
+from vigia import (
+    dashboard, diff_summarizer, enricher, fichas, maintenance, mensaje_claro,
+)
 from vigia.config import SOURCES_ENABLED
 from vigia.extractor import extract
 from vigia.notifier import TelegramUnavailable, resend_pending, send
@@ -202,6 +205,12 @@ def main() -> None:
              "tengan summary. No procesa nuevas fuentes ni notifica.",
     )
     parser.add_argument(
+        "--panel",
+        action="store_true",
+        help="Escribe las fichas que falten y exporta los datos del panel. No "
+             "busca nada nuevo ni notifica.",
+    )
+    parser.add_argument(
         "--health-issue",
         action="store_true",
         help="Lee sources_status.json (último probe) y abre/actualiza/cierra "
@@ -233,6 +242,13 @@ def main() -> None:
 
     if args.maintenance:
         sys.exit(_run_maintenance())
+
+    if args.panel:
+        storage = Storage()
+        fichas.completar(storage, limite=400)
+        dashboard.export_all(storage, Path(DASHBOARD_OUT_DIR))
+        storage.close()
+        return
 
     since_date = date.fromisoformat(args.since) if args.since else _default_since()
     logger.info(
@@ -414,7 +430,15 @@ def main() -> None:
     # `--probe` posterior del workflow refrescará sources_status.json con el
     # estado vivo de las fuentes.
     try:
+        fichas.completar(storage)
+    except Exception as exc:
+        logger.warning("No se pudieron escribir las fichas del panel: %s", exc)
+    try:
         dashboard.export_all(storage, Path(DASHBOARD_OUT_DIR))
+        # Los avisos enlazan a su proceso, si de verdad está en el panel.
+        mensaje_claro.EN_PANEL = {
+            i for p in json.loads((Path(DASHBOARD_OUT_DIR) / "procesos.json").read_text(
+                encoding="utf-8")) for i in p["ids"]}
     except Exception as exc:
         logger.warning("No se pudo exportar el dashboard: %s", exc)
 

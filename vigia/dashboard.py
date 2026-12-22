@@ -7,6 +7,7 @@ de la BD `seen.db` en tres ficheros que el frontend estático consumirá:
     items.json           — array de hallazgos ordenados por first_seen_at desc
     sources_status.json  — última foto del probe + total acumulado por fuente
     meta.json            — métricas globales del sistema (contadores, fechas)
+    procesos.json, cerrados.json, panel.json — el panel de la spec 005
 
 El frontend (rama gh-pages) hace fetch a estos JSON y renderiza todo en
 cliente. No requiere backend para la parte de visualización.
@@ -108,6 +109,10 @@ def export_all(
     _write_json(targets_path, targets_payload)
     _write_json(changelog_path, changelog_payload)
     _write_json(meta_path, meta_payload)
+    try:
+        _exportar_panel(storage, out_dir, now)
+    except Exception as exc:  # el panel nunca tumba el daily
+        logger.error("panel: no se pudo exportar: %s", exc)
 
     logger.info(
         "Dashboard exportado: %d items, %d fuentes, %d targets en %s",
@@ -120,6 +125,18 @@ def export_all(
         "targets": targets_path,
         "changelog": changelog_path,
     }
+
+
+def _exportar_panel(storage: Storage, out_dir: Path, now: datetime) -> None:
+    """Los tres ficheros del panel (spec 005), sin sangrado: se leen en el móvil."""
+    from vigia import procesos
+
+    vivos, cerrados = procesos.procesos(storage, now.date())
+    for nombre, datos in (("procesos", vivos), ("cerrados", cerrados),
+                          ("panel", procesos.configuracion(storage, now))):
+        (out_dir / f"{nombre}.json").write_text(
+            json.dumps(datos, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    logger.info("Panel exportado: %d procesos vivos, %d cerrados", len(vivos), len(cerrados))
 
 
 # ---------------------------------------------------------------------------
