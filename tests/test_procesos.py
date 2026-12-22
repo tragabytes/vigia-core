@@ -112,6 +112,19 @@ def test_lo_que_el_perfil_excluye_no_se_ensena(monkeypatch):
     assert procesos.montar([_item("Una", "https://x.es/1", process_type="temporal")]) is None
 
 
+@pytest.mark.parametrize("texto,tramite", [
+    ("Publicada relación; plazo de elección de plaza del 14 al 28 de diciembre de 2026.", "2026-12-28"),
+    ("Publicada relación; elección de plaza del 14 al 28 de diciembre.", "2026-12-25"),  # sin año no vale
+    ("Se corrige la relación; plazo del 1 al 9 de noviembre de 2026.", "2026-12-25"),  # ya pasó
+])
+def test_sin_ficha_tambien_manda_la_fecha_escrita_en_un_paso(texto, tramite):
+    calculada = _item("Aprobados", "https://x.es/1", dia="2026-12-11", fase="calificacion",
+                      process_type="oposicion", deadline_inscripcion="2026-12-25", deadline_estimated=True)
+    cambio = _item("Aprobados [snapshot 1]", "https://x.es/1", dia="2026-12-14", fase="calificacion",
+                   process_type="oposicion", change_summary=texto)
+    assert procesos.montar([calculada, cambio])["tramite"] == tramite
+
+
 def test_manda_la_fecha_escrita_sobre_la_calculada():
     calculada = _item("Aprobados", "https://x.es/1", fase="calificacion", process_type="oposicion",
                       deadline_inscripcion="2026-12-25", deadline_estimated=True)
