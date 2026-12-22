@@ -846,8 +846,6 @@ def _apply_enrichment(item: Item, data: dict[str, Any]) -> None:
         if item.deadline_inscripcion else None
     )
 
-    _corregir_plazo(item, _coerce_str(data.get("fase")))
-
     fpub = _coerce_str(data.get("fecha_publicacion_oficial"))
     item.fecha_publicacion_oficial = fpub if (fpub and _DATE_RE.match(fpub)) else None
 
@@ -867,9 +865,26 @@ def _apply_enrichment(item: Item, data: dict[str, Any]) -> None:
     )
 
     item.next_action = _coerce_str(data.get("next_action"))
+    _corregir_plazo(item, _coerce_str(data.get("fase")))
     item.confidence = _coerce_float(data.get("confidence"))
     item.enriched_at = datetime.now(timezone.utc).isoformat()
     item.enriched_version = ENRICHMENT_VERSION
+
+
+_MESES = ("enero febrero marzo abril mayo junio julio agosto septiembre octubre "
+          "noviembre diciembre").split()
+
+
+def _cambiar_fecha(texto: Optional[str], vieja: Optional[str], nueva: date) -> Optional[str]:
+    """Sustituye en `texto` la fecha `vieja` (YYYY-MM-DD), escrita como sea."""
+    if not texto or not vieja:
+        return texto
+    v = date.fromisoformat(vieja)
+    texto = re.sub(rf"\b0?{v.day}/0?{v.month}/{v.year}\b", nueva.strftime("%d/%m/%Y"), texto)
+    texto = texto.replace(vieja, nueva.isoformat())
+    return re.sub(
+        rf"\b{v.day} de {_MESES[v.month - 1]}\b(?: de {v.year}\b)?",
+        f"{nueva.day} de {_MESES[nueva.month - 1]} de {nueva.year}", texto, flags=re.IGNORECASE)
 
 
 def _corregir_plazo(item: Item, fase: Optional[str]) -> None:
@@ -896,6 +911,10 @@ def _corregir_plazo(item: Item, fase: Optional[str]) -> None:
             "Plazo de [%s] %s: %s según la IA, %s contando los días",
             item.source, item.titulo[:60], item.deadline_inscripcion, calculada,
         )
+        # El resumen y la acción citan la fecha de la IA: que no se contradigan.
+        for campo in ("next_action", "summary"):
+            setattr(item, campo, _cambiar_fecha(
+                getattr(item, campo), item.deadline_inscripcion, calculada))
         item.deadline_inscripcion = calculada.isoformat()
         item.deadline_estimated = True
 

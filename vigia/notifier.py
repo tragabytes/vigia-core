@@ -169,7 +169,13 @@ def _build_message(
     fecha_str = today.strftime("%d/%m/%Y")
     lines: list[str] = [f"🔔 <b>{profile.display_name} — {fecha_str}</b>\n"]
 
-    if items:
+    if items and profile.mensaje_claro:
+        from vigia import mensaje_claro  # usa este módulo: evita el ciclo
+
+        for block in mensaje_claro.bloques(items, today):
+            lines.extend(block)
+            lines.append("")
+    elif items:
         for item in items:
             lines.extend(_safe_block(_format_item, item, today))
             lines.append("")
@@ -449,7 +455,9 @@ def _send_chunk(text: str, chat_ids: Optional[list[str]] = None) -> list[str]:
 
 
 def _plain(text: str) -> str:
-    """El mensaje sin formato: fuera etiquetas y entidades."""
+    """El mensaje sin formato: fuera etiquetas y entidades, con los enlaces a la
+    vista."""
+    text = re.sub(r'<a href="([^"]*)">(.*?)</a>', r"\2: \1", text)
     return html.unescape(re.sub(r"</?[bi]>", "", text))
 
 

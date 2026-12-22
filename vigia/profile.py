@@ -62,6 +62,15 @@ class Profile:
     # Enfermería excluye "temporal" (spec 003).
     excluded_process_types: tuple[str, ...] = ()
 
+    # --- Mensaje de Telegram más claro (spec 004, a prueba) ---
+    # False = el formato de siempre. True = `vigia/mensaje_claro.py`, que usa
+    # los otros dos: cómo llamar a cada fuente, y qué avisos son del mismo
+    # proceso para juntarlos ((nombre, patrón sobre título + enlace, ya
+    # normalizados)).
+    mensaje_claro: bool = False
+    nombres_fuente: dict = field(default_factory=dict)
+    mismo_proceso: tuple[tuple[str, str], ...] = ()
+
     # --- Matching: criterio amplio (spec 004, a prueba) ---
     # False = como siempre. True = (1) un falso positivo que solo sale en el
     # CUERPO no tumba un anuncio con una coincidencia fuerte: las convocatorias

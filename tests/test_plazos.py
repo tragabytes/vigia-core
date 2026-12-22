@@ -82,3 +82,14 @@ def test_si_la_ia_no_dio_plazo_lo_pone_solo_en_convocatorias():
 def test_estimada_que_cae_en_festivo_pasa_al_siguiente_habil():
     assert _enriquecido(texto="Bases.", deadline_inscripcion="2026-12-25",
                         deadline_estimated=True) == ("2026-12-28", True)
+
+
+def test_el_resumen_no_contradice_la_fecha_corregida():
+    i = Item(source="bocm", url="u", titulo="t", fecha=date(2026, 12, 11),
+             categoria="x", extra={"raw_text": "Bases."})
+    _apply_enrichment(i, {
+        "is_relevant": True, "deadline_inscripcion": "2026-12-25", "deadline_estimated": True,
+        "next_action": "Elegir plaza (hasta aprox. 25/12/2026).",
+        "summary": "Cierra el 25 de diciembre de 2026."})
+    assert i.next_action == "Elegir plaza (hasta aprox. 28/12/2026)."
+    assert i.summary == "Cierra el 28 de diciembre de 2026."

@@ -485,6 +485,27 @@ DEFAULT = Profile(
     # Las bolsas y las interinidades públicas sí llegan: no se excluyen
     # "bolsa" ni "interinaje".
     excluded_process_types=("temporal",),
+    # Spec 004, apagados: los enciende Laureano (specs/004…/ejemplos.md). Para
+    # encender uno, su línea a True (o a 365 en el último).
+    mensaje_claro=False,
+    matching_amplio=False,
+    seguir_tras_plazo_dias=0,
+    nombres_fuente={
+        "boe": "BOE", "bocm": "BOCM", "codem": "CODEM", "isciii": "ISCIII",
+        "aena": "Aena", "rtve": "RTVE", "iac": "IAC", "csic_sede": "CSIC",
+        "cm_ficha_enfermeria": "Ficha de la Comunidad de Madrid",
+        "comunidad_madrid": "Sede de la Comunidad de Madrid",
+        "canal_isabel_ii": "Canal de Isabel II",
+        "canal_isabel_ii_calendario": "Calendario del Canal de Isabel II",
+        "universidades_madrid": "Universidad", "las_rozas": "Las Rozas",
+        "datos_madrid": "Ayuntamiento de Madrid", "epreselec": "ePreselec",
+        "sap_successfactors": "Portal de empleo",
+    },
+    mismo_proceso=(
+        ("Diplomado en Enfermería del Trabajo (Comunidad de Madrid)",
+         r"diplomado en enfermeria especialista .{0,60}enfermeria del trabajo"
+         r"|(?:empleo|oferta empleo) diplomado enfermeria trabajo"),
+    ),
     # Fuentes específicas del perfil enfermería (no genéricas): las noticias del
     # Colegio de Enfermería de Madrid y los hash-watchers sanitarios. El core
     # NO las conoce; las registra el perfil.
