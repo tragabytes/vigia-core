@@ -12,7 +12,10 @@ Lee, por este orden:
 3. El `RELEVO.md` del bot que toque (`vigia-enfermeria`, `vigia-docencia`): ahí están sus pendientes.
 4. `MANTENIMIENTO.md`, según lo que toque.
 
-**Estado (22/12, noche).** Revisión nocturna completa (spec 004). **Empieza por «Para leer primero (noche del 21 al 22/12)» de `DECISIONES.md`**: plazos que vencen y lo que decide Laureano. El código es la v0.19.0, en [vigia-core#78](https://github.com/tragabytes/vigia-core/pull/78). Orden para publicar: fusionar ese PR, comprobar la etiqueta (`git ls-remote --tags origin v0.19.0`), relanzar el CI de [enfermería #61](https://github.com/tragabytes/vigia-enfermeria/pull/61) y [docencia #63](https://github.com/tragabytes/vigia-docencia/pull/63), fusionarlos y leer el primer daily (`tasks.md` de la spec 004).
+**Estado (22/12).** Revisión nocturna (spec 004) **publicada**: núcleo v0.19.0 en los dos bots, primeros dailies leídos y bien (D92). **Empieza por «Para leer primero (noche del 21 al 22/12)» de `DECISIONES.md`**: plazos que vencen y lo que decide Laureano. Pendiente:
+- **v0.19.1** (D93): fusionarla y subir los dos bots.
+- **Daily del 23/12 de docencia**: que el BOE se lea (el 22/12 no conectó; `boe … 0 errores`).
+- **El primer cambio de una página ya avisada sale como «NUEVO … [snapshot …]» y sin decir qué ha cambiado**: el 22/12, dos en docencia (Profesor/a de Historia y Filosofía, la misma sustitución en dos direcciones). `main.py` compara con el texto guardado en `items`, que en el primer cambio está vacío, aunque `detail_snapshots` sí tiene el anterior. Cambia lo que se avisa: proponerlo con ejemplo.
 
 **Estado (21/12, tarde).**
 - **CODEM se lee desde su web** (**v0.18.1 publicada**, D73-D77: [vigia-core#76](https://github.com/tragabytes/vigia-core/pull/76); la etiqueta salió sola sobre el commit de merge). No eran timeouts sueltos: desde el 16/12 el RSS de actualidad fallaba en todos los dailies (6 de 6), porque el servidor de CODEM tarda más de 90 s en generarlo y su cortafuegos corta con un 504; subir el tiempo de espera no sirve. El listado `/actualidad` responde en 3 s, y cada noticia lleva ya su enlace propio (el RSS daba a todas el mismo). «Empleo público» de CODEM no se actualiza desde el 11/11/2025.

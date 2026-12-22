@@ -7,12 +7,12 @@ Spec: [`spec.md`](spec.md).
 - [x] Sábados, «ayer» con su fecha, día sin boletín, dirección que deja de valer, PDF ilegible como error, reintento
 - [x] `x_tolerance` medido en 18 PDF; los 17 avisos del BOCM de la base siguen saliendo
 - [x] Probado contra la web real: el 22/10 avisa de Getafe con 0 errores
-- [ ] Primer daily: `bocm … 0 errores` (o `N de M PDFs sin leer` con N pequeño) y ningún `sin edición` en día laborable
+- [x] Primer daily (22/12): enfermería, 2 PDF sin leer por cortes; docencia, 0 errores. Se esperaba: `bocm … 0 errores` (o `N de M PDFs sin leer` con N pequeño) y ningún `sin edición` en día laborable
 
 ## E y G · Ningún aviso se pierde por el camino (v0.19.0)
 - [x] Avisos apuntados hasta que Telegram los acepta; texto plano si rechaza el formato
 - [x] Un «no» de la IA sin abrir la página no cuenta
-- [ ] Primer daily: ninguna línea de avisos recuperados de más
+- [x] Primer daily (22/12): ninguna línea de avisos recuperados de más
 
 ## F · Averías largas (v0.19.0)
 - [x] Racha de días sin leer por fuente, en la base y en el dashboard; issue asignada a los 3 días
@@ -28,6 +28,7 @@ Spec: [`spec.md`](spec.md).
 - [ ] Cambios de prompt (EGOA, traslados de otras comunidades, RRHH): probarlos con la clave de la API antes de fusionar
 
 ## Publicar
-- [ ] Fusionar vigia-core#78 y comprobar la etiqueta v0.19.0
-- [ ] CI en verde y fusión en los dos bots
-- [ ] Primer daily de cada bot leído
+- [x] Fusionar vigia-core#78 y comprobar la etiqueta v0.19.0
+- [x] CI en verde y fusión en los dos bots
+- [x] Primer daily de cada bot leído (D92)
+- [ ] v0.19.1 (D93): fusionar y subir los bots
