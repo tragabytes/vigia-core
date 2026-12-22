@@ -287,6 +287,14 @@ class Storage:
                 PRIMARY KEY (tipo, nombre)
             )
         """)
+        # Tabla lecturas_con_datos: último día en que cada fuente trajo algo al
+        # buscar. Ese día, que su probe falle después no es una avería.
+        self._conn.execute("""
+            CREATE TABLE IF NOT EXISTS lecturas_con_datos (
+                nombre TEXT PRIMARY KEY,
+                fecha  TEXT NOT NULL
+            )
+        """)
         self._conn.commit()
 
     def is_new(self, item: Item) -> bool:
@@ -584,6 +592,30 @@ class Storage:
         )
         self._conn.commit()
 
+    def volver_a_preguntar(
+        self, url: str, corregido: str, today: Optional[date] = None,
+    ) -> int:
+        """Borra el «no» que la IA dio a `url` antes de `corregido` (YYYY-MM-DD)
+        y la apunta sin avisar, para que el run la juzgue otra vez. Lo juzgado
+        desde ese día no se toca: solo pasa una vez. Devuelve cuántos items."""
+        ids = [r[0] for r in self._conn.execute(
+            "SELECT id_hash FROM items "
+            "WHERE url = ? AND is_relevant = 0 AND enriched_at < ?",
+            (url, corregido),
+        )]
+        hasta = ((today or date.today()) + timedelta(days=5)).isoformat()
+        for id_hash in ids:
+            self._conn.execute(
+                "UPDATE items SET is_relevant = NULL, enriched_version = NULL "
+                "WHERE id_hash = ?", (id_hash,),
+            )
+            self._conn.execute(
+                "INSERT OR REPLACE INTO unnotified (id_hash, esperar_hasta) "
+                "VALUES (?, ?)", (id_hash, hasta),
+            )
+        self._conn.commit()
+        return len(ids)
+
     def clear_unnotified(self, today: Optional[date] = None) -> None:
         """Tras el envío: solo quedan apuntados los que siguen en espera."""
         self._conn.execute(
@@ -773,6 +805,21 @@ class Storage:
                 (tipo,),
             )
         }
+
+    def anotar_lectura_con_datos(self, nombre: str, hoy: Optional[date] = None) -> None:
+        """Apunta que la fuente `nombre` ha traído algo hoy."""
+        self._conn.execute(
+            "INSERT OR REPLACE INTO lecturas_con_datos (nombre, fecha) VALUES (?, ?)",
+            (nombre, (hoy or date.today()).isoformat()),
+        )
+        self._conn.commit()
+
+    def fuentes_con_datos(self, hoy: Optional[date] = None) -> set[str]:
+        """Fuentes que han traído algo hoy."""
+        return {r[0] for r in self._conn.execute(
+            "SELECT nombre FROM lecturas_con_datos WHERE fecha = ?",
+            ((hoy or date.today()).isoformat(),),
+        )}
 
     def get_pending_messages(self) -> list[tuple[str, str, str]]:
         """Mensajes sin entregar: `(destination, text, fecha_iso)`, en orden."""

@@ -102,11 +102,16 @@ def _run_probe(enabled_classes: list) -> int:
     # La racha del probe va aparte: si falla, no puede dejar sin dashboard.
     try:
         storage = Storage()
+        con_datos = storage.fuentes_con_datos()
         for r in results:
             if r["status"] in ("ok", "error"):
+                # Si hoy la fuente ya trajo algo, funciona: el fallo del probe
+                # (un solo intento de 10 s) se ve en el panel, pero no cuenta.
+                r["leida_hoy"] = r["name"] in con_datos
+                bien = r["status"] == "ok" or r["leida_hoy"]
                 storage.anotar_resultado(
                     "probe", r["name"],
-                    None if r["status"] == "ok" else str(r["detail"] or r["code"]),
+                    None if bien else str(r["detail"] or r["code"]),
                 )
         storage.close()
     except Exception as exc:
@@ -240,6 +245,7 @@ def main() -> None:
     # Cómo ha ido la lectura de cada fuente: None = bien, o el error. Leer algo
     # pese a un fallo suelto es ir bien; 0 items con algún error, no.
     lecturas: dict = {}
+    con_datos: list[str] = []
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         futures = {
@@ -256,6 +262,8 @@ def main() -> None:
                 )
                 raw_items_all.extend(items)
                 lecturas[name] = src_errors[0] if src_errors and not items else None
+                if items:
+                    con_datos.append(name)
                 # Los errores no bloqueantes capturados dentro de la fuente
                 # (HTTP 4xx/5xx puntuales, parsing) suben al notifier.
                 for err in src_errors:
@@ -276,6 +284,8 @@ def main() -> None:
     if not args.dry_run:
         for nombre, error in lecturas.items():
             storage.anotar_resultado("lectura", nombre, error)
+        for nombre in con_datos:
+            storage.anotar_lectura_con_datos(nombre)
         try:
             detail_watcher = DetailWatcher(storage)
             raw_items_detail = detail_watcher.run()
@@ -385,6 +395,9 @@ def main() -> None:
     # este run (se acaban de intentar) y con tope, para no disparar el gasto.
     if os.environ.get("ANTHROPIC_API_KEY"):
         try:
+            for url, corregido in get_active_profile().volver_a_preguntar:
+                if storage.volver_a_preguntar(url, corregido):
+                    logger.info("Se vuelve a preguntar a la IA por %s", url)
             enricher.enrich_pending(
                 storage, solo_sin_resumir=True,
                 excluir=seen_today, limite=20,

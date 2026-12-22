@@ -2,14 +2,16 @@
 Alerta de salud de fuentes vía GitHub issue.
 
 Lee el `sources_status.json` que produce `--probe` y mantiene UNA issue de salud
-por repositorio: la abre/actualiza cuando hay fuentes en `status == "error"`
-(URL caída, selector roto o anti-robots) y la cierra cuando todo vuelve a estar OK.
+por repositorio: la abre/actualiza cuando una fuente lleva `DIAS_AVERIA` días
+seguidos fallando (URL caída, selector roto o anti-robots) y la cierra cuando ya no
+queda ninguna así.
 
-La señal es el PROBE y, desde el 22/12/2026, también la LECTURA cuando lleva
-`DIAS_AVERIA` días seguidos sin sacar nada (los fallos sueltos son timeouts
-pasajeros y no cuentan). Al llegar a ese plazo la issue se comenta y se asigna al
-dueño del repo, para que le llegue el correo de GitHub: Workday y TES pasaron 34 y
-30 días con la issue abierta sin que nadie la viera.
+Cuentan el PROBE y la LECTURA (`dias_fallando`, el peor de los dos). Los fallos
+sueltos son timeouts pasajeros: se ven en el panel, pero no abren issue. Antes sí, y
+la de enfermería (#58) estuvo abierta desde el 19/12/2026 por una fuente distinta
+cada día. El fallo del probe tampoco cuenta el día en que la fuente trajo algo
+(`leida_hoy`). La issue se asigna al dueño del repo, para que le llegue el correo de
+GitHub: Workday y TES pasaron 34 y 30 días con la issue abierta sin que nadie la viera.
 
 Idempotente y silencioso: sin `GITHUB_REPOSITORY`/`GITHUB_TOKEN` (runs locales)
 hace no-op, igual que el enricher sin `ANTHROPIC_API_KEY`. Nunca aborta.
@@ -33,7 +35,7 @@ GITHUB_API = "https://api.github.com"
 # para detectar cambios sin comentar en cada probe.
 _MARKER = "<!-- vigia-health -->"
 _SET_RE = re.compile(r"<!-- set:(.*?) -->")
-_TITLE = "🔴 Fuentes con error en el probe"
+_TITLE = "🔴 Fuentes averiadas"
 _TIMEOUT = 20
 # Días distintos seguidos fallando para darla por avería. Medido en 45 dailies de
 # cada bot (oct-dic 2026): 6 avisos, 4 de ellos averías largas de verdad.
@@ -78,7 +80,7 @@ def run_health_issue(status_path: Path) -> int:
             )
     elif existing is not None:
         _close_issue(session, repo, existing)
-        logger.info("health-issue: cerrada issue #%s (todo OK)", existing["number"])
+        logger.info("health-issue: cerrada issue #%s (sin averías)", existing["number"])
     else:
         logger.info("health-issue: sin errores y sin issue abierta — nada que hacer")
     return 0
@@ -107,10 +109,7 @@ def _read_failing_sources(status_path: Path) -> Optional[list[dict]]:
             "desde": e.get("fallando_desde") or "",
         }
         for e in data
-        if isinstance(e, dict) and (
-            e.get("status") == "error"
-            or (e.get("dias_fallando") or 0) >= DIAS_AVERIA
-        )
+        if isinstance(e, dict) and _averiada(e)
     ]
     for e in failing:
         if not e["detail"]:
@@ -120,6 +119,14 @@ def _read_failing_sources(status_path: Path) -> Optional[list[dict]]:
             )
     failing.sort(key=lambda e: e["name"])
     return failing
+
+
+def _averiada(e: dict) -> bool:
+    if e.get("dias_fallando"):
+        return e["dias_fallando"] >= DIAS_AVERIA
+    # En error y sin racha: no se pudo apuntar en la base cuántos días lleva.
+    # Mejor avisar de más que callar.
+    return e.get("status") == "error" and not e.get("leida_hoy")
 
 
 def _source_set(failing: list[dict]) -> str:
@@ -144,9 +151,9 @@ def _render_body(failing: list[dict]) -> str:
         _MARKER,
         f"<!-- set:{_source_set(failing)} -->",
         "",
-        "Hay fuentes con **error** en el probe (URL caída, selector roto o bloqueo",
-        f"del anti-robots) o que llevan {DIAS_AVERIA} días o más sin poder leerse. Mientras",
-        "dure, lo que publiquen no llega. Un bloqueo del anti-robots no se fuerza.",
+        f"Hay fuentes que llevan **{DIAS_AVERIA} días o más seguidos** fallando (URL caída,",
+        "selector roto o bloqueo del anti-robots). Mientras dure, lo que publiquen no",
+        "llega. Un bloqueo del anti-robots no se fuerza.",
         "",
         "| Fuente | Días seguidos | Code | Detalle | URL |",
         "|---|---|---|---|---|",
@@ -157,7 +164,7 @@ def _render_body(failing: list[dict]) -> str:
         lines.append(f"| `{e['name']}` | {dias} | {e['code']} | {detail} | {e['url']} |")
     lines += [
         "",
-        "_Esta issue se actualiza sola en cada probe y se cierra al recuperarse._",
+        "_Esta issue se actualiza sola en cada probe y se cierra cuando no queda ninguna averiada._",
     ]
     return "\n".join(lines)
 
@@ -221,7 +228,7 @@ def _close_issue(session: requests.Session, repo: str, issue: dict) -> None:
     number = issue["number"]
     session.post(
         f"{GITHUB_API}/repos/{repo}/issues/{number}/comments",
-        json={"body": "✅ Todas las fuentes vuelven a estar OK en el probe. Cerrando."},
+        json={"body": f"✅ Ninguna fuente lleva {DIAS_AVERIA} días seguidos fallando. Cerrando."},
         timeout=_TIMEOUT,
     ).raise_for_status()
     session.patch(
