@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from typing import Optional
 
-from vigia import procesos
+from vigia import enricher, procesos
 from vigia.profile import get_active_profile
 from vigia.storage import Storage
 
@@ -135,12 +135,20 @@ def validar(datos: dict, entrada: str, n_pasos: int) -> dict:
 
 def _pedir(cliente, modelo: str, entrada: str) -> dict:
     guia = get_active_profile().panel.get("guia_encaje", "Déjala vacía")
+    ajustes = {"max_tokens": MAX_TOKENS}
+    if modelo not in enricher._MODELOS_SIN_ESFUERZO:
+        # Los modelos nuevos piensan antes de contestar y eso gasta del mismo
+        # límite: con 1.200 tokens, 64 de 106 fichas salieron vacías (22/12/2026).
+        ajustes = {"max_tokens": enricher.MAX_TOKENS_CON_ESFUERZO,
+                   "output_config": {"effort": "low"}}
     msg = cliente.messages.create(
-        model=modelo, max_tokens=MAX_TOKENS, system=SISTEMA.replace("GUIA", guia),
+        model=modelo, **ajustes, system=SISTEMA.replace("GUIA", guia),
         messages=[{"role": "user", "content": f"Hoy es {date.today().isoformat()}.\n{entrada}"}],
     )
     crudo = "".join(b.text for b in msg.content if getattr(b, "type", None) == "text")
     uso = getattr(msg, "usage", None)
+    if "{" not in crudo:
+        raise ValueError(f"respuesta sin ficha (stop_reason {getattr(msg, 'stop_reason', None)})")
     datos = json.loads(crudo[crudo.index("{"):crudo.rindex("}") + 1])
     return {"datos": datos, "entra": getattr(uso, "input_tokens", 0) or 0,
             "sale": getattr(uso, "output_tokens", 0) or 0}

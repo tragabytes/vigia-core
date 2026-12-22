@@ -4,6 +4,7 @@ from __future__ import annotations
 import dataclasses
 import json
 from datetime import date, datetime
+from types import SimpleNamespace
 
 import pytest
 
@@ -186,6 +187,13 @@ def test_el_panel_se_copia_entero_y_con_version(tmp_path):
     assert sum(f.stat().st_size for f in tmp_path.iterdir()) < 150_000
 
 
+@pytest.mark.parametrize("tipo,sale", [("oposicion", True), ("privada", False)])
+def test_solo_una_oferta_privada_desaparece_por_caducada(perfil, tipo, sale):
+    i = _item("Enfermero/a del Trabajo", "https://x.es/1", process_type=tipo, fase="convocatoria",
+              deadline_inscripcion="2026-12-15")
+    assert (procesos.montar([i], {"caducado": True}) is not None) is sale
+
+
 # --- fichas ---------------------------------------------------------------
 
 ENTRADA = "Título oficial: Plaza\nPlazas: 9\nPasos (2):\n1. 2026-12-01: Del 14 al 28 de diciembre de 2026.\n2. Otro"
@@ -211,6 +219,26 @@ def test_sin_clave_no_se_llama_a_la_ia(tmp_path, monkeypatch):
     s = Storage(db_path=tmp_path / "seen.db")
     assert fichas.completar(s, HOY) == 0
     s.close()
+
+
+@pytest.mark.parametrize("modelo,con_esfuerzo", [("claude-haiku-5-5", True), ("claude-sonnet-4-6", False)])
+def test_un_modelo_que_piensa_tiene_sitio_para_contestar(modelo, con_esfuerzo):
+    llamadas = []
+
+    class Cliente:
+        def __init__(self, texto):
+            self.messages, self.texto = self, texto
+
+        def create(self, **k):
+            llamadas.append(k)
+            return SimpleNamespace(content=[SimpleNamespace(type="text", text=self.texto)],
+                                   stop_reason="max_tokens", usage=None)
+
+    assert fichas._pedir(Cliente('{"titulo": "Corta"}'), modelo, ENTRADA)["datos"] == {"titulo": "Corta"}
+    assert (llamadas[0].get("output_config") == {"effort": "low"}) is con_esfuerzo
+    assert (llamadas[0]["max_tokens"] >= 8000) is con_esfuerzo
+    with pytest.raises(ValueError, match="max_tokens"):
+        fichas._pedir(Cliente(""), modelo, ENTRADA)
 
 
 def test_cada_ficha_se_escribe_una_vez_y_un_fallo_no_para_las_demas(tmp_path, monkeypatch):

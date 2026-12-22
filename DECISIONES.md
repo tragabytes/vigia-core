@@ -274,3 +274,21 @@ Laureano: «adelante con todo hasta el final». Iba a publicarse después de los
 | D108 | **La v0.21.0 se publica el 22/12**, sin esperar al primer daily de la v0.20.0 | Laureano: «¿por qué no lo dejamos ya todo desplegado y cerramos?». El coste: si el 23/12 algo sale raro, puede venir de cualquiera de las dos versiones | En los bots, `requirements.txt` a v0.20.0 (en docencia, además, revertir el prompt y `novedades_rrhh.py`) |
 
 **Prueba con la IA real** (`eval-enricher`, 22/12). Enfermería, 26 casos: los 26 bien, incluidos dos de solo promoción interna (Las Rozas y el Hospital Gómez Ulla), y la EGOA con sus 31 plazas y su cierre el 21/1/2027. Docencia, 37 casos con los dos modelos: los 14 nuevos bien en ambos. Fallan 4 de los viejos, todos por avisar de más: auxiliares extranjeros, un nombramiento, el acceso a catedráticos y un colegio británico de Barcelona. Los tres primeros ya estaban apuntados como fallos en el banco. En la primera pasada la regla de los listados tumbaba también las bajas de interinos; se acotó y se repitió la prueba.
+
+## Panel para el móvil (22/12, noche)
+
+Laureano: «Te doy el visto bueno a todo, adelante, construye el panel hasta el final […] avanza hasta tenerlo desplegado y productivo». Spec 005, núcleo v0.22.0.
+
+| # | Qué | Por qué | Cómo se deshace |
+|---|---|---|---|
+| D109 | **El panel nuevo va directo a la portada**, sin la fase intermedia en `nuevo.html` ni esperar a los dailies del 23/12. El de antes queda en `clasico.html` | Lo pidió desplegado hoy. El coste: la semana de uso real viene después de publicar, no antes | `clasico.html` pasa a `index.html` en el `web/` del bot y se quita del `daily.yml` el paso «Añadir el panel del núcleo» |
+| D110 | **En el radar el ángulo no significa nada**; solo la distancia al centro | El plan daba un sector a cada tipo, pero con los datos reales se amontonaban casi todos en uno | Reparto de ángulos en `panel.js` |
+| D111 | **El radar pinta solo el grupo elegido** (abiertas, en marcha o por venir). En «En marcha», cuanto más cerca, más reciente el último cambio | Mezclados, un plazo que cierra hoy y un trámite de hace un mes caían en el mismo sitio | `panel.js` |
+| D112 | **Si hay duda, no se juntan dos avisos.** Queda un caso: la noticia de CODEM sobre la plaza del Canal y la convocatoria 245 salen como dos | Es peor mezclar dos procesos que ver uno repetido. No consta que sean la misma | Una línea en `mismo_proceso` del perfil |
+| D113 | **La ficha de la IA nunca abre un plazo ni borra un proceso público.** Puede quitar el verde, no ponerlo; y solo una oferta de empresa o colegio desaparece por caducada | En la prueba, la IA llamó «caducado» a tener el plazo cerrado: 6 procesos de enfermería que siguen vivos (Canal, Cádiz, Ceuta…) se habrían borrado del panel | `montar` en `procesos.py` |
+| D114 | **Fichas: Sonnet 4.6 en enfermería y Haiku 5.5 en docencia**, los mismos modelos que ya usa cada bot | Leídas 55 fichas reales: sin datos inventados. Haiku dejó vacías 64 de 106 porque piensa antes de contestar y agotaba el límite; corregido con el mismo ajuste del enricher, **pero sin repetir la prueba: se acabó el saldo de la API** | `modelo` en `panel` del perfil |
+| D115 | **No he escrito a mano las fichas que faltan** | Habría que meterlas en la base de producción como si fueran de la IA. Sin ficha, el panel usa el título oficial recortado, y se escriben solas cuando haya saldo | — |
+| D116 | **El panel vive en el núcleo** y cada bot lo copia al publicar | Es el mismo en los dos: un arreglo, una vez | Ver D109 |
+| D117 | **Botón «Solo republicar el panel»** en el `daily.yml` de los bots | Publicar un arreglo del panel sin buscar ni mandar avisos | Quitar la entrada `panel` del `daily.yml` |
+| D118 | **Las pruebas de navegador no están en el CI** | El núcleo no tiene CI de tests; montarlo es otra tarea. Se pasaron a mano: cinco anchos, dos bots, días sin plazos y sin nada, sin conexión y «reducir movimiento» | — |
+| D119 | **Telegram**: cada aviso enlaza a su convocatoria en el panel, y la promoción interna de la Comunidad ya no se junta con el turno libre | Lo primero estaba en la spec. Lo segundo: son dos procesos con plazos distintos | `EN_PANEL` en `mensaje_claro.py`; `mismo_proceso` en `_default_profile.py` |

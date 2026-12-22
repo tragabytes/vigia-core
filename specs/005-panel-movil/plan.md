@@ -1,6 +1,6 @@
 # Plan detallado — 005 Panel para el móvil
 
-Spec: [`spec.md`](spec.md) · Estado de cada tarea: [`tasks.md`](tasks.md). Escrito el 22/12/2026, contrastado con las bases de datos de producción de ese día. **No se ha construido nada.**
+Spec: [`spec.md`](spec.md) · Estado de cada tarea: [`tasks.md`](tasks.md). Escrito el 22/12/2026, contrastado con las bases de datos de producción de ese día. **Construido y publicado ese mismo día**; lo que salió distinto está en D109-D119 de [`DECISIONES.md`](../../DECISIONES.md).
 
 ## 1. Qué se pierde del panel actual
 Nada se borra: el panel actual se queda entero en `clasico.html`, con sus datos, hasta que Laureano diga.

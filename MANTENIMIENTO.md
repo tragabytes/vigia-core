@@ -8,7 +8,7 @@ Procedimientos paso a paso. Las reglas (el porqué) están en `CLAUDE.md`; aquí
 PYTHONIOENCODING=utf-8 python -m pytest tests -q --capture=no
 ```
 
-- Resultado esperado a v0.20.0: **761 passed, 2 skipped**.
+- Resultado esperado a v0.22.0: **803 passed, 2 skipped**.
 - En las sesiones en la nube de Claude, el script de arranque del entorno deja un `python3.9` con el núcleo y pytest instalados (D65): `python3.9 -m pytest tests -q`.
 - Sin `PYTHONIOENCODING=utf-8`, en Windows falla `test_probe.py::test_exit_code_1_si_alguna_fuente_falla`: la consola cp1252 no sabe escribir el `→`. Lo mismo les pasa a `--probe` y `--dry-run`.
 - `--capture=no` hace falta en las consolas que rompen la captura de pytest.
@@ -82,6 +82,7 @@ El núcleo no sabe de perfiles. Un bot nuevo es un repo fino que instala `vigia-
 | Watchlist (dashboard) | `watchlist_orgs`, `watchlist_recency_days` |
 | Enricher / diff (LLM) | `enricher_system_prompt`, `enricher_snippet_keywords_high/low`, `enricher_allowed_fetch_hosts`, `diff_system_prompt` |
 | Fuentes | `sources_enabled`, `extra_sources`, `source_params` |
+| Panel | `panel` (nombre, tipos, pregunta, portales…; las claves, en el comentario de `profile.py`) |
 | Saneado LLM | `valid_process_types` (6 genéricos por defecto; cada bot puede ampliarlos) |
 
 Se quedan en el núcleo: `normalize()`, esquema SQLite, credenciales de Telegram, `USER_AGENT`, fases de proceso.
@@ -110,7 +111,7 @@ vigia_<bot>/
   sources/        fuentes propias (registradas en extra_sources)
 requirements.txt  vigia-core @ git+https://github.com/tragabytes/vigia-core.git@vX.Y.Z
 .github/workflows/daily.yml   cron + VIGIA_STATE_DIR + `python -m vigia_<bot>`
-web/              dashboard (se rebrandea con meta.json)
+web/              opcional: el panel lo pone el núcleo (apartado 9)
 tests/            solo tests del bot
 ```
 
@@ -151,3 +152,22 @@ GitHub arranca el horario de los dailies con horas de retraso (D60), así que ca
 **3. Comprobarlo**: `gh run list -R tragabytes/<bot> --workflow daily.yml -L 5` debe enseñar cada mañana un run `workflow_dispatch` hacia las 08:00 UTC (07:00 UTC en verano).
 
 **Cuando caduque la clave**, cron-job.org empezará a recibir 401 y los dailies volverán a salir tarde, por el respaldo. Genera una nueva con los mismos pasos y cámbiala en las dos tareas. De paso, revisa `X-GitHub-Api-Version`: la respuesta de GitHub del 19/12/2026 anunciaba la retirada de la 2022-11-28 para el 10/3/2028 (cabecera `Sunset`).
+
+## 9. El panel
+
+Un solo panel para todos los bots, en `vigia/panel/` (página, estilos, código y letra; sin dependencias ni compilación). El `daily.yml` de cada bot lo copia con `python -m vigia.publicar_panel` justo antes de publicar.
+
+| Qué | Dónde |
+|---|---|
+| Qué avisos son la misma convocatoria, y en qué estado está | `vigia/procesos.py` |
+| Título, nombre corto y pasos en una línea, con IA | `vigia/fichas.py` (tabla `fichas` de la base) |
+| Lo propio de cada bot | `panel` y `mismo_proceso` en su perfil |
+| Datos que lee | `data/procesos.json` (lo vivo), `data/cerrados.json` (solo al buscarlo), `data/panel.json` |
+
+- **Publicarlo sin buscar ni avisar**: en el bot, Actions → daily → *Run workflow* → «Solo republicar el panel». Escribe también las fichas que falten.
+- **Verlo en local**: `python -m vigia_<bot> --panel` con una copia de la base de producción (apartado 2) exporta los datos a `docs/data/`; `python -m vigia.publicar_panel <carpeta>`, copiar esos datos a `<carpeta>/data/` y servirla con `python -m http.server`.
+- **Dos convocatorias mezcladas, o una repetida**: la regla está en `_claves` de `procesos.py`; para un caso concreto, `mismo_proceso` del perfil (vale también para Telegram). Ante la duda no se junta.
+- **Un texto malo**: es la ficha. Se vuelve a escribir sola cuando cambia algo del proceso; para rehacerlas todas, subir `VERSION` en `fichas.py`. Antes de cambiar su prompt, verlo con la IA real: workflow `eval-enricher` con `perfiles` = `fichas`; no guarda ni publica nada.
+- **`estado()` está dos veces**, en `procesos.py` y en `panel.js`: el teléfono lo recalcula con el día de hoy. Si cambia uno, cambia el otro.
+- **Quitar el nuevo y volver al de antes**: en el `web/` del bot, `clasico.html` pasa a `index.html`, y se quita del `daily.yml` el paso «Añadir el panel del núcleo».
+- **`credit balance is too low` en el log**: se acabó el saldo de la API de Claude. El panel sigue saliendo, con los títulos oficiales recortados; los avisos nuevos llegan sin resumir ni filtrar por la IA. Al recargar, lo pendiente se resume solo.

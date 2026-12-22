@@ -204,14 +204,16 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
     perfil, conf, ficha = get_active_profile(), _panel(), ficha or {}
     if any(i.process_type in perfil.excluded_process_types for i in grupo):
         return None
-    if ficha.get("caducado"):
-        return None
     pasos = _pasos(grupo)
     if not pasos:
         return None
     ultimo = grupo[-1]
     tipo_ia = _mas_comun([i.process_type for i in grupo]) or "otro"
     publico = tipo_ia not in _OFERTAS
+    # Solo las ofertas de empresas y colegios. Un proceso público sigue vivo con
+    # el plazo cerrado, y la IA llama «caducado» a eso (Canal, Cádiz, Ceuta…).
+    if ficha.get("caducado") and not publico:
+        return None
     fase = next((i.fase for i in reversed(grupo) if i.fase), "otro")
     movido = max(p["f"] for p in pasos)
 

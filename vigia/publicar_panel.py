@@ -1,7 +1,7 @@
 """
 Copia el panel (spec 005) a la carpeta que se publica:
 
-    python -m vigia.publicar_panel web
+    python -m vigia.publicar_panel /tmp/panel-nucleo
 
 Lo llama el `daily.yml` de cada bot justo antes de publicar. La versión del
 núcleo va en las direcciones del `.css` y el `.js`: sin eso, tras una subida el
