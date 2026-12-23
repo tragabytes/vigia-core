@@ -63,6 +63,8 @@ El núcleo se publica **por etiqueta** (sin script de sincronización).
 4. En **cada bot**: cambiar la línea `vigia-core @ git+https://github.com/tragabytes/vigia-core@vX.Y.Z` de `requirements.txt`, PR y esperar su CI (instala la etiqueta, tests y un dry-run).
 5. Comprobar en el primer daily real de cada bot lo que el arreglo prometía (apartado 3). El dry-run del CI arranca con la base de datos vacía, así que no prueba nada que dependa del estado.
 
+**Si algo se resumió mal porque a la IA le faltaba un dato**, y ese dato lo tiene la fuente: que la fuente lo ponga en `text` y añada `extra={"volver_a_resumir": "<fecha y hora UTC>"}`. El siguiente daily lo resume otra vez y no avisa (D122).
+
 **Si el prompt descartó algo que valía**, corregirlo no basta: ya está en la base como descartado. Añadir su enlace y la fecha de hoy a `volver_a_preguntar` en el perfil y el siguiente daily lo juzga otra vez (D102).
 
 **Si cambia un prompt o el modelo**, probarlo antes de fusionar con la IA real: workflow `eval-enricher` del núcleo, lanzado sobre la rama. No guarda nada ni avisa. Con `perfiles` = `enfermeria` y `modelos` = `claude-sonnet-4-6:-:2048` cuesta unos 0,60 $ y tarda 6 minutos; `solo` limita a los casos cuyo id empiece así. Los casos están en `evals/enricher/casos.json`: añadir uno por cada cosa nueva que el prompt deba distinguir.

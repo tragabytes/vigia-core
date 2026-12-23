@@ -293,3 +293,12 @@ Laureano: «Te doy el visto bueno a todo, adelante, construye el panel hasta el 
 | D118 | **Las pruebas de navegador no están en el CI** | El núcleo no tiene CI de tests; montarlo es otra tarea. Se pasaron a mano: cinco anchos, dos bots, días sin plazos y sin nada, sin conexión y «reducir movimiento» | — |
 | D119 | **Telegram**: cada aviso enlaza a su convocatoria en el panel, y la promoción interna de la Comunidad ya no se junta con el turno libre | Lo primero estaba en la spec. Lo segundo: son dos procesos con plazos distintos | `EN_PANEL` en `mensaje_claro.py`; `mismo_proceso` en `_default_profile.py` |
 | D120 | **Una fecha de cierre escrita en un aviso manda sobre la calculada**, sin pasar por la IA (v0.22.2) | Sin saldo no había fichas, y el panel decía que la elección de destino de la Comunidad cerraba el 25/12 (calculada) cuando el propio aviso escribe «del 14 al 28 de diciembre de 2026». Solo si trae el año. Con los datos de hoy cambia ese proceso y ningún otro | `_hasta_escrito` en `procesos.py`. En la v0.22.3, además, no cuenta como escrita la fecha de la ficha que solo repite la calculada: al volver el saldo, la IA copió el 25/12 y el error reapareció |
+
+## 23/12: el plazo de las ofertas de TES (v0.23.0)
+
+Las 18 ofertas de TES rescatadas (D96) llegaron el 22/12 con la API sin saldo, sin resumen ni plazo. El plazo iba en el texto de la fuente, que no se guardaba, así que el 23/12 la IA las resumió «sin plazo». Laureano aprobó los dos arreglos y publicarlos.
+
+| # | Qué | Por qué | Cómo se deshace |
+|---|---|---|---|
+| D121 | **El texto de la fuente se guarda hasta que la IA resume el item** (tabla `textos_sin_resumir`) | Si la API falla ese día, no se pierde lo que no está en la página. Solo textos de hasta 20.000 caracteres (los largos son la propia página, que se vuelve a descargar) y 30 días como mucho | Quitar `guardar_textos` de `main.py` |
+| D122 | **Una fuente puede pedir que algo se resuma otra vez**, sin avisar (`extra["volver_a_resumir"]`, con la fecha hasta la que valen los resúmenes viejos). Lo usa `tes.py` con las 18 | Pasa por la IA para que el resumen y la ficha del panel cuadren con el plazo. Laureano ya tiene los plazos en el chat, y Telegram no repite | Quitar `RESUMIR_OTRA_VEZ` de `tes.py` (en febrero, con `RESCATE`) |

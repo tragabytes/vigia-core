@@ -53,7 +53,8 @@ def main() -> None:
         if not c["raw_text"] or len(c["raw_text"]) < args.precargar:
             body = "" if args.simular else enricher._fetch_body_full(c["url"])
             if body and not body.startswith("ERROR"):
-                c["raw_text"] = body
+                # Como `enricher._precargar`: la página se añade, no sustituye.
+                c["raw_text"] = "\n\n".join(x for x in (c["raw_text"], body) if x)
         print(f"[cuerpo] {c['id']}: {len(c['raw_text'])} caracteres", flush=True)
 
     base = _cliente_falso() if args.simular else _cliente_real()
