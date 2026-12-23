@@ -25,9 +25,11 @@ Lee, por este orden:
 - **Listados de interinos**: no salió `listado del … con N especialidades`, y es correcto. No había listado nuevo: el vigilante de páginas vio que se quitaban dos enlaces, y esa vía no abre los PDF. La línea saldrá cuando RRHH publique una novedad de «nuevos aspirantes admitidos».
 - **Fallo encontrado y arreglado en la v0.23.0** (D121, D122): las 18 ofertas de TES se habían quedado sin su plazo.
 
-**Empieza por aquí: comprobar en el daily del 24/12** (el primero con la v0.23.0):
+**Publicado el 23/12 por la mañana: v0.23.0** (D121, D122), en el núcleo ([#90](https://github.com/tragabytes/vigia-core/pull/90)) y en los dos bots ([docencia #71](https://github.com/tragabytes/vigia-docencia/pull/71), [enfermería #69](https://github.com/tragabytes/vigia-enfermeria/pull/69)), con el CI en verde. No queda nada a medias.
+
+**Empieza por aquí: comprobar en el daily del 24/12** (el primero de la mañana con la v0.23.0):
 1. **San Fernando de Henares** ([BOCM-20261222-84](https://www.bocm.es/bocm-20261222-84)): es relevante y sigue sin resumen, porque `www.bocm.es` no conectó desde GitHub. Comprobar que la IA la resume, que no la descarta y que el panel dice que es de enfermería. Leído a mano: 1 plaza de Enfermero/a, A2, laboral fijo con contrato de relevo; 20 días naturales desde el 22/12, cierre calculado el **11/1/2027**. Bases, sin leer: <https://ayto-sanfernando.convoca.online/>.
-2. **El BOCM del 23/12**, que no se pudo descargar en enfermería: el bot mira 3 días atrás, así que debería leerlo el 24. Si falla 3 días seguidos, tiene que abrirse la issue y llegar el correo de GitHub.
+2. **El BOCM del 23/12**, que no se pudo descargar en enfermería: el bot mira 3 días atrás, así que debería leerlo el 24. A las 09:01 UTC del 23/12 ya contestaba desde GitHub: el simulacro del CI leyó el boletín de ese día y no traía ninguna plaza nueva para el bot. Si falla 3 días seguidos, tiene que abrirse la issue y llegar el correo de GitHub.
 3. **TES** (docencia): 18 líneas `Se vuelve a resumir: …`, las ofertas con su plazo en el panel y sin repetirse en Telegram.
 4. **Docencia**: que se resuma el aviso del 22/12 que falta, «Listas extraordinarias de interinos permanentemente abiertas» (es la convocatoria de Lenguaje Musical, no de las nuestras), y que se escriban las 4 fichas que quedaron fuera (faltaban 44 y el tope es 40 por daily).
 
