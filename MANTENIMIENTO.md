@@ -161,7 +161,8 @@ Un solo panel para todos los bots, en `vigia/panel/` (página, estilos, código 
 
 | Qué | Dónde |
 |---|---|
-| Qué avisos son la misma convocatoria, y en qué estado está | `vigia/procesos.py` |
+| Qué avisos son la misma convocatoria | `vigia/procesos.py` |
+| Si puede apuntarse: la primera línea del aviso, del recordatorio y de la ficha | `vigia/porque.py` |
 | Título, nombre corto y pasos en una línea, con IA | `vigia/fichas.py` (tabla `fichas` de la base) |
 | Lo propio de cada bot | `panel` y `mismo_proceso` en su perfil |
 | Datos que lee | `data/procesos.json` (lo vivo), `data/cerrados.json` (solo al buscarlo), `data/panel.json` |
@@ -170,6 +171,7 @@ Un solo panel para todos los bots, en `vigia/panel/` (página, estilos, código 
 - **Verlo en local**: `python -m vigia_<bot> --panel` con una copia de la base de producción (apartado 2) exporta los datos a `docs/data/`; `python -m vigia.publicar_panel <carpeta>`, copiar esos datos a `<carpeta>/data/` y servirla con `python -m http.server`.
 - **Dos convocatorias mezcladas, o una repetida**: la regla está en `_claves` de `procesos.py`; para un caso concreto, `mismo_proceso` del perfil (vale también para Telegram). Ante la duda no se junta.
 - **Un texto malo**: es la ficha. Se vuelve a escribir sola cuando cambia algo del proceso; para rehacerlas todas, subir `VERSION` en `fichas.py`. Antes de cambiar su prompt, verlo con la IA real: workflow `eval-enricher` con `perfiles` = `fichas`; no guarda ni publica nada.
-- **`estado()` está dos veces**, en `procesos.py` y en `panel.js`: el teléfono lo recalcula con el día de hoy. Si cambia uno, cambia el otro.
+- **Una frase o una regla de «puede apuntarse» se cambia solo en `porque.py`.** Cada proceso viaja con su calendario (`dice`: qué se dice hasta cada día) y el teléfono solo elige el tramo de hoy. Un test ejecuta el `panel.js` y comprueba que no decide nada por su cuenta.
+- **Un «No lo sé seguro» que no debería serlo**: mirar en la tabla `porques` de la base qué se leyó (`leido`, `pide`). Si la página se abre bien desde aquí y pone el plazo, falta esa forma de escribirlo en `plazos.py`: primero su texto en `tests/datos/` y el test.
 - **Quitar el nuevo y volver al de antes**: en el `web/` del bot, `clasico.html` pasa a `index.html`, y se quita del `daily.yml` el paso «Añadir el panel del núcleo».
 - **`credit balance is too low` en el log**: se acabó el saldo de la API de Claude. El panel sigue saliendo, con los títulos oficiales recortados; los avisos nuevos llegan sin resumir ni filtrar por la IA. Al recargar, lo pendiente se resume solo.

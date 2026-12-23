@@ -34,7 +34,7 @@ Un solo código. Entre bots solo cambian los datos, el nombre y la pregunta de �
 ## Reglas de diseño
 - Todo en español. Se usa con el pulgar: botones de 44 px o más, lo importante abajo.
 - Lo primero que se ve es qué está abierto y cuántos días quedan.
-- Verde: se puede pedir. Ámbar: en marcha. Gris: por venir. Nunca solo el color: siempre con palabra.
+- Verde: se puede pedir. Ámbar: no lo sé. Gris: en marcha y por venir (cambiado con la spec 006, 23/12). Nunca solo el color: siempre con palabra.
 - Efectos de 0,8 a 3 s, sin parpadeos. Nunca retrasan la lectura ni tapan un botón. Con «reducir movimiento» en el teléfono, todo quieto. Con la página en segundo plano, la animación se para.
 - **La lluvia de fondo está en todas las pantallas**, muy tenue detrás del texto. Con «reducir movimiento» se ve quieta, no desaparece.
 - **El texto se teclea con el bloque verde**: ocupa el hueco de la letra que viene y las recién escritas se apagan de verde claro a su color. El hueco del texto está reservado, así que nada salta. Solo en títulos y frases cortas. El nombre del bot conserva su errata y su corrección.

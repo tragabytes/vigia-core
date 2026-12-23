@@ -152,6 +152,9 @@ class DeadlineReminder:
     url_inscripcion: Optional[str] = None
     deadline_estimated: bool = False   # True = fecha calculada de un plazo relativo
     days_left: int = 0                 # rellenado por main.py
+    # (icono, negrita, resto): si puede apuntarse o para quién es (spec 006).
+    # También lo rellena main.py; sin él, el recordatorio sale como siempre.
+    veredicto: Optional[tuple] = None
 
 
 # Columnas v2 a añadir si no existen. (nombre_sql, tipo_sql).
@@ -317,6 +320,14 @@ class Storage:
             CREATE TABLE IF NOT EXISTS fichas (
                 id_hash TEXT PRIMARY KEY,
                 huella  TEXT NOT NULL,
+                datos   TEXT NOT NULL
+            )
+        """)
+        # Tabla porques: lo que el programa ha comprobado por su cuenta en el texto
+        # de cada anuncio (`vigia/porque.py`). El texto no se guarda.
+        self._conn.execute("""
+            CREATE TABLE IF NOT EXISTS porques (
+                id_hash TEXT PRIMARY KEY,
                 datos   TEXT NOT NULL
             )
         """)
@@ -905,6 +916,25 @@ class Storage:
             "INSERT OR REPLACE INTO fichas (id_hash, huella, datos) VALUES (?, ?, ?)",
             (id_hash, huella, json.dumps(datos, ensure_ascii=False)),
         )
+        self._conn.commit()
+
+    def get_porques(self) -> dict[str, dict]:
+        return {r[0]: json.loads(r[1])
+                for r in self._conn.execute("SELECT id_hash, datos FROM porques")}
+
+    def guardar_porque(self, id_hash: str, datos: dict) -> None:
+        """Lo comprobado en un anuncio. Si trae plazo para apuntarse va también al
+        propio aviso: de ahí salen los recordatorios."""
+        self._conn.execute(
+            "INSERT OR REPLACE INTO porques (id_hash, datos) VALUES (?, ?)",
+            (id_hash, json.dumps(datos, ensure_ascii=False)),
+        )
+        if datos.get("pide"):
+            self._conn.execute(
+                "UPDATE items SET deadline_inscripcion = ?, deadline_estimated = ? "
+                "WHERE id_hash = ?",
+                (datos["pide"], int(bool(datos.get("calculada"))), id_hash),
+            )
         self._conn.commit()
 
     def get_pending_messages(self) -> list[tuple[str, str, str]]:

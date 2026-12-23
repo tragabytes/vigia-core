@@ -16,7 +16,6 @@ sin modificar nada más.
 from __future__ import annotations
 
 import argparse
-import json
 import logging
 import os
 import sys
@@ -25,7 +24,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from vigia import (
-    dashboard, diff_summarizer, enricher, fichas, maintenance, mensaje_claro,
+    dashboard, diff_summarizer, enricher, fichas, maintenance, mensaje_claro, porque,
 )
 from vigia.config import SOURCES_ENABLED
 from vigia.extractor import extract
@@ -245,6 +244,7 @@ def main() -> None:
 
     if args.panel:
         storage = Storage()
+        enricher.contar_plazos(storage)
         fichas.completar(storage, limite=400)
         dashboard.export_all(storage, Path(DASHBOARD_OUT_DIR))
         storage.close()
@@ -432,6 +432,16 @@ def main() -> None:
         except Exception as exc:
             logger.warning("Reintento del enricher falló: %s", exc)
 
+    # Lo que se ha comprobado en cada anuncio (spec 006), también en los ya avisados
+    # que una fuente relee cada día. Contar un plazo no espera a la IA.
+    try:
+        for item in matched:
+            if porque.marcas_de(item):
+                storage.guardar_porque(item.id_hash, porque.marcas_de(item))
+        enricher.contar_plazos(storage)
+    except Exception as exc:
+        logger.warning("No se pudieron contar los plazos: %s", exc)
+
     # --- Fase 3.6: Export del dashboard ---
     # Se vuelca la BD a JSON antes de notificar. Sin probe_results: el step
     # `--probe` posterior del workflow refrescará sources_status.json con el
@@ -442,10 +452,7 @@ def main() -> None:
         logger.warning("No se pudieron escribir las fichas del panel: %s", exc)
     try:
         dashboard.export_all(storage, Path(DASHBOARD_OUT_DIR))
-        # Los avisos enlazan a su proceso, si de verdad está en el panel.
-        mensaje_claro.EN_PANEL = {
-            i for p in json.loads((Path(DASHBOARD_OUT_DIR) / "procesos.json").read_text(
-                encoding="utf-8")) for i in p["ids"]}
+        mensaje_claro.leer_panel(DASHBOARD_OUT_DIR)
     except Exception as exc:
         logger.warning("No se pudo exportar el dashboard: %s", exc)
 
@@ -462,7 +469,18 @@ def main() -> None:
         max_t = max(thresholds)
         now_iso = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
         sin_recordatorio = tuple(get_active_profile().deadline_reminder_excluded_types)
-        for rem in storage.iter_items_with_open_deadline(today, sin_recordatorio):
+        # Uno por proceso, con su fecha y para quién es (spec 006): dos avisos de una
+        # misma oposición daban dos recordatorios con días distintos. Se miran también
+        # los plazos recién pasados: el del proceso puede acabar después.
+        por_proceso: dict = {}
+        for rem in storage.iter_items_with_open_deadline(
+                today - timedelta(days=max_t), sin_recordatorio):
+            p = mensaje_claro.PROCESOS.get(rem.id_hash[:10])
+            por_proceso.setdefault(p["id"] if p else rem.id_hash, (p, []))[1].append(rem)
+        for p, rems in por_proceso.values():
+            rem, ids = rems[-1], [r.id_hash for r in rems]
+            if p and not mensaje_claro.recordatorio(rem, p, today):
+                continue
             try:
                 days_left = (date.fromisoformat(rem.deadline_inscripcion) - today).days
             except (ValueError, TypeError):
@@ -470,12 +488,12 @@ def main() -> None:
             if days_left < 0 or days_left > max_t:
                 continue
             due = {t for t in thresholds if days_left <= t}
-            pending = due - storage.get_sent_reminder_thresholds(rem.id_hash)
+            pending = due - set().union(*map(storage.get_sent_reminder_thresholds, ids))
             if pending:
                 rem.days_left = days_left
                 reminders.append(rem)
                 for t in pending:
-                    reminder_marks.append((rem.id_hash, t))
+                    reminder_marks.extend((i, t) for i in ids)
         if reminders:
             logger.info("Recordatorios de cierre de plazo: %d", len(reminders))
 

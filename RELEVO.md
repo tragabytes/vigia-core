@@ -33,6 +33,9 @@ Lee, por este orden:
 3. **TES** (docencia): 18 líneas `Se vuelve a resumir: …`, las ofertas con su plazo en el panel y sin repetirse en Telegram.
 4. **Docencia**: que se resuma el aviso del 22/12 que falta, «Listas extraordinarias de interinos permanentemente abiertas» (es la convocatoria de Lenguaje Musical, no de las nuestras), y que se escriban las 4 fichas que quedaron fuera (faltaban 44 y el tope es 40 por daily).
 
+**Spec 006, en construcción** (23/12): «¿Por qué me llega este aviso?». Laureano eligió «A, luego B». **La fase 1 se publicó ese día en la v0.24.0** (D123-D129), después de que leyera [los avisos, antes y después](https://claude.ai/artifact/EkEM4Kw9hDdhjqPvrX1ckX). **Lo siguiente es la fase 2, las bases.** Estado: [`tasks.md`](specs/006-por-que-me-llega/tasks.md).
+- **Qué mirar en el daily del 24/12**: que enfermería **no** reciba «Cierra mañana» de la oposición de la Comunidad (con la v0.23.0 salía, y acaba el 28), que cada aviso empiece por 🟢, 🟡 o ⚪️, y que San Fernando salga hasta el 11/1 aunque la IA no conteste.
+
 **De Laureano**: usar el panel unos días en el teléfono y ver que «Ver en el panel», desde Telegram, abre la convocatoria correcta.
 
 **Publicado el 22/12 por la tarde: v0.21.0** (D99-D108), en los dos bots. Trae la issue de salud solo por averías, la EGOA, el prompt de docencia, la promoción interna sin descartar, el panel sin las cuatro fuentes que no leen nada y el primer cambio de una página explicado. Laureano pidió no esperar a los dailies del 23/12.

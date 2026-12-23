@@ -11,6 +11,9 @@ de una fecha tardía se queda fuera. Aquí se cuenta con la ley en la mano (Ley
 
 Solo se cuentan los festivos NACIONALES. Un festivo autonómico o local alargaría
 el plazo un día: mejor que la fecha calculada peque de temprana.
+
+Contar no necesita a la IA: el 22/12/2026 estaba sin saldo y una plaza abierta de
+San Fernando de Henares salió como «ningún plazo abierto» (spec 006).
 """
 from __future__ import annotations
 
@@ -21,6 +24,8 @@ from typing import Optional
 
 from vigia.config import normalize
 
+MESES = ("enero febrero marzo abril mayo junio julio agosto septiembre octubre "
+         "noviembre diciembre").split()
 _FIJOS = {(1, 1), (1, 6), (5, 1), (8, 15), (10, 12), (11, 1), (12, 6), (12, 8), (12, 25)}
 
 _NUMEROS = {
@@ -43,6 +48,7 @@ _BOLETIN = {
     "boe": "boletin oficial del estado",
     "bocm": "boletin oficial de la comunidad de madrid",
 }
+_APRUEBA_BASES_RE = re.compile(r"\b(?:aprobar|se aprueban|aprobacion de) las (?:\d+ )?bases\b")
 
 
 @lru_cache(maxsize=None)
@@ -85,13 +91,21 @@ def sumar_plazo(publicado: date, dias: int, habiles: bool) -> date:
     return d
 
 
-def cierre_segun_texto(texto: str, fuente: str, publicado: date) -> Optional[date]:
-    """Fecha de cierre si las bases dan UN plazo de solicitudes en días contado
-    desde la publicación en el boletín de `fuente`; None si no está claro."""
-    boletin = _BOLETIN.get(fuente)
-    if not texto or not boletin:
+def fecha_escrita(fecha: object, texto: str) -> Optional[str]:
+    """La fecha, solo si está escrita tal cual en el texto."""
+    try:
+        d = date.fromisoformat(str(fecha))
+    except ValueError:
         return None
-    plazos = set()
+    formas = (rf"\b0?{d.day} de {MESES[d.month - 1]}(?: de {d.year})?\b",
+              rf"\b0?{d.day}[/-]0?{d.month}[/-](?:{d.year}|{d.year % 100})\b",
+              rf"\b{d.isoformat()}\b")
+    return d.isoformat() if any(re.search(f, texto, re.I) for f in formas) else None
+
+
+def _plazos_de_solicitud(texto: str):
+    """`(lo que hay alrededor, días, si son hábiles)` de cada plazo en días para
+    apuntarse que cuente desde una publicación."""
     for frase in re.split(r"\.\s", texto):
         n = normalize(frase)
         m = _DIAS_RE.search(n)
@@ -103,13 +117,38 @@ def cierre_segun_texto(texto: str, fuente: str, publicado: date) -> Optional[dat
             not _ES_SOLICITUD_RE.search(cerca)
             or _OTRO_PLAZO_RE.search(cerca)
             or "publicacion" not in cerca
-            or boletin not in cerca
-            or any(otro in cerca for f, otro in _BOLETIN.items() if f != fuente)
         ):
             continue
         dias = int(m.group(1)) if m.group(1) else _NUMEROS[m.group(2)]
-        plazos.add((dias, m.group(3) == "habiles"))
+        yield cerca, dias, m.group(3) == "habiles"
+
+
+def cierre_segun_texto(texto: str, fuente: str, publicado: date) -> Optional[date]:
+    """Fecha de cierre si las bases dan UN plazo de solicitudes en días contado
+    desde la publicación en el boletín de `fuente`; None si no está claro."""
+    if not texto or fuente not in _BOLETIN:
+        return None
+    plazos = {
+        (dias, habiles) for cerca, dias, habiles in _plazos_de_solicitud(texto)
+        if [f for f, boletin in _BOLETIN.items() if boletin in cerca] == [fuente]
+    }
     if len(plazos) != 1:
         return None
     dias, habiles = plazos.pop()
     return sumar_plazo(publicado, dias, habiles) if dias >= 5 else None
+
+
+def espera_segun_texto(texto: str, fuente: str) -> Optional[str]:
+    """Bases del BOCM con el plazo sin abrir: "boe" si cuenta desde que salga en
+    el BOE, "nada" si no dicen cuándo; None si no está claro. Las de Getafe
+    salieron el 22/10/2026 y el plazo se abrió el 11/11 con su anuncio del BOE."""
+    if not texto or fuente != "bocm":
+        return None
+    citan = [[f for f, boletin in _BOLETIN.items() if boletin in cerca]
+             for cerca, _, _ in _plazos_de_solicitud(texto)]
+    if citan:
+        return "boe" if all(c == ["boe"] for c in citan) else None
+    frases = [normalize(f) for f in re.split(r"\.\s", texto)]
+    if any("plazo" in f and _ES_SOLICITUD_RE.search(f) for f in frases):
+        return None
+    return "nada" if any(_APRUEBA_BASES_RE.search(f) for f in frases) else None
