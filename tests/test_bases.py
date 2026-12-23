@@ -85,6 +85,16 @@ def test_si_la_ficha_no_contesta_vale_la_contada_y_se_mira_otro_dia(base, web):
     assert _dice(base) == "Puedes apuntarte hasta el 28 de diciembre."
 
 
+def test_un_dia_sin_boe_no_pierde_la_fecha_que_ya_se_tenia(base, web, monkeypatch):
+    """Las subvenciones se vuelven a abrir cada día hasta tener la fecha de su ficha."""
+    item = _visitantes()
+    base.save(item)
+    base.guardar_porque(item.id_hash, {"leido": True, "pide": "2026-12-24", "calculada": True})
+    monkeypatch.setattr(enricher, "_fetch_body_full", lambda url: "")
+    enricher.contar_plazos(base, HOY)
+    assert _dice(base) == "Puedes apuntarte hasta mañana, 24 de diciembre (calculado)."
+
+
 @pytest.mark.parametrize("fecha,dice", [
     # Un festivo alarga unos días, no semanas: una fecha así es de otra cosa.
     ("2027-03-31", "Puedes apuntarte hasta mañana, 24 de diciembre (calculado)."),
