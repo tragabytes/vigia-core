@@ -8,7 +8,7 @@ Lo que Claude decide mientras Laureano no está, para que lo revise. Cada entrad
 
 | Cierra | Qué | Enlace |
 |---|---|---|
-| **28/12, 15:00** | **Docencia**: profesores visitantes en EE. UU., Canadá, Alemania y China, curso 2027-28. No tendrá recordatorio: está guardada sin plazo | [Ministerio](https://www.educacionfpydeportes.gob.es/servicios-al-ciudadano/catalogo/general/05/051070/ficha/051070-2027.html) |
+| **28/12, 15:00** | **Docencia**: profesores visitantes en EE. UU., Canadá, Alemania y China, curso 2027-28. El bot la da hasta el 24/12, calculado, y ese día lo recordará (v0.24.0): la fecha buena es esta | [Ministerio](https://www.educacionfpydeportes.gob.es/servicios-al-ciudadano/catalogo/general/05/051070/ficha/051070-2027.html) |
 | **28/12** | **Enfermería**: elección de destino de Enfermería del Trabajo, Comunidad de Madrid. El aviso decía 25/12 | [BOCM](https://www.bocm.es/bocm-20261211-11) |
 | **29/12** | **Docencia**: oposición de Secundaria de la Generalitat Valenciana | ya avisada |
 | **Hacia el 30/12** | **Enfermería, sin especialidad**: 1 plaza en el Ayuntamiento de Alcobendas, concurso-oposición libre. El bot no la avisará: es del 30/11, anterior al cambio. Te la dije el 22/12 | [BOE](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-25140) |
