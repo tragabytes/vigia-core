@@ -12,29 +12,35 @@ Lee, por este orden:
 3. El `RELEVO.md` del bot que toque (`vigia-enfermeria`, `vigia-docencia`): ahí están sus pendientes.
 4. `MANTENIMIENTO.md`, según lo que toque.
 
-**Estado (22/12).** Revisión nocturna (spec 004) publicada en la v0.19.0, y lo que contestó Laureano por la mañana en la **v0.20.0** (D93-D98): mensaje claro en los dos bots; en enfermería, varias especialidades, seguimiento 365 días, calendario del Canal y plazas sin especialidad; en docencia, 18 ofertas de TES rescatadas. **Todo desplegado**: núcleo [#79](https://github.com/tragabytes/vigia-core/pull/79) con su etiqueta, [docencia #65](https://github.com/tragabytes/vigia-docencia/pull/65) y [enfermería #64](https://github.com/tragabytes/vigia-enfermeria/pull/64), con el CI en verde. No queda ningún PR abierto. El primer daily con esta versión es el del 23/12.
+**Estado (22/12).** Revisión nocturna (spec 004) publicada en la v0.19.0, y lo que contestó Laureano por la mañana en la **v0.20.0** (D93-D98): mensaje claro en los dos bots; en enfermería, varias especialidades, seguimiento 365 días, calendario del Canal y plazas sin especialidad; en docencia, 18 ofertas de TES rescatadas. **Todo desplegado**: núcleo [#79](https://github.com/tragabytes/vigia-core/pull/79) con su etiqueta, [docencia #65](https://github.com/tragabytes/vigia-docencia/pull/65) y [enfermería #64](https://github.com/tragabytes/vigia-enfermeria/pull/64), con el CI en verde.
 
-**Dailies del 23/12, leídos (v0.22.3): bien los dos.** Enfermería avisó de la EGOA (31 plazas, cierra el 21/1) y de la plaza de Las Rozas («Solo promoción interna»); docencia, 26 avisos y ningún error. El BOE se leyó en los dos y las issues #58 y #64 se cerraron solas el 22/12. El BOCM no conectó del todo en enfermería.
+**Dailies del 23/12, leídos: bien los dos, con la v0.22.3 y la IA funcionando** (runs: enfermería [51281687293](https://github.com/tragabytes/vigia-enfermeria/actions/runs/51281687293), docencia [51282529570](https://github.com/tragabytes/vigia-docencia/actions/runs/51282529570); los lanzó cron-job.org a las 08:00 y 08:05 UTC). Revisado en tres sesiones, con el mismo resultado:
+- **EGOA** (BOE-A-2026-26700): avisada y corregida, 31 plazas de Enfermería y cierre el 21/1/2027. Contado a mano (20 días hábiles desde el 22/12, sin el 25/12, el 1/1 ni el 6/1), coincide; la IA decía el 22.
+- **Avisos del 22/12 que salieron sin IA**: resumidos 3 de 4 en enfermería y 20 de 21 en docencia.
+- **Fuentes**: BOE, Las Rozas y Universidades, que fallaron el 22/12 en enfermería, se leen sin errores. En docencia, ninguna falló (BOE 72, BOCM 13, TES 25, TodoELE 36). Solo falló **el BOCM en enfermería** (abajo).
+- **Avisos nuevos**: en enfermería, Las Rozas (2 plazas de DUE, solo promoción interna, D105). En docencia, 32 nuevos, 6 descartados y 7 mensajes; 30 son de TodoELE, que publica por tandas: no es un fallo.
+- **Panel**: 20 procesos vivos en enfermería y 127 en docencia. Fichas escritas: 3 y 40, ninguna fallida.
+- **Issues #58 y #64**: cerradas solas el 22/12 (15:39 y 15:23 UTC). Ninguna de salud abierta.
+- **Telegram**: Laureano confirma que los mensajes llegan bien, con el formato nuevo y «Ver en el panel».
+- **Listados de interinos**: no salió `listado del … con N especialidades`, y es correcto. No había listado nuevo: el vigilante de páginas vio que se quitaban dos enlaces, y esa vía no abre los PDF. La línea saldrá cuando RRHH publique una novedad de «nuevos aspirantes admitidos».
 - **Fallo encontrado y arreglado en la v0.23.0** (D121, D122): las 18 ofertas de TES se habían quedado sin su plazo.
-- **Comprobar en el daily del 24/12**: docencia, 18 líneas `Se vuelve a resumir: …`, las ofertas de TES con plazo en el panel y sin repetir en Telegram; enfermería, el BOCM del 23/12 y el resumen de San Fernando de Henares (el 23/12 la IA no pudo abrir la página).
 
-**Publicado el 22/12 por la tarde: v0.21.0** (D99-D108), en los dos bots. Trae la issue de salud solo por averías, la EGOA, el prompt de docencia, la promoción interna sin descartar, el panel sin las cuatro fuentes que no leen nada y el primer cambio de una página explicado. Laureano pidió no esperar a los dailies del 23/12, así que ese es su primer daily, y también el primero de la v0.20.0.
-- **Qué comprobar en el primer daily con v0.21.0**: enfermería, `Se vuelve a preguntar a la IA por …BOE-A-2026-26700` y el aviso de la EGOA (31 plazas, cierra el 21/1/2027); que las issues #58 y #64 se cierren solas; docencia, en la siguiente publicación de listados de interinos, `listado del … con N especialidades` y ningún aviso si no están las nuestras.
+**Publicado el 23/12 por la mañana: v0.23.0** (D121, D122), en el núcleo ([#90](https://github.com/tragabytes/vigia-core/pull/90)) y en los dos bots ([docencia #71](https://github.com/tragabytes/vigia-docencia/pull/71), [enfermería #69](https://github.com/tragabytes/vigia-enfermeria/pull/69)), con el CI en verde. No queda nada a medias.
+
+**Empieza por aquí: comprobar en el daily del 24/12** (el primero de la mañana con la v0.23.0):
+1. **San Fernando de Henares** ([BOCM-20261222-84](https://www.bocm.es/bocm-20261222-84)): es relevante y sigue sin resumen, porque `www.bocm.es` no conectó desde GitHub. Comprobar que la IA la resume, que no la descarta y que el panel dice que es de enfermería. Leído a mano: 1 plaza de Enfermero/a, A2, laboral fijo con contrato de relevo; 20 días naturales desde el 22/12, cierre calculado el **11/1/2027**. Bases, sin leer: <https://ayto-sanfernando.convoca.online/>.
+2. **El BOCM del 23/12**, que no se pudo descargar en enfermería: el bot mira 3 días atrás, así que debería leerlo el 24. A las 09:01 UTC del 23/12 ya contestaba desde GitHub: el simulacro del CI leyó el boletín de ese día y no traía ninguna plaza nueva para el bot. Si falla 3 días seguidos, tiene que abrirse la issue y llegar el correo de GitHub.
+3. **TES** (docencia): 18 líneas `Se vuelve a resumir: …`, las ofertas con su plazo en el panel y sin repetirse en Telegram.
+4. **Docencia**: que se resuma el aviso del 22/12 que falta, «Listas extraordinarias de interinos permanentemente abiertas» (es la convocatoria de Lenguaje Musical, no de las nuestras), y que se escriban las 4 fichas que quedaron fuera (faltaban 44 y el tope es 40 por daily).
+
+**De Laureano**: usar el panel unos días en el teléfono y ver que «Ver en el panel», desde Telegram, abre la convocatoria correcta.
+
+**Publicado el 22/12 por la tarde: v0.21.0** (D99-D108), en los dos bots. Trae la issue de salud solo por averías, la EGOA, el prompt de docencia, la promoción interna sin descartar, el panel sin las cuatro fuentes que no leen nada y el primer cambio de una página explicado. Laureano pidió no esperar a los dailies del 23/12.
 - **En febrero**: quitar `volver_a_preguntar` del perfil de enfermería.
 
 **Publicado el 22/12 por la noche: v0.22.3, el panel nuevo para el móvil** (spec 005, D109-D120), en los dos bots: <https://tragabytes.github.io/vigia-enfermeria/> y <https://tragabytes.github.io/vigia-docencia/>. El de antes sigue en `clasico.html`. Cómo funciona y cómo se toca: `MANTENIMIENTO.md` §9. Falta: que Laureano lo use una semana, verlo en un teléfono de verdad (las pruebas son con el navegador emulándolo) y lo que está sin marcar en `specs/005-panel-movil/tasks.md`.
 
-**La API de Claude estuvo sin saldo el 22/12 desde las 16:03; a las 17:39 ya contestaba** (se acabó probando las fichas) . Las fichas están escritas con la IA real: 19 en enfermería y 108 en docencia, sin ningún fallo; el arreglo de Haiku (D114) funciona. **En el daily del 23/12, comprobar** que se resumen los avisos que salieron sin IA (4 en enfermería, con la EGOA; 21 en docencia, hasta 20 por día) y que la EGOA pasa a cerrar el 21/1.
-
-**En los dailies del 23/12, además**: `Panel exportado: N procesos vivos` y que «Ver en el panel», en Telegram, abre la convocatoria correcta.
-
-**Primer daily real con todo esto: ya pasó, el 22/12 por la tarde** (lo lanzó el horario de respaldo de GitHub: docencia 16:20 con la v0.22.1, enfermería 16:31 con la v0.22.1), **sin IA**:
-- Salió Telegram en los dos (docencia 21 avisos, casi todo TES; enfermería 3), **sin resumen ni filtro**. No se repetirán con resumen: ya constan como avisados. El resumen saldrá en el panel al recargar.
-- De la lista de abajo ya llegaron, por tanto, el calendario del Canal, San Fernando de Henares y las ofertas de TES.
-- **EGOA** (BOE-A-2026-26700): se le quitó el «no» y espera a la IA hasta el 27/12 (el relevo del bot dice 28: vale este). El panel ya la enseña, pero con cierre el **22/1/2027**, estimación vieja de la IA: el bueno es el **21/1**. Se corrige sola al resumirse; comprobarlo.
-- En enfermería el BOE no conectó (3 errores), y fallaron Las Rozas y 2 lecturas de universidades. El BOE se pide 3 días hacia atrás.
-
-**Propuesto el 22/12: panel nuevo para el móvil** ([`specs/005-panel-movil/`](specs/005-panel-movil/spec.md)), un solo diseño para los dos bots, con maqueta que se puede tocar y [plan detallado](specs/005-panel-movil/plan.md) (qué se pierde y revisión adversarial). Falta el visto bueno para construirlo, después de leer los dailies del 23/12; no se ha tocado nada del panel actual.
+**La API de Claude estuvo sin saldo el 22/12** desde las 16:03; a las 17:39 ya contestaba. Los dailies de esa tarde (horario de respaldo de GitHub, v0.22.1) avisaron sin resumen ni filtro. Las fichas del panel se escribieron luego con la IA real, sin fallos (D114).
 
 **Pendiente para otra sesión** (Laureano, 22/12):
 1. ~~EGOA en el prompt de enfermería.~~ Hecho, en la v0.21.0 (D101, D102).

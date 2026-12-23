@@ -8,7 +8,7 @@ Spec: [`spec.md`](spec.md) · Plan, pérdidas y revisión: [`plan.md`](plan.md).
 - [x] Segunda maqueta con datos reales de los dos bots
 - [x] Plan detallado, lista de pérdidas y revisión adversarial con los datos de producción
 - [x] Visto bueno a las pérdidas y a la ficha corta con IA (menos de 1 $ al mes)
-- [ ] Leídos los dailies del 23/12 (Laureano pidió publicar sin esperar)
+- [x] Leídos los dailies del 23/12 (Laureano pidió publicar sin esperar)
 
 ## 1 · Procesos (núcleo)
 - [x] `procesos.py`: juntar por reglas del perfil, por centro y título, y por dirección y título (R4)

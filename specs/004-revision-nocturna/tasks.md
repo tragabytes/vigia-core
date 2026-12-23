@@ -18,17 +18,17 @@ Spec: [`spec.md`](spec.md).
 - [x] Racha de días sin leer por fuente, en la base y en el dashboard; issue asignada a los 3 días
 - [ ] Primera avería real: llega el correo de GitHub
 - [x] La issue de salud, solo a los 3 días seguidos y sin contar el probe si ese día se leyó algo (v0.21.0, D99)
-- [x] Primer daily con v0.21.0: las issues #58 (enfermería) y #64 (docencia) se cierran solas
+- [x] Primer daily con v0.21.0: las issues #58 (enfermería) y #64 (docencia) se cierran solas (22/12, a las 15:39 y 15:23 UTC)
 
 ## H · Plazos en días hábiles (v0.19.0)
 - [x] `vigia/plazos.py`, contrastado con 483 lecturas del BOE de octubre a diciembre (103 con plazo claro)
-- [ ] Primera convocatoria con plazo relativo: comparar a mano la fecha
+- [x] Primera convocatoria con plazo relativo: comparar a mano la fecha (23/12, la EGOA: BOE del 21/12, veinte días hábiles desde el siguiente → 21/1/2027, igual que el bot; la IA decía el 22)
 
 ## C, D y mensajes · Construido y apagado, o propuesto
 - [x] `matching_amplio`, `seguir_tras_plazo_dias`, `mensaje_claro`, con ejemplos en [`ejemplos.md`](ejemplos.md)
 - [x] Laureano enciende las cuatro primeras (22/12, D94)
 - [x] Cambios de prompt (EGOA, traslados de otras comunidades, RRHH), probados en `eval-enricher` (D101-D104)
-- [x] Llega el aviso de la EGOA (23/12)
+- [x] Llega el aviso de la EGOA (23/12: 31 plazas, cierra el 21/1/2027, `mensaje enviado a 2/2`)
 
 ## Publicar
 - [x] Fusionar vigia-core#78 y comprobar la etiqueta v0.19.0
@@ -36,5 +36,5 @@ Spec: [`spec.md`](spec.md).
 - [x] Primer daily de cada bot leído (D92)
 - [x] v0.20.0 (D93-D98): núcleo #79, docencia #65 y enfermería #64 fusionados
 - [x] v0.21.0 (D99-D108): publicada en el núcleo y en los dos bots el 22/12, sin esperar a los dailies
-- [x] Leer los dailies del 23/12
+- [x] Leer los dailies del 23/12 (runs 51281687293 y 51282529570, los dos bien; resultado en `RELEVO.md`)
 - [ ] Daily del 24/12 con la v0.23.0: las 18 ofertas de TES, con su plazo en el panel (D121, D122)
