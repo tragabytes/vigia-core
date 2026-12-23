@@ -39,7 +39,7 @@ from urllib.parse import urlparse
 
 import requests
 
-from vigia import porque
+from vigia import bases, porque
 from vigia.config import USER_AGENT
 from vigia.plazos import cierre_segun_texto
 from vigia.profile import get_active_profile
@@ -235,15 +235,18 @@ def contar_plazos(storage: Storage, hoy: Optional[date] = None, limite: int = 20
 
     El 22/12/2026 la IA estaba sin saldo y una plaza con «veinte (20) días naturales»
     escritos salió como si no hubiera plazo. Cada anuncio se lee una vez; si no se
-    puede abrir, se vuelve a intentar al día siguiente. Devuelve cuántos plazos."""
+    puede abrir, se vuelve a intentar al día siguiente. Las subvenciones, también con
+    la fecha contada: el día está en su ficha oficial. Devuelve cuántos plazos."""
     hoy = hoy or date.today()
     desde = hoy - timedelta(days=porque.DIAS_SIN_FECHA)
     vistos, textos = storage.get_porques(), storage.get_textos()
     faltan = [
         i for i in storage.iter_full_items()
         if i.source in ("boe", "bocm") and i.is_relevant is not False
-        and not i.deadline_inscripcion and i.fase in (None, "convocatoria")
-        and i.fecha >= desde and not (vistos.get(i.id_hash) or {}).get("leido")
+        and (not i.deadline_inscripcion or i.deadline_estimated)
+        and i.fase in (None, "convocatoria") and i.fecha >= desde
+        and (bases.es_subvencion(i.titulo) or not (
+            i.deadline_inscripcion or (vistos.get(i.id_hash) or {}).get("leido")))
     ]
     contados = 0
     for item in faltan[-limite:]:
@@ -251,6 +254,13 @@ def contar_plazos(storage: Storage, hoy: Optional[date] = None, limite: int = 20
         if not porque.se_ha_leido(item.titulo, texto):
             texto = _fetch_body_full(item.url)
         visto = porque.marcas(item, texto)
+        ficha = bases.cierre_de_subvencion(texto)
+        # Un festivo alarga unos días: si no cuadra con el anuncio, es de otra cosa.
+        tope = date.fromisoformat(visto.get("pide") or "9999-01-01") + timedelta(
+            days=porque.DIAS_FESTIVOS)
+        if ficha and item.fecha.isoformat() <= ficha <= tope.isoformat():
+            visto["pide"] = ficha
+            visto.pop("calculada", None)
         if visto:
             storage.guardar_porque(item.id_hash, visto)
         if visto.get("pide"):

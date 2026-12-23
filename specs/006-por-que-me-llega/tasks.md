@@ -49,7 +49,7 @@ Después, el resto:
 
 ## 2 · Las bases (H2)
 - [ ] Guardar como prueba las bases de San Fernando, Donostia y EGOA
-- [ ] La fecha exacta de las subvenciones: el anuncio del BOE da su número BDNS y la ficha pública trae `fechaFinSolicitud` (profesores visitantes: 28/12, y contando salía el 24)
+- [x] La fecha exacta de las subvenciones: el anuncio del BOE da su número BDNS y la ficha pública trae `fechaFinSolicitud` (profesores visitantes: 28/12, y contando salía el 24). De las 6 de docencia con ficha, 5 traen fecha y son las buenas; sin fecha, o si no cuadra con el anuncio, vale la contada
 - [ ] Test: qué direcciones se pueden abrir y cuáles no; ante un rechazo, no se insiste (R35)
 - [ ] Test: con las dos plazas de San Fernando delante, elige la de relevo; si dudara, ninguna (R30)
 - [ ] `vigia/bases.py`: encontrarlas en el anuncio, en Convoca y en el boletín citado (BOCM y Gipuzkoa; del resto, decir cuál, número y fecha); quedarse con sus cláusulas
