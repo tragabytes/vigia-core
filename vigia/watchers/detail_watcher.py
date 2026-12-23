@@ -113,6 +113,10 @@ EXCLUDED_SOURCES = frozenset({
     # de SPMAS que eran 4 ofertas, nov-dic 2026). Una oferta privada no tiene
     # fases que seguir.
     "epreselec",
+    # La dirección de cada plaza de Las Rozas es el listado entero con un ancla
+    # (`#PI-03/2024`): un cambio en cualquiera de las otras 55 saldría como una
+    # novedad de la suya. La fuente ya relee cada día la tabla de cada proceso.
+    "las_rozas",
     # hash-watchers dedicados (ya emiten sus snapshots):
     "cm_ficha_enfermeria", "isciii", "canal_isabel_ii_calendario",
 })

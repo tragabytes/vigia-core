@@ -304,3 +304,17 @@ Las 18 ofertas de TES rescatadas (D96) llegaron el 22/12 con la API sin saldo, s
 | D122 | **Una fuente puede pedir que algo se resuma otra vez**, sin avisar (`extra["volver_a_resumir"]`, con la fecha hasta la que valen los resúmenes viejos). Lo usa `tes.py` con las 18 | Pasa por la IA para que el resumen y la ficha del panel cuadren con el plazo. Laureano ya tiene los plazos en el chat, y Telegram no repite | Quitar `RESUMIR_OTRA_VEZ` de `tes.py` (en febrero, con `RESCATE`) |
 
 **Probado** con la IA real (`eval-enricher`, 3 ofertas y los dos modelos de docencia): 6 de 6 plazos exactos. En la primera pasada no salió ninguno porque el banco sustituía el texto corto por la página, en vez de añadirla como hace producción; corregido en `run_eval.py`. Y un ensayo con una copia de la base de docencia: se cogen las 18, ninguna queda para avisar y el panel enseña el plazo.
+
+## 23/12, tarde: la primera línea dice si puede apuntarse (spec 006, fase 1, v0.24.0)
+
+Laureano eligió «A, luego B». Esto es lo primero, la verdad: [los avisos, antes y después](https://claude.ai/artifact/EkEM4Kw9hDdhjqPvrX1ckX). Lo medido y lo que apareció al construirlo, en [`tasks.md`](specs/006-por-que-me-llega/tasks.md).
+
+| # | Qué | Por qué | Cómo se deshace |
+|---|---|---|---|
+| D123 | **Lo que ya estaba cerrado la primera vez que se ve va en una línea al final**, y sin sonido si es lo único del día | Laureano lo dejó así al validar («Publícala», 23/12). Un aviso entero en gris ocupa como los demás; no mandar nada escondería que Vigía lo ha visto | `_ya_cerrado` y `solo_ya_cerrados` en `mensaje_claro.py` |
+| D124 | **Si un anuncio se ha leído lo apunta el programa, no la IA.** Sin leer, «No lo sé seguro», aunque haya resumen | Las 54 ofertas de TES sin fecha tenían resumen y nadie había leído ninguna: 33 de los 156 avisos de docencia desde el 20/11 salían en verde sin saberlo | `leido` en `porque.py` |
+| D125 | **A los 45 días, lo que nadie ha podido leer pasa a «Seguramente ya no»** | Una oferta privada de noviembre iba a encabezar el panel de enfermería durante todo 2027 | `reciente_hasta` en `porque.py` |
+| D126 | **El ámbar es solo para «no lo sé»**; «En marcha» pasa a gris | Con los dos en ámbar no se distinguía lo que no se sabe de lo que ya no se puede pedir | `prepara` en `panel.js` y los colores de `panel.css` |
+| D127 | **Las Rozas sale del vigilante de cambios** | Una página para 56 procesos: cualquier cambio llegaba como si fuera del suyo. Su fuente ya lee cada día el plazo y el turno de cada uno | `EXCLUDED_SOURCES` en `detail_watcher.py` |
+| D128 | **Un recordatorio por proceso**, con la fecha del proceso y para quién es | Dos avisos de la misma oposición daban dos fechas: 25/12, contada por la IA, y 28/12, escrita en su página | El bucle de recordatorios de `main.py` |
+| D129 | **Una fecha calculada no se da por cerrada hasta una semana después**: mientras, «No lo sé seguro: un festivo puede haberlo alargado» | Solo se cuentan los festivos nacionales. Los profesores visitantes salen el 24/12 y el Ministerio cierra el 28, porque el 7 fue festivo en Madrid: el 25 habría dicho «Ya no puedes apuntarte». Con los festivos de Madrid le pasa a uno de cada cinco plazos, hasta 6 días. Se vio después de que Laureano validara; los mensajes que leyó no cambian | `DIAS_FESTIVOS` en `porque.py` |

@@ -95,10 +95,11 @@ def send(
 
     today = run_date or date.today()
     message = _build_message(items, errors, today, reminders or [])
+    silencio = not reminders and _no_merece_sonar(items, today)
 
     pending: list[tuple[str, str, str]] = []
     for chunk in _split(message):
-        for chat_id in _send_chunk(chunk):
+        for chat_id in _send_chunk(chunk, silencio=silencio):
             pending.append((_destination(chat_id), chunk, today.isoformat()))
     if pending:
         raise TelegramUnavailable(pending)
@@ -202,6 +203,19 @@ def _build_message(
     return "\n".join(lines)
 
 
+def _no_merece_sonar(items: list[Item], today: date) -> bool:
+    """Lo único del día es algo que ya estaba cerrado (spec 006). Ante un fallo, suena."""
+    if not items or not get_active_profile().mensaje_claro:
+        return False
+    from vigia import mensaje_claro
+
+    try:
+        return mensaje_claro.solo_ya_cerrados(items, today)
+    except Exception as exc:
+        logger.error("No se pudo mirar si el aviso merece sonar: %s", exc)
+        return False
+
+
 def _safe_block(formatter, obj, *args) -> list[str]:
     """Bloque de un aviso; si un dato raro lo rompe, título y enlace.
 
@@ -231,12 +245,16 @@ def _format_reminder(rem: DeadlineReminder) -> list[str]:
     if rem.organismo:
         head += f" — {_escape(rem.organismo)}"
     block = [head, f"<b>{_escape(rem.titulo)}</b>"]
-    try:
-        fecha_es = date.fromisoformat(rem.deadline_inscripcion).strftime("%d/%m/%Y")
-        sufijo = " (estimada)" if rem.deadline_estimated else ""
-        block.append(f"📅 Cierre: {fecha_es}{sufijo}")
-    except (ValueError, TypeError):
-        pass
+    if rem.veredicto:  # lleva la fecha dentro, y dice para quién es
+        icono, negrita, resto = rem.veredicto
+        block.append(f"{icono} {_escape(negrita)} {_escape(resto)}")
+    else:
+        try:
+            fecha_es = date.fromisoformat(rem.deadline_inscripcion).strftime("%d/%m/%Y")
+            sufijo = " (estimada)" if rem.deadline_estimated else ""
+            block.append(f"📅 Cierre: {fecha_es}{sufijo}")
+        except (ValueError, TypeError):
+            pass
     link = rem.url_inscripcion or rem.url
     block.append(f"✍️ {_escape(link)}")
     return block
@@ -397,7 +415,10 @@ def _split(text: str) -> list[str]:
         return [text]
     chunks: list[str] = []
     current = ""
-    for block in text.split("\n\n"):
+    blocks = text.split("\n\n")
+    # El enlace del panel va con el último aviso: solo, sería un mensaje vacío.
+    blocks[-2:] = ["\n\n".join(blocks[-2:])]
+    for block in blocks:
         pieces = [block]
         if len(block) > MAX_MESSAGE_LEN:
             pieces = block.split("\n")
@@ -433,7 +454,9 @@ def _destination(chat_id: str) -> str:
     ).hexdigest()[:16]
 
 
-def _send_chunk(text: str, chat_ids: Optional[list[str]] = None) -> list[str]:
+def _send_chunk(
+    text: str, chat_ids: Optional[list[str]] = None, silencio: bool = False,
+) -> list[str]:
     """Envía un trozo a cada destinatario. Devuelve los chat_id a los que no
     llegó porque Telegram no respondió ni tras reintentar; quien falle no
     impide el envío al resto."""
@@ -442,7 +465,7 @@ def _send_chunk(text: str, chat_ids: Optional[list[str]] = None) -> list[str]:
     n_ok = 0
     failed: list[str] = []
     for chat_id in chat_ids:
-        result = _post(url, chat_id, text)
+        result = _post(url, chat_id, text, silencio)
         if result == "ok":
             n_ok += 1
         elif result == "no_response":
@@ -461,19 +484,21 @@ def _plain(text: str) -> str:
     return html.unescape(re.sub(r"</?[bi]>", "", text))
 
 
-def _post(url: str, chat_id: str, text: str) -> str:
+def _post(url: str, chat_id: str, text: str, silencio: bool = False) -> str:
     """Envía con formato y, si Telegram rechaza el formato (400), sin él: antes
     el aviso se perdía entero por una etiqueta mal cerrada."""
-    result = _post_once(url, chat_id, text, "HTML")
+    result = _post_once(url, chat_id, text, "HTML", silencio)
     if result == "bad_format":
         plain = _plain(text)
         if plain != text:
             logger.warning("Telegram rechazó el formato — se envía en texto plano")
-            result = _post_once(url, chat_id, plain, None)
+            result = _post_once(url, chat_id, plain, None, silencio)
     return "rejected" if result == "bad_format" else result
 
 
-def _post_once(url: str, chat_id: str, text: str, parse_mode: Optional[str]) -> str:
+def _post_once(
+    url: str, chat_id: str, text: str, parse_mode: Optional[str], silencio: bool = False,
+) -> str:
     """Un envío con reintentos. Devuelve "ok", "bad_format" (400: puede ser el
     formato), "rejected" (otro 4xx: repetirlo daría lo mismo) o "no_response" (red, timeout, 429
     o 5xx en todos los intentos).
@@ -487,6 +512,8 @@ def _post_once(url: str, chat_id: str, text: str, parse_mode: Optional[str]) -> 
     }
     if parse_mode:
         payload["parse_mode"] = parse_mode
+    if silencio:
+        payload["disable_notification"] = True
     for wait in _RETRY_WAITS + (None,):
         try:
             resp = requests.post(

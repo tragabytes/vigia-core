@@ -6,8 +6,8 @@ Reglas aprendidas con los datos de producción del 22/12/2026
 (`specs/005-panel-movil/plan.md` §2):
 - ante la duda no se junta: es peor mezclar dos procesos que ver uno repetido;
 - tener un plazo vivo no es poder pedirla: puede ser para quien ya aprobó;
-- aquí van fechas, no estados: el estado lo calcula el teléfono con el día de
-  hoy, para que un panel abierto el domingo no enseñe los días del viernes.
+- cada proceso viaja con lo que se dice de él hasta cada día (`vigia/porque.py`),
+  no con lo de hoy: un panel abierto el domingo no enseña los días del viernes.
 """
 from __future__ import annotations
 
@@ -18,18 +18,19 @@ from datetime import date, datetime, timedelta
 from typing import Optional
 from urllib.parse import urlsplit
 
+from vigia import porque
 from vigia.config import normalize
 from vigia.profile import get_active_profile
 from vigia.storage import Item, Storage
 
 logger = logging.getLogger(__name__)
 
-DIAS_SIN_FECHA = 45      # oferta sin fecha de cierre: cuánto se da por viva
 DIAS_POR_FASE = {        # cuánto se sigue un proceso desde su último movimiento
     "convocatoria": 365, "admitidos_provisional": 365, "admitidos_definitivo": 365,
     "examen": 365, "calificacion": 365, "propuesta_nombramiento": 45, "otro": 120,
 }
 DIAS_OEP = 730           # plaza aprobada sin convocar
+DIAS_ESPERA = 120        # bases publicadas con el plazo sin abrir
 MAX_PASOS = 12
 
 # Lo que suele venir después. Solo en oposiciones: un concurso de méritos o una
@@ -230,22 +231,33 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
     ultimo = grupo[-1]
     tipo_ia = _mas_comun([i.process_type for i in grupo]) or "otro"
     publico = tipo_ia not in _OFERTAS
+    cerrada = next((porque.marcas_de(i) for i in reversed(grupo) if porque.marcas_de(i)),
+                   {}).get("cerrada", False)
     # Solo las ofertas de empresas y colegios. Un proceso público sigue vivo con
     # el plazo cerrado, y la IA llama «caducado» a eso (Canal, Cádiz, Ceuta…).
-    if ficha.get("caducado") and not publico:
+    if ficha.get("caducado") and not publico and not cerrada:
         return None
     fase = next((i.fase for i in reversed(grupo) if i.fase), "otro")
     movido = max(p["f"] for p in pasos)
 
-    # Plazos. `pide` = para apuntarse; `tramite` = para quien ya está dentro.
-    para_pedir = [i for i in grupo if not publico or i.fase == "convocatoria"]
-    otros = [i for i in grupo if i not in para_pedir]
-    if ficha.get("se_puede_pedir") is False:
-        para_pedir, otros = [], grupo
+    # Plazos. `pide` = para apuntarse; `tramite` = para quien ya está dentro. El que
+    # el programa ha visto en el anuncio vale aunque ya vayan por otra fase.
+    para_pedir = [i for i in grupo if not publico or i.fase == "convocatoria"
+                  or porque.marcas_de(i).get("pide")]
+    # Las páginas vigiladas repiten el plazo de apuntarse años después: un plazo que
+    # ya había pasado al verlo no es un trámite, y tapaba el bueno (15/10/2026).
+    otros = [i for i in grupo if i not in para_pedir
+             and (_iso(i.deadline_inscripcion) or "9999") >= _visto(i).date().isoformat()]
     pide, tramite = _mejor_plazo(para_pedir), _mejor_plazo(otros)
     f_pide = _iso(pide.deadline_inscripcion) if pide else None
     f_tramite = _iso(tramite.deadline_inscripcion) if tramite else None
-    calculado = bool((pide or tramite) and (pide or tramite).deadline_estimated)
+    c_pide, c_tramite = (bool(x and x.deadline_estimated) for x in (pide, tramite))
+    # Vuelven a convocar con el mismo nombre y sin fecha: la vieja no dice nada.
+    if f_pide and any(
+            i.fase == "convocatoria" and not i.deadline_inscripcion
+            and "[snapshot" not in i.titulo and _visto(i).date().isoformat() > f_pide
+            for i in grupo):
+        f_pide = None
     # Si el último trámite es de hace mucho, no dice nada.
     if f_tramite and f_tramite < movido:
         f_tramite = None
@@ -254,28 +266,53 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
     escrita = _iso(ficha.get("fecha_limite"))
     if escrita in calculadas:
         escrita = None
-    if f_tramite and calculado:
+    if f_tramite and c_tramite:
         escrita = _hasta_escrito(pasos) or escrita
-    if escrita and not f_pide and escrita >= movido and (not f_tramite or calculado):
-        f_tramite, calculado = escrita, False
+    if escrita and escrita >= movido and (f_pide or "") < movido and (
+            not f_tramite or c_tramite):
+        if publico:
+            f_tramite, c_tramite = escrita, False
+        else:  # en una oferta no hay nadie «dentro»
+            f_pide, c_pide = escrita, False
 
     oep = _mas_comun([i.categoria for i in grupo]) == "oep"
+    espera = next((porque.marcas_de(i)["espera"] for i in reversed(grupo)
+                   if porque.marcas_de(i).get("espera")), None)
+    if oep or f_pide or fase not in ("convocatoria", "otro"):
+        espera = "oep" if oep and not f_pide else None
     # Cada aviso por separado, para que `$` sea el final de la dirección.
     sin_cierre = any(re.search(p, normalize(f"{i.titulo} {i.url}").strip())
                      for p in conf.get("sin_cierre", ()) for i in grupo)
-    sin_fecha_hasta = None
-    if sin_cierre:
-        sin_fecha_hasta = "9999-12-31"
-    elif not f_pide and not f_tramite and not oep and fase == "convocatoria" and (
-            ficha.get("se_puede_pedir") is not False):
-        sin_fecha_hasta = _mas(movido, DIAS_SIN_FECHA)
     if oep:
         vive = _mas(movido, DIAS_OEP)
+    elif espera:
+        vive = _mas(movido, DIAS_ESPERA)
     elif publico:
         vive = _mas(movido, DIAS_POR_FASE.get(fase, 120))
     else:
         vive = f_pide or movido
     vive = max(filter(None, (vive, f_tramite)))
+    # Los cambios que no cuentan nada no cuentan tampoco como «lo último».
+    ultimo_dicho = next((i for i in reversed(grupo) if i.change_substantive is not False), ultimo)
+    visto = max(_visto(i) for i in grupo if _cuenta(i, grupo))
+    try:
+        dice = porque.calendario(porque.Hechos(
+            movido=movido, vive=vive, visto=visto.date().isoformat(), publico=publico,
+            fase=next((i.fase for i in reversed(grupo) if i.fase not in (None, "otro")),
+                      next((i.fase for i in grupo if i.fase), None)),
+            pide=f_pide, calculada=c_pide,
+            comprobada=bool(f_pide and pide and porque.marcas_de(pide).get("pide") == f_pide),
+            tramite=f_tramite, tramite_calculado=c_tramite,
+            leido=any(porque.leido(i) for i in grupo),
+            sin_leer=not (ultimo_dicho.enriched_version or ultimo_dicho.fase
+                          or porque.marcas_de(ultimo_dicho).get("pide")),
+            la_ia_dice_no=ficha.get("se_puede_pedir") is False or bool(ficha.get("caducado")),
+            interna=any(porque.es_interna(i) for i in grupo),
+            cerrada=cerrada, siempre=sin_cierre, espera=espera,
+        ))
+    except Exception as exc:  # no saberlo no puede ser quitarla del panel
+        logger.error("panel: sin veredicto para %s: %s", ultimo.url, exc)
+        dice = porque.FALLO
 
     nombre = next((n for n, p in perfil.mismo_proceso
                    if any(re.search(p, normalize(f"{i.titulo} {i.url}")) for i in grupo)), None)
@@ -293,12 +330,17 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
     paginas = Counter(_pagina(i.url) for i in grupo)
     tope = max(paginas.values())
     url = next(i.url for i in reversed(grupo) if paginas[_pagina(i.url)] == tope)
-    abierto = next((i for i in reversed(grupo) if i.next_action), None)
     bases = next((_http(i.url_bases) for i in reversed(grupo) if _http(i.url_bases)), None)
     inscripcion = next(
         (_http(i.url_inscripcion) for i in reversed(grupo) if _http(i.url_inscripcion)), None)
     requisitos = next((i.requisitos_clave for i in reversed(grupo) if i.requisitos_clave), [])
-    visto = max(_visto(i) for i in grupo if _cuenta(i, grupo))
+    # Qué hacer, con para quién es, en los días en que se puede hacer.
+    fechas = {t["f"] for t in dice if "f" in t}
+    accion = next((i.next_action for i in reversed(grupo) if i.next_action
+                   and porque.cuadra(i.next_action, fechas, movido)), None)
+    for t in dice:
+        if accion and "a" in t and ("f" in t or t["e"] == "sinfecha"):
+            t["m"] = porque.para_quien(t["a"], accion)
     p = {
         "id": grupo[0].id_hash[:10],
         "ids": sorted({i.id_hash[:10] for i in grupo}),
@@ -308,21 +350,17 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
         "lugar": ficha.get("lugar"),
         "tipo": conf.get("tipos", {}).get(tipo_ia, conf.get("tipo_defecto", "")),
         "encaje": ficha.get("encaje") or [],
-        "publico": publico,
+        "dice": dice,
         "pide": f_pide,
         "tramite": f_tramite,
-        "calculado": calculado and bool(f_pide or f_tramite),
-        "sin_fecha_hasta": sin_fecha_hasta,
+        "calculado": c_pide if f_pide else bool(f_tramite and c_tramite),
         "sin_cierre": sin_cierre,
-        "oep": oep,
-        "vive": vive,
         "movido": movido,
         "visto": visto.isoformat(timespec="seconds") + "Z",
         "plazas": _mas_comun([i.plazas for i in grupo]),
         "tasa": next((i.tasas_eur for i in reversed(grupo) if i.tasas_eur is not None), None),
         "requisitos": [r for r in requisitos if r][:5],
         "resumen": ficha["detalle"] if "detalle" in ficha else (ultimo.summary or None),
-        "accion": abierto.next_action if abierto and (f_pide or sin_fecha_hasta) else None,
         "sigue": SIGUIENTE.get(fase) if tipo_ia == "oposicion" and not oep else None,
         "url": _http(url),
         "bases": bases if bases != url else None,
@@ -338,15 +376,7 @@ def _cuenta(item: Item, grupo: list) -> bool:
 
 
 def estado(p: dict, hoy: date) -> str:
-    """Lo mismo que `estado()` en `panel/panel.js`: si cambia uno, cambia el otro."""
-    dia = hoy.isoformat()
-    if p.get("pide", "") >= dia:
-        return "abierta"
-    if p.get("sin_fecha_hasta", "") >= dia:
-        return "sinfecha"
-    if p.get("oep") and p["vive"] >= dia:
-        return "venir"
-    return "marcha" if p["vive"] >= dia and (p.get("publico") or p.get("tramite")) else "cerrada"
+    return porque.tramo(p["dice"], hoy)["e"]
 
 
 # ---------------------------------------------------------------------------
@@ -354,8 +384,14 @@ def estado(p: dict, hoy: date) -> str:
 # ---------------------------------------------------------------------------
 
 def cargar(storage: Storage) -> list:
-    """Grupos de avisos relevantes, del más antiguo al más nuevo."""
-    return juntar([i for i in storage.iter_full_items() if i.is_relevant is not False])
+    """Grupos de avisos relevantes, del más antiguo al más nuevo, cada uno con lo que
+    el programa ha comprobado en su texto."""
+    items = [i for i in storage.iter_full_items() if i.is_relevant is not False]
+    vistos = storage.get_porques()
+    for i in items:
+        # De las páginas vigiladas se guarda el texto: se puede mirar ahora.
+        i.extra["porque"] = vistos.get(i.id_hash) or porque.marcas(i, i.raw_text or "")
+    return juntar(items)
 
 
 def procesos(storage: Storage, hoy: date) -> tuple:
@@ -370,6 +406,7 @@ def procesos(storage: Storage, hoy: date) -> tuple:
             continue
         if p:
             (cerrados if estado(p, hoy) == "cerrada" else vivos).append(p)
+            p["dice"] = [t for t in p["dice"] if t.get("h", "9999") >= hoy.isoformat()]
     for lista in (vivos, cerrados):
         lista.sort(key=lambda p: p["visto"], reverse=True)
     return vivos, cerrados

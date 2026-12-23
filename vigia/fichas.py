@@ -22,6 +22,7 @@ from datetime import date
 from typing import Optional
 
 from vigia import enricher, procesos
+from vigia.plazos import fecha_escrita
 from vigia.profile import get_active_profile
 from vigia.storage import Storage
 
@@ -84,22 +85,6 @@ def _numeros(texto: str) -> set:
     return {n.lstrip("0") for n in re.findall(r"\d+", texto)}
 
 
-_MESES = ("enero febrero marzo abril mayo junio julio agosto septiembre octubre "
-          "noviembre diciembre").split()
-
-
-def _fecha_escrita(fecha: object, entrada: str) -> Optional[str]:
-    """La fecha, solo si está escrita tal cual en los datos."""
-    try:
-        d = date.fromisoformat(str(fecha))
-    except ValueError:
-        return None
-    formas = (rf"\b0?{d.day} de {_MESES[d.month - 1]}(?: de {d.year})?\b",
-              rf"\b0?{d.day}[/-]0?{d.month}[/-](?:{d.year}|{d.year % 100})\b",
-              rf"\b{d.isoformat()}\b")
-    return d.isoformat() if any(re.search(f, entrada, re.I) for f in formas) else None
-
-
 def validar(datos: dict, entrada: str, n_pasos: int) -> dict:
     """Se queda con lo que cumple; lo demás, como si la IA no lo hubiera dicho."""
     permitidos = _numeros(entrada)
@@ -120,7 +105,7 @@ def validar(datos: dict, entrada: str, n_pasos: int) -> dict:
         "se_puede_pedir": datos.get("se_puede_pedir") if isinstance(
             datos.get("se_puede_pedir"), bool) else None,
         "caducado": datos.get("caducado") is True,
-        "fecha_limite": _fecha_escrita(datos.get("fecha_limite"), entrada),
+        "fecha_limite": fecha_escrita(datos.get("fecha_limite"), entrada),
         "encaje": [k for k in datos.get("encaje") or [] if k in claves],
         "detalle": texto(datos.get("detalle"), 220),
         "pasos": None,

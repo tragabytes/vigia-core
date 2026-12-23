@@ -39,6 +39,7 @@ from urllib.parse import urlparse
 
 import requests
 
+from vigia import porque
 from vigia.config import USER_AGENT
 from vigia.plazos import cierre_segun_texto
 from vigia.profile import get_active_profile
@@ -201,6 +202,8 @@ def enrich(items: list[Item]) -> list[Item]:
                 "Enricher: fallo al enriquecer [%s] %s: %s",
                 item.source, item.titulo[:60], exc,
             )
+    for item in items:
+        _apuntar(item)
 
     logger.info(
         "Enricher v2: %d/%d items enriquecidos (%d fallidos)",
@@ -211,6 +214,52 @@ def enrich(items: list[Item]) -> list[Item]:
         _log_uso("Testigo", uso_testigo, TESTIGO)
         logger.info("Testigo: %d discrepancias en %d items", discrepancias, len(items))
     return items
+
+
+def _apuntar(item: Item) -> None:
+    """Deja en el item lo que se puede comprobar en lo leído, haya contestado la IA o
+    no (spec 006). El plazo, solo en su propia página: la IA abre también otras."""
+    extra = item.extra or {}
+    propia = item.url.split("#")[0]
+    abiertas = extra.get("paginas") or []
+    suyo = "\n".join([extra.get("raw_text") or ""]
+                     + [t for url, t in abiertas if url.split("#")[0] == propia])
+    visto = {"leido": False, **porque.marcas(item, suyo)}
+    if any(porque.se_ha_leido(item.titulo, t) for _, t in abiertas):
+        visto["leido"] = True
+    item.extra = {**extra, "porque": porque.juntar_marcas(visto, extra.get("porque") or {})}
+
+
+def contar_plazos(storage: Storage, hoy: Optional[date] = None, limite: int = 20) -> int:
+    """Lee los anuncios de BOE y BOCM sin fecha de cierre y cuenta su plazo, sin IA.
+
+    El 22/12/2026 la IA estaba sin saldo y una plaza con «veinte (20) días naturales»
+    escritos salió como si no hubiera plazo. Cada anuncio se lee una vez; si no se
+    puede abrir, se vuelve a intentar al día siguiente. Devuelve cuántos plazos."""
+    hoy = hoy or date.today()
+    desde = hoy - timedelta(days=porque.DIAS_SIN_FECHA)
+    vistos, textos = storage.get_porques(), storage.get_textos()
+    faltan = [
+        i for i in storage.iter_full_items()
+        if i.source in ("boe", "bocm") and i.is_relevant is not False
+        and not i.deadline_inscripcion and i.fase in (None, "convocatoria")
+        and i.fecha >= desde and not (vistos.get(i.id_hash) or {}).get("leido")
+    ]
+    contados = 0
+    for item in faltan[-limite:]:
+        texto = textos.get(item.id_hash) or ""
+        if not porque.se_ha_leido(item.titulo, texto):
+            texto = _fetch_body_full(item.url)
+        visto = porque.marcas(item, texto)
+        if visto:
+            storage.guardar_porque(item.id_hash, visto)
+        if visto.get("pide"):
+            contados += 1
+            logger.info("Plazo contado sin IA: %s → %s", item.titulo[:80], visto["pide"])
+    if faltan:
+        logger.info("Plazos sin IA: %d anuncios sin fecha, %d contados",
+                    len(faltan[-limite:]), contados)
+    return contados
 
 
 def _no_sin_abrir(item: Item, data: dict) -> bool:
@@ -377,10 +426,15 @@ def enrich_pending(
 
     enriched = enrich(enrichable)
     n = 0
+    vistos = storage.get_porques()
     for item in enriched:
         if item.enriched_version is not None:
             storage.update_enrichment(item)
             n += 1
+        # Lo que conteste la IA no borra un plazo que ya se había comprobado.
+        visto = porque.juntar_marcas(vistos.get(item.id_hash, {}), porque.marcas_de(item))
+        if visto:
+            storage.guardar_porque(item.id_hash, visto)
     logger.info(
         "Enricher: %d/%d items recibieron enriquecimiento v%d",
         n, len(pending), ENRICHMENT_VERSION,
@@ -506,6 +560,8 @@ def _enrich_one(client, item: Item, uso: Optional[dict] = None,
                     else:
                         url = (block.input or {}).get("url", "")
                         result_text = _run_fetch_url(url)
+                        if not result_text.startswith("ERROR"):
+                            item.extra.setdefault("paginas", []).append((url, result_text))
                     tool_results.append({
                         "type": "tool_result",
                         "tool_use_id": block.id,

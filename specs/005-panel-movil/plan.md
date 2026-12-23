@@ -128,7 +128,7 @@ Por orden: reglas del perfil (`mismo_proceso`, corregidas) → centro, puesto y 
 |---|---|
 | Abierta (verde) | Fase de convocatoria y plazo sin vencer; o bolsa que el perfil declara siempre abierta |
 | Sin fecha de cierre (verde, sin cifra) | Oferta vista hace menos de 45 días y sin plazo |
-| En marcha (ámbar) | Proceso público con algún movimiento en 120 días |
+| En marcha (gris desde la spec 006; antes, ámbar) | Proceso público con algún movimiento en 120 días |
 | Por venir (gris) | Plaza aprobada sin convocatoria |
 | Cerrada | El resto |
 

@@ -28,6 +28,11 @@ Estructura HTML:
     </tbody>
   </table>
 
+Debajo del listado hay una tabla de detalle por proceso, enlazada con un ancla
+(`#PI-03/2024`), con el plazo de instancias y el turno aunque ya vayan por otra
+fase. El 23/12/2026 se avisó como nueva una plaza cerrada en marzo de 2025 y solo
+para personal de la casa: lo decía esa tabla, que nadie leía (spec 006).
+
 Hoy (2026-05-24) el listado contiene 1 proceso vivo: "Técnico/a de
 Emergencias Sanitarias" (PI-02/2025) — no es Enfermería del Trabajo y el
 filtro fast-keyword lo descarta. El parser está listo para cuando aparezca
@@ -40,7 +45,7 @@ import logging
 import re
 from datetime import date
 from typing import Optional
-from urllib.parse import urljoin
+from urllib.parse import unquote, urljoin, urlsplit
 
 import requests
 
@@ -77,6 +82,15 @@ _PLAZO_HASTA_RE = re.compile(
     r"hasta\s+el\s+(\d{1,2})\s+de\s+([a-záéíóú]+)\s+de\s+(\d{4})",
     re.IGNORECASE,
 )
+# Cierre en la tabla de detalle: «…hasta el 25 de marzo de 2025», «hasta el día
+# 23/12/2026», «hasta 14/07/2023». Sin año no vale.
+_CIERRE_RE = re.compile(
+    r"\b(?:hasta(?:\s+el)?|al)(?:\s+día)?\s+"
+    r"(?:(\d{1,2})\s+de\s+([a-záéíóú]+)\s+de\s+(\d{4})|(\d{1,2})/(\d{1,2})/(\d{4}))",
+    re.IGNORECASE,
+)
+# La misma casilla cuenta a veces el plazo de otra cosa.
+_OTRO_PLAZO_RE = re.compile(r"subsanaci|alegaci|\blistas?\b|\blistados?\b", re.IGNORECASE)
 
 
 class LasRozasSource(Source):
@@ -105,6 +119,7 @@ class LasRozasSource(Source):
         items: list[RawItem] = []
         seen_urls: set[str] = set()
 
+        detalles = _detalles(soup)
         rows = soup.select("table tbody tr")
         if not rows:
             # Pasó el 16, 19 y 21/12/2026: la web contesta 200 con la página sin
@@ -164,11 +179,48 @@ class LasRozasSource(Source):
                 title=title,
                 date=pub_date,
                 text=row_text,
+                # Las fechas del detalle no van a `date`: quedaría por debajo de
+                # `since_date` y el aviso desaparecería.
+                extra={"porque": detalles.get(unquote(urlsplit(url).fragment))},
             ))
             logger.info("Las Rozas match: %s", title[:90])
 
         logger.info("Las Rozas: %d items relevantes", len(items))
         return items
+
+
+def _detalles(soup) -> dict:
+    """`{"PI-03/2024": lo comprobado}`, con las claves de `porque.marcas`."""
+    out = {}
+    for tabla in soup.select("table"):
+        ancla = tabla.select_one("thead a[name]")
+        if not ancla:
+            continue
+        filas = [[td.get_text(" ", strip=True) for td in tr.find_all("td")]
+                 for tr in tabla.select("tbody tr")]
+        datos = {normalize(f[0]): f[1] for f in filas if len(f) == 2}
+        plazo = next((v for k, v in datos.items() if k.startswith("fecha limite")), "")
+        turno = normalize(datos.get("turno", ""))
+        visto = {"leido": True}
+        if "promocion interna" in turno and "libre" not in turno:
+            visto["interna"] = True
+        if "no esta abierto" in normalize(plazo):
+            visto["espera"] = "boe" if re.search(r"\bBOE\b", plazo) else "nada"
+        elif not _OTRO_PLAZO_RE.search(plazo) and _cierre(plazo):
+            visto["pide"] = _cierre(plazo)
+        out[unquote(ancla["name"])] = visto
+    return out
+
+
+def _cierre(plazo: str) -> Optional[str]:
+    m = _CIERRE_RE.search(plazo)
+    if not m:
+        return None
+    dia, mes, anio = m.group(1, 2, 3) if m.group(1) else m.group(4, 5, 6)
+    try:
+        return date(int(anio), _MESES_ES.get(mes.lower()) or int(mes), int(dia)).isoformat()
+    except ValueError:  # un mes mal escrito o un 31 de febrero
+        return None
 
 
 def _try_parse_pub_date(plazo_text: str) -> Optional[date]:

@@ -8,22 +8,32 @@ Lo que arregla del formato de siempre, visto en los mensajes de oct-dic 2026:
 - títulos oficiales de 500 caracteres;
 - cierres ya pasados («cerrado hace 491 días») junto a un plazo abierto;
 - lo urgente iba donde cayera: ahora, primero lo que antes cierra.
+
+Desde la spec 006 la primera línea dice si puede apuntarse, con las mismas palabras
+que el panel (`vigia/porque.py`). Si de un aviso no hay veredicto, sale como antes.
 """
 from __future__ import annotations
 
+import json
 import re
+from collections import Counter
 from datetime import date
+from pathlib import Path
 from typing import Optional
 
 from vigia import notifier as n
+from vigia import porque
 from vigia.config import normalize
 from vigia.profile import get_active_profile
 from vigia.storage import Item
 
 MAX_TITULO = 180
 MAX_ENLACES = 5
-# Avisos que están en el panel (id_hash[:10]); lo rellena main tras exportarlo.
+# Avisos que están en el panel (id_hash[:10]), y el proceso de cada uno si tiene
+# veredicto. Los rellena main con `leer_panel` tras exportarlo.
 EN_PANEL: set = set()
+PROCESOS: dict = {}
+ICONOS = {"si": "🟢", "nolose": "🟡"}  # lo demás, ⚪️: no es para apuntarse
 
 _TIPOS = {**n.PROCESS_TYPE_LABEL, "lectorado": "Lectorado", "auxiliar":
           "Auxiliar de conversación", "privada": "Colegio privado o concertado",
@@ -41,6 +51,18 @@ _PREAMBULO_RE = re.compile(
 _REFERENTE_RE = re.compile(
     r"^[\s–—-]*Resolución\b.{0,300}?,\s*referente a la\s+", re.IGNORECASE | re.DOTALL,
 )
+
+
+def leer_panel(carpeta) -> None:
+    """El mensaje sale de lo que ha escrito el panel: dicen lo mismo, y solo se enlaza
+    lo que de verdad está allí."""
+    global EN_PANEL, PROCESOS
+    vivos, cerrados = (
+        json.loads((Path(carpeta) / f"{f}.json").read_text(encoding="utf-8"))
+        for f in ("procesos", "cerrados"))
+    EN_PANEL = {i for p in vivos for i in p["ids"]}
+    PROCESOS = {i: p for p in vivos + cerrados if p["dice"] != porque.FALLO
+                for i in p["ids"]}
 
 
 def titulo_corto(titulo: str) -> str:
@@ -71,11 +93,16 @@ def _abierto(item: Item, today: date) -> bool:
 def agrupar(items: list[Item], today: date) -> list[tuple[Optional[str], list[Item]]]:
     """Junta los avisos de un mismo proceso y ordena: primero lo que antes
     cierra; lo que no tiene plazo abierto, detrás y en el orden en que llegó.
-    Devuelve (nombre del proceso o None, avisos)."""
+    Devuelve (nombre del proceso o None, avisos). Lo que está en el panel se junta
+    como allí, que tiene más reglas."""
     reglas = [(re.compile(p), nombre)
               for nombre, p in get_active_profile().mismo_proceso]
     grupos: dict = {}
     for item in items:
+        p = PROCESOS.get(item.id_hash[:10])
+        if p:
+            grupos.setdefault(p["id"], (p["titulo"], []))[1].append(item)
+            continue
         texto = normalize(f"{item.titulo} {item.url}")
         nombre = next((nombre for r, nombre in reglas if r.search(texto)), None)
         grupos.setdefault(nombre or item.id_hash, (nombre, []))[1].append(item)
@@ -138,6 +165,12 @@ def bloque(nombre: Optional[str], grupo: list[Item], today: date) -> list[str]:
         if item.summary:
             out.append(f"<i>{e(item.summary)}</i>")
 
+    out.append(_enlaces(grupo))
+    return out
+
+
+def _enlaces(grupo: list[Item]) -> str:
+    e, item = n._escape, grupo[0]
     enlaces: dict = {item.url: _fuente(item)}
     # Bases e inscripción, solo las del principal: las demás del grupo pueden ser
     # de otra administración.
@@ -146,26 +179,132 @@ def bloque(nombre: Optional[str], grupo: list[Item], today: date) -> list[str]:
             enlaces.setdefault(url, texto)
     for i in grupo[1:]:
         enlaces.setdefault(i.url, _fuente(i))
-    pintados = [
-        '<a href="{}">{}</a>'.format(e(url).replace('"', "&quot;"), e(texto))
-        for url, texto in list(enlaces.items())[:MAX_ENLACES]
-    ]
+    pintados, usados = [], Counter()
+    for url, texto in list(enlaces.items())[:MAX_ENLACES]:
+        usados[texto] += 1
+        if usados[texto] > 1:
+            texto = f"{texto} ({usados[texto]})"
+        pintados.append('<a href="{}">{}</a>'.format(e(url).replace('"', "&quot;"), e(texto)))
     if len(enlaces) > MAX_ENLACES:
         pintados.append(f"y {len(enlaces) - MAX_ENLACES} más en el panel")
     en_panel = next((i.id_hash[:10] for i in grupo if i.id_hash[:10] in EN_PANEL), None)
     if en_panel:
         base = e(get_active_profile().dashboard_url).replace('"', "&quot;")
         pintados.append(f'<a href="{base}#p/{en_panel}">Ver en el panel</a>')
-    out.append("🔗 " + " · ".join(pintados))
+    return "🔗 " + " · ".join(pintados)
+
+
+# ---------------------------------------------------------------------------
+# Con veredicto (spec 006)
+# ---------------------------------------------------------------------------
+
+def _veredicto(grupo: list[Item], today: date) -> Optional[tuple]:
+    """(proceso, lo que se dice de él hoy), o None si no hay veredicto."""
+    p = PROCESOS.get(grupo[0].id_hash[:10])
+    return (p, porque.tramo(p["dice"], today)) if p else None
+
+
+def _es_nuevo(p: dict, items: list[Item]) -> bool:
+    """¿Todo lo que se sabe de este proceso ha llegado hoy?"""
+    return set(p["ids"]) <= {i.id_hash[:10] for i in items}
+
+
+def _ya_cerrado(p: dict, t: dict, items: list[Item]) -> bool:
+    """Cerrado la primera vez que se ve: una línea al final, no un aviso más."""
+    return t["k"] == "no" and _es_nuevo(p, items)
+
+
+def _aviso(p: dict, t: dict, grupo: list[Item], today: date, nuevo: bool) -> list[str]:
+    e, item = n._escape, grupo[0]
+    # Un cambio que no se ha podido explicar no se da por bueno ni por malo.
+    sin_explicar = not any(i.change_summary for i in grupo) and any(
+        (i.extra or {}).get("detected_by") == "detail_watcher" for i in grupo)
+    icono = "🟡" if sin_explicar else ICONOS.get(t["k"], "⚪️")
+    out = [f"{icono} <b>{e(t['d'][0])}</b> {e(t['d'][1])}", f"<b>{e(p['titulo'])}</b>"]
+    quien = p.get("quien") or item.organismo
+    if quien:
+        out.append(f"🏛️ {e(quien)}")
+
+    novedad = next((i.change_summary for i in grupo if i.change_summary), None)
+    if sin_explicar:
+        novedad = "La página de esta convocatoria, que ya conocías, ha cambiado"
+    elif not novedad and not nuevo:
+        direcciones = {i.url for i in grupo}
+        novedad = next((x["t"] for x in p["pasos"] if x.get("u") in direcciones), None)
+    if novedad and novedad != p["titulo"]:
+        out.append(f"🔄 {e(novedad)}")
+    fechas = {t["f"]} if "f" in t else set()
+    accion = next((i.next_action for i in grupo if i.next_action
+                   and porque.cuadra(i.next_action, fechas, today.isoformat())), None)
+    if accion and "a" in t:
+        out.append(f"🎯 {e(porque.para_quien(t['a'], accion))}")
+    elif t["k"] in ("info", "nolose") and item.summary and porque.leido(item):
+        out.append(f"<i>{e(item.summary)}</i>")  # para decidir si merece abrirlo
+
+    # En un paso más de algo ya avisado, esto ya se dijo.
+    if nuevo or t["k"] == "si":
+        datos = []
+        if item.process_type:
+            datos.append(_TIPOS.get(item.process_type, item.process_type))
+        if item.plazas:
+            datos.append("1 plaza" if item.plazas == 1 else f"{item.plazas} plazas")
+        if item.tasas_eur:  # el importe no se parte en dos líneas
+            datos.append(n._format_eur(item.tasas_eur).replace("€", "\u00a0€") + " de tasa")
+        if (item.extra or {}).get("state"):
+            datos.append(item.extra["state"])
+        if datos:
+            out.append("📊 " + e(" · ".join(datos)))
+    out.append(_enlaces(grupo))
     return out
+
+
+def _linea_final(p: dict, t: dict) -> str:
+    e = n._escape
+    base = e(get_active_profile().dashboard_url).replace('"', "&quot;")
+    corto = "" if p["corto"] in p["titulo"] else f" ({e(p['corto'])})"
+    return (f"⚪️ <b>{e(t['d'][0])}</b> {e(t['d'][1])} "
+            f'<a href="{base}#p/{p["id"]}">{e(p["titulo"])}</a>{corto}')
+
+
+def _orden(grupo: list[Item], v: Optional[tuple], today: date) -> tuple:
+    """Primero lo que se puede pedir y antes cierra; luego lo que no se sabe."""
+    if not v:
+        return (0, grupo[0].deadline_inscripcion) if _abierto(grupo[0], today) else (3, "9999")
+    t = v[1]
+    return ({"si": 0, "nolose": 1}.get(t["k"], 2 if "f" in t else 3), t.get("f", "9999"))
+
+
+def solo_ya_cerrados(items: list[Item], today: date) -> bool:
+    """¿Es lo único del día algo que ya estaba cerrado? No merece que suene."""
+    vs = [_veredicto(grupo, today) for _, grupo in agrupar(items, today)]
+    return bool(vs) and all(v and _ya_cerrado(*v, items) for v in vs)
+
+
+def recordatorio(rem, p: dict, today: date) -> bool:
+    """Pone en un recordatorio la fecha y el veredicto de su proceso. False si ya no
+    hay ninguna fecha que recordar."""
+    t = porque.tramo(p["dice"], today)
+    if "f" not in t:
+        return False
+    rem.deadline_inscripcion, rem.titulo = t["f"], p["titulo"]
+    rem.organismo = p.get("quien") or rem.organismo
+    rem.veredicto = (ICONOS.get(t["k"], "⚪️"), *t["d"])
+    return True
 
 
 def bloques(items: list[Item], today: date) -> list[list[str]]:
-    out = []
-    for nombre, grupo in agrupar(items, today):
+    out, cerrados = [], []
+    grupos = [(nombre, grupo, _veredicto(grupo, today))
+              for nombre, grupo in agrupar(items, today)]
+    for nombre, grupo, v in sorted(grupos, key=lambda g: _orden(g[1], g[2], today)):
         try:
-            out.append(bloque(nombre, grupo, today))
+            if v and _ya_cerrado(*v, items):
+                cerrados.append(_linea_final(*v))
+            elif v:
+                out.append(_aviso(*v, grupo, today, _es_nuevo(v[0], items)))
+            else:
+                out.append(bloque(nombre, grupo, today))
         except Exception as exc:
             n.logger.error("No se pudo formatear el grupo de %s: %s", grupo[0].url, exc)
             out.extend(n._safe_block(n._format_item, i, today) for i in grupo)
-    return out
+    return out + ([cerrados] if cerrados else [])
