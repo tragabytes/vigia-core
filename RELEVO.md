@@ -14,6 +14,10 @@ Lee, por este orden:
 
 **Estado (22/12).** Revisión nocturna (spec 004) publicada en la v0.19.0, y lo que contestó Laureano por la mañana en la **v0.20.0** (D93-D98): mensaje claro en los dos bots; en enfermería, varias especialidades, seguimiento 365 días, calendario del Canal y plazas sin especialidad; en docencia, 18 ofertas de TES rescatadas. **Todo desplegado**: núcleo [#79](https://github.com/tragabytes/vigia-core/pull/79) con su etiqueta, [docencia #65](https://github.com/tragabytes/vigia-docencia/pull/65) y [enfermería #64](https://github.com/tragabytes/vigia-enfermeria/pull/64), con el CI en verde. No queda ningún PR abierto. El primer daily con esta versión es el del 23/12.
 
+**Dailies del 23/12, leídos (v0.22.3): bien los dos.** Enfermería avisó de la EGOA (31 plazas, cierra el 21/1) y de la plaza de Las Rozas («Solo promoción interna»); docencia, 26 avisos y ningún error. El BOE se leyó en los dos y las issues #58 y #64 se cerraron solas el 22/12. El BOCM no conectó del todo en enfermería.
+- **Fallo encontrado y arreglado en la v0.23.0** (D121, D122): las 18 ofertas de TES se habían quedado sin su plazo.
+- **Comprobar en el daily del 24/12**: docencia, 18 líneas `Se vuelve a resumir: …`, las ofertas de TES con plazo en el panel y sin repetir en Telegram; enfermería, el BOCM del 23/12 y el resumen de San Fernando de Henares (el 23/12 la IA no pudo abrir la página).
+
 **Publicado el 22/12 por la tarde: v0.21.0** (D99-D108), en los dos bots. Trae la issue de salud solo por averías, la EGOA, el prompt de docencia, la promoción interna sin descartar, el panel sin las cuatro fuentes que no leen nada y el primer cambio de una página explicado. Laureano pidió no esperar a los dailies del 23/12, así que ese es su primer daily, y también el primero de la v0.20.0.
 - **Qué comprobar en el primer daily con v0.21.0**: enfermería, `Se vuelve a preguntar a la IA por …BOE-A-2026-26700` y el aviso de la EGOA (31 plazas, cierra el 21/1/2027); que las issues #58 y #64 se cierren solas; docencia, en la siguiente publicación de listados de interinos, `listado del … con N especialidades` y ningún aviso si no están las nuestras.
 - **En febrero**: quitar `volver_a_preguntar` del perfil de enfermería.
@@ -29,18 +33,6 @@ Lee, por este orden:
 - De la lista de abajo ya llegaron, por tanto, el calendario del Canal, San Fernando de Henares y las ofertas de TES.
 - **EGOA** (BOE-A-2026-26700): se le quitó el «no» y espera a la IA hasta el 27/12 (el relevo del bot dice 28: vale este). El panel ya la enseña, pero con cierre el **22/1/2027**, estimación vieja de la IA: el bueno es el **21/1**. Se corrige sola al resumirse; comprobarlo.
 - En enfermería el BOE no conectó (3 errores), y fallaron Las Rozas y 2 lecturas de universidades. El BOE se pide 3 días hacia atrás.
-
-**Empieza por aquí: comprobar los dailies del 23/12** (enfermería a las 9:00 y docencia a las 9:05, hora de Madrid) y contar a Laureano cómo salieron:
-- Los dos: el mensaje sale con el formato nuevo (`🔗 [BOE] · …`) y `Telegram: mensaje enviado a N/N`.
-- Enfermería: `canal_isabel_ii_calendario 1 raw items, 0 errores` (llega un aviso con las notas definitivas de la convocatoria 245) y más páginas en el DetailWatcher (unas 7).
-- Enfermería: puede llegar «Diplomado Universitario de Enfermería (DUE)» de **Las Rozas** (PI-03/2024): son 2 plazas de **promoción interna**, en fase de admitidos. Está bien que llegue: Laureano no quiere descartarlas (D105).
-- Enfermería: llega la **plaza de San Fernando de Henares** (BOCM del 22/12, n.º 84: 1 plaza de Enfermero/a, laboral fijo con contrato de relevo) con cierre hacia el **11/1/2027**. Es la primera sin especialidad; el simulacro del CI ya la encontró.
-- Docencia: 18 ofertas de TES con su plazo.
-- Los dos: que **el BOE se lea**. El 22/12 no conectó en el daily de docencia ni en el CI de enfermería (`ConnectTimeoutError`), pero sí en el daily de enfermería: depende del servidor de GitHub que toque. El bot pide los 3 últimos días, así que un corte suelto no pierde nada; si dura 3 días, sí, y saltará la issue de avería.
-- **Issues de salud abiertas, revisadas el 22/12** (las cuatro webs respondían 200 desde la nube de Claude):
-  - **docencia #64: fallo real de un día.** El daily no leyó BOE, Cervantes ni Colegios.es. Se cierra sola si el 23/12 responden todas.
-  - **enfermería #58: falsa alarma.** El ISCIII se leyó bien a las 08:01 (`1 raw items, 0 errores`); lo que falló fue la comprobación de después (un solo intento, 10 s). Lleva abierta desde el 19/12 porque solo se cierra si **todas** las fuentes responden a la vez, y cada día falla una distinta. Con la v0.21.0 se cierra sola si no hay ninguna avería de 3 días.
-- Al terminar, marcar lo hecho en el `tasks.md` de la spec 004.
 
 **Propuesto el 22/12: panel nuevo para el móvil** ([`specs/005-panel-movil/`](specs/005-panel-movil/spec.md)), un solo diseño para los dos bots, con maqueta que se puede tocar y [plan detallado](specs/005-panel-movil/plan.md) (qué se pierde y revisión adversarial). Falta el visto bueno para construirlo, después de leer los dailies del 23/12; no se ha tocado nada del panel actual.
 

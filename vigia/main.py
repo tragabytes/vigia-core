@@ -338,6 +338,7 @@ def main() -> None:
     new_items = storage.filter_new(matched)
 
     logger.info("Nuevos (no vistos antes): %d", len(new_items))
+    storage.guardar_textos(new_items)
 
     # --- Fase 3.4: Diff summarizer (Análisis B) ---
     # Para items snapshot (hash-watchers + DetailWatcher) con un snapshot
@@ -418,6 +419,12 @@ def main() -> None:
             for url, corregido in get_active_profile().volver_a_preguntar:
                 if storage.volver_a_preguntar(url, corregido):
                     logger.info("Se vuelve a preguntar a la IA por %s", url)
+            # Lo que una fuente pide resumir otra vez (`extra["volver_a_resumir"]`
+            # = hasta cuándo valen los resúmenes viejos). No se vuelve a avisar.
+            for item in matched:
+                antes_de = (item.extra or {}).get("volver_a_resumir")
+                if antes_de and storage.volver_a_resumir(item, antes_de):
+                    logger.info("Se vuelve a resumir: %s", item.titulo[:80])
             enricher.enrich_pending(
                 storage, solo_sin_resumir=True,
                 excluir=seen_today, limite=20,

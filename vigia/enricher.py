@@ -296,8 +296,8 @@ def enrich_pending(
     BD vía `update_enrichment` y devuelve el nº de items efectivamente
     enriquecidos.
 
-    Importante: los items reconstruidos desde la BD NO traen `raw_text`
-    (no se persiste). Antes de pasarlos al LLM, pre-cargamos el body de
+    Importante: los items reconstruidos desde la BD NO traen `raw_text`, salvo
+    lo que contó la fuente si era corto (`textos_sin_resumir`). Antes de pasarlos al LLM, pre-cargamos el body de
     cada URL llamando a `_fetch_body_full` (whitelist anti-SSRF, sin
     recortar al final) — así los snippets dirigidos pueden hacer su
     trabajo y el LLM recibe la evidencia exacta del match. Sin este
@@ -330,12 +330,18 @@ def enrich_pending(
         len(pending), ENRICHMENT_VERSION,
     )
     fetched = 0
+    textos = storage.get_textos()
     enrichable: list[Item] = []
     preserved = 0
     for item in pending:
         if item.extra is None:
             item.extra = {}
-        if not item.extra.get("raw_text"):
+        if textos.get(item.id_hash):
+            # Lo que contó la fuente el día que se vio; si es poco, más la página.
+            item.extra["raw_text"] = textos[item.id_hash]
+            _precargar(item)
+            fetched += 1
+        elif not item.extra.get("raw_text"):
             body = _fetch_body_full(item.url)
             if body and not body.startswith("ERROR"):
                 item.extra["raw_text"] = body
