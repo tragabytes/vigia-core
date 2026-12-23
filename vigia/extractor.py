@@ -106,6 +106,8 @@ def extract(raw: RawItem) -> Optional[Item]:
         extra["detected_by"] = raw.extra["detected_by"]
     if raw.extra and raw.extra.get("previous_body"):
         extra["previous_body"] = raw.extra["previous_body"]
+    if raw.extra and raw.extra.get("volver_a_resumir"):
+        extra["volver_a_resumir"] = raw.extra["volver_a_resumir"]
 
     # Para items snapshot (hash-watchers + DetailWatcher) persistimos el
     # cuerpo a `item.raw_text` para que el diff_summarizer (Análisis B)

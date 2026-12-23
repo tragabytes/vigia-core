@@ -187,6 +187,12 @@ _DIFF_COLUMNS: list[tuple[str, str]] = [
 ]
 
 
+# Lo que contó la fuente se guarda como mucho lo que dura el reintento de la IA
+# (`enricher.DIAS_DE_REINTENTO`), y solo si es corto.
+DIAS_DE_TEXTO = 30
+MAX_TEXTO_SIN_RESUMIR = 20_000
+
+
 class Storage:
     def __init__(self, db_path: Optional[Path] = None) -> None:
         # Resolución diferida de DB_PATH: si la usáramos como default del
@@ -293,6 +299,16 @@ class Storage:
             CREATE TABLE IF NOT EXISTS lecturas_con_datos (
                 nombre TEXT PRIMARY KEY,
                 fecha  TEXT NOT NULL
+            )
+        """)
+        # Tabla textos_sin_resumir: lo que contó la fuente de un item que la IA
+        # todavía no ha resumido. Sin él, si la API falla ese día se pierde lo
+        # que no está en la página (el plazo de 18 ofertas de TES, 22/12/2026).
+        self._conn.execute("""
+            CREATE TABLE IF NOT EXISTS textos_sin_resumir (
+                id_hash TEXT PRIMARY KEY,
+                texto   TEXT NOT NULL,
+                fecha   TEXT NOT NULL
             )
         """)
         # Tabla fichas: el título corto y demás textos del panel, por proceso
@@ -420,6 +436,8 @@ class Storage:
                 item.id_hash,
             ),
         )
+        self._conn.execute(
+            "DELETE FROM textos_sin_resumir WHERE id_hash = ?", (item.id_hash,))
         self._conn.commit()
 
     def update_change_summary(self, item: Item) -> None:
@@ -624,6 +642,41 @@ class Storage:
             )
         self._conn.commit()
         return len(ids)
+
+    def guardar_textos(self, items: Iterable[Item], hoy: Optional[date] = None) -> None:
+        """Guarda lo que contó la fuente hasta que la IA resuma cada item
+        (`update_enrichment` lo borra). Los textos largos son la propia página,
+        que se vuelve a descargar: no se guardan."""
+        dia = hoy or date.today()
+        self._conn.execute(
+            "DELETE FROM textos_sin_resumir WHERE fecha < ?",
+            ((dia - timedelta(days=DIAS_DE_TEXTO)).isoformat(),),
+        )
+        for item in items:
+            texto = (item.extra or {}).get("raw_text") or ""
+            if 0 < len(texto) <= MAX_TEXTO_SIN_RESUMIR:
+                self._conn.execute(
+                    "INSERT OR REPLACE INTO textos_sin_resumir VALUES (?, ?, ?)",
+                    (item.id_hash, texto, dia.isoformat()),
+                )
+        self._conn.commit()
+
+    def get_textos(self) -> dict[str, str]:
+        return dict(self._conn.execute("SELECT id_hash, texto FROM textos_sin_resumir"))
+
+    def volver_a_resumir(self, item: Item, antes_de: str) -> bool:
+        """Deja pendiente de resumen un item ya resumido antes de `antes_de`
+        (ISO, UTC), con el texto que trae hoy. No lo apunta para avisar. Lo que
+        ya se sabía de él se conserva hasta que la IA conteste."""
+        cur = self._conn.execute(
+            "UPDATE items SET enriched_version = NULL "
+            "WHERE id_hash = ? AND enriched_version IS NOT NULL AND enriched_at < ?",
+            (item.id_hash, antes_de),
+        )
+        self._conn.commit()
+        if cur.rowcount:
+            self.guardar_textos([item])
+        return bool(cur.rowcount)
 
     def clear_unnotified(self, today: Optional[date] = None) -> None:
         """Tras el envío: solo quedan apuntados los que siguen en espera."""
