@@ -1,0 +1,42 @@
+<sumario>
+  <metadatos>
+    <diario>Boletín Oficial de la Comunidad de Madrid</diario>
+    <publicacion>BOCM</publicacion>
+    <identificador>BOCM-20261022</identificador>
+    <numero>252</numero>
+    <fecha_publicacion>2026/10/22</fecha_publicacion>
+    <url_html_sumario>https://www.bocm.es/boletin/bocm-20261022-252</url_html_sumario>
+    <url_xml_sumario>https://www.bocm.es/boletin/CM_Boletin_BOCM/2026/10/22/BOCM-20261022252.xml</url_xml_sumario>
+    <url_pdf_sumario>https://www.bocm.es/boletin/CM_Boletin_BOCM/2026/10/22/BOCM-20261022252.PDF</url_pdf_sumario>
+    <url_pdf_diario>https://www.bocm.es/boletin/CM_Boletin_BOCM/2026/10/22/25200.PDF</url_pdf_diario>
+  </metadatos>
+  <diario numero="252">
+    <sumario_diario>
+      <identificador>BOCM-20261022</identificador>
+      <url_html>https://www.bocm.es/boletin/bocm-20261022-252</url_html>
+      <url_xml>https://www.bocm.es/boletin/CM_Boletin_BOCM/2026/10/22/BOCM-20261022252.xml</url_xml>
+      <url_pdf_sumario>https://www.bocm.es/boletin/CM_Boletin_BOCM/2026/10/22/BOCM-20261022252.PDF</url_pdf_sumario>
+      <url_pdf_diario>https://www.bocm.es/boletin/CM_Boletin_BOCM/2026/10/22/25200.PDF</url_pdf_diario>
+    </sumario_diario>
+    <secciones>
+      <seccion nombre="III. ADMINISTRACIÓN LOCAL AYUNTAMIENTOS">
+        <apartado>
+          <organismo nombre="GETAFE">
+            <disposicion numero="58">
+              <identificador>BOCM-20261022-58</identificador>
+              <titulo>– Getafe. Ofertas de empleo. Proceso selectivo</titulo>
+              <url_html>https://www.bocm.es/bocm-20261022-58</url_html>
+              <url_pdf>https://www.bocm.es/boletin/CM_Orden_BOCM/2026/10/22/BOCM-20261022-58.PDF</url_pdf>
+              </disposicion>
+            <disposicion numero="59">
+              <identificador>BOCM-20261022-59</identificador>
+              <titulo>– Getafe. Ofertas de empleo. Proceso selectivo</titulo>
+              <url_html>https://www.bocm.es/bocm-20261022-59</url_html>
+              <url_pdf>https://www.bocm.es/boletin/CM_Orden_BOCM/2026/10/22/BOCM-20261022-59.PDF</url_pdf>
+              </disposicion>
+          </organismo>
+          </apartado>
+      </seccion>
+      </secciones>
+  </diario>
+</sumario>

@@ -1,0 +1,261 @@
+{
+ "calls": [
+  {
+   "title": {
+    "es-ES": "ENFERMERO/A"
+   },
+   "description": {
+    "es-ES": "Es objeto de la presente convocatoria regular la convocatoria para el acceso, mediante el sistema general de acceso libre, a UNA (1) plaza de Enfermero/a encuadradas en la escala de Administración Especial, Subescala Técnica, Grupo A Subgrupo A2, incluidas en la plantilla de personal funcionario del Ayuntamiento de San Fernando de Henares, correspondientes a las Ofertas de Empleo Público del año 2023."
+   },
+   "bopDate": "2026-11-24T00:00:00",
+   "startDate": "2026-11-25T00:00:00",
+   "endDate": "2026-12-14T00:00:00"
+  },
+  {
+   "title": {
+    "es-ES": "ENFERMERO/A (CONTRATO RELEVO)"
+   },
+   "description": {
+    "es-ES": "Es objeto de la presente convocatoria el acceso a una plaza de Enfermero/a, en régimen de personal laboral fijo mediante la modalidad contractual de contrato de relevo, jornada completa, con las retribuciones básicas y complementarias contenidas en el presupuesto municipal, teniendo asignadas las funciones propias de la titulación exigida en estas Bases. "
+   },
+   "bopDate": null,
+   "startDate": null,
+   "endDate": null
+  },
+  {
+   "title": {
+    "es-ES": "AYUDANTE ELECTRICISTA (CONTRATO RELEVO)"
+   },
+   "description": {
+    "es-ES": "Es objeto de la presente convocatoria el acceso a una plaza de Ayudante Electricista, en régimen de personal laboral fijo mediante la modalidad contractual de contrato de relevo, jornada completa, con las retribuciones básicas y complementarias contenidas en el presupuesto municipal, teniendo asignadas las funciones propias de la titulación exigida en estas Bases. "
+   },
+   "bopDate": null,
+   "startDate": null,
+   "endDate": null
+  }
+ ],
+ "publications": [
+  {
+   "name": {
+    "es-ES": "DECRETO BASES ESPECÍFICAS AYUDANTE ELECTRICISTA"
+   },
+   "description": {
+    "es-ES": "Decreto aprobación bases"
+   },
+   "processTitle": {
+    "es-ES": "AYUDANTE ELECTRICISTA (CONTRATO RELEVO)"
+   },
+   "publicationDate": "2026-12-22T00:00:00",
+   "url": "api/files/public/f1f1bbff-8f50-45e0-abf2-384d0db3dceb_fa4998154a038a9cb12b4eac72aff95bbac89e90",
+   "externalUrl": null,
+   "type": 2,
+   "size": 1493640
+  },
+  {
+   "name": {
+    "es-ES": "ANUNCIO BOCM"
+   },
+   "description": {
+    "es-ES": "Plazo presentación instancias: del 23/12/2026 al 11/01/2027 A/I"
+   },
+   "processTitle": {
+    "es-ES": "AYUDANTE ELECTRICISTA (CONTRATO RELEVO)"
+   },
+   "publicationDate": "2026-12-22T00:00:00",
+   "url": "api/files/public/70b66ca7-2003-48aa-a714-dea4d34929a1_b764cb03bd048a66674b0525f938e060e0bd6321",
+   "externalUrl": null,
+   "type": 0,
+   "size": 71384
+  },
+  {
+   "name": {
+    "es-ES": "DECRETO BASES ESPECÍFICAS ENFERMERO"
+   },
+   "description": {
+    "es-ES": "Decreto aprobación bases"
+   },
+   "processTitle": {
+    "es-ES": "ENFERMERO/A (CONTRATO RELEVO)"
+   },
+   "publicationDate": "2026-12-22T00:00:00",
+   "url": "api/files/public/9e5ac520-7b74-4b10-baf7-0d53265f8d29_d15443b512633282897b4825c7a567d17185cc35",
+   "externalUrl": null,
+   "type": 2,
+   "size": 1469307
+  },
+  {
+   "name": {
+    "es-ES": "ANUNCIO BOCM"
+   },
+   "description": {
+    "es-ES": "Plazo presentación instancias: del 23/12/2026 al 11/01/2027 A/I"
+   },
+   "processTitle": {
+    "es-ES": "ENFERMERO/A (CONTRATO RELEVO)"
+   },
+   "publicationDate": "2026-12-22T00:00:00",
+   "url": "api/files/public/3d954dd0-0d88-4c84-b3af-d67910419752_601071942df7767a794d9794d89ba222eab9a89d",
+   "externalUrl": null,
+   "type": 0,
+   "size": 71433
+  },
+  {
+   "name": {
+    "es-ES": "SOLICITUD ADMISION PRUEBAS SELECTIVAS- ANEXO I"
+   },
+   "description": {
+    "es-ES": "ANEXO I"
+   },
+   "processTitle": {
+    "es-ES": "AYUDANTE ELECTRICISTA (CONTRATO RELEVO)"
+   },
+   "publicationDate": "2026-12-17T00:00:00",
+   "url": "api/files/public/cd607ccd-9d31-46b0-80a0-300abcda67a8_072dde65ef34b5a9326c234a01a851e526c8e731",
+   "externalUrl": null,
+   "type": 1,
+   "size": 1031078
+  },
+  {
+   "name": {
+    "es-ES": "SOLICITUD ADMISION PRUEBAS SELECTIVAS- ANEXO I"
+   },
+   "description": {
+    "es-ES": "ANEXO I"
+   },
+   "processTitle": {
+    "es-ES": "ENFERMERO/A (CONTRATO RELEVO)"
+   },
+   "publicationDate": "2026-12-17T00:00:00",
+   "url": "api/files/public/67e9f4cf-15dd-4594-9071-5a45dd936385_0f5773609701a7014c0e9f87f6a16ee0515b9985",
+   "externalUrl": null,
+   "type": 1,
+   "size": 1031078
+  },
+  {
+   "name": {
+    "es-ES": "DECRETO LISTA DEFINITIVA ADMITIDOS Y EXLUIDOS. MIEMBROS TRIBUNAL"
+   },
+   "description": {},
+   "processTitle": {
+    "es-ES": "BOLSA DE EMPLEO TEMPORAL ENFERMERO/A"
+   },
+   "publicationDate": "2026-12-14T00:00:00",
+   "url": "api/files/public/471fffa4-c655-4e94-8467-da40ccc6ca50_621455754d0dbe233b86e6aabf90e63f189789c8",
+   "externalUrl": null,
+   "type": 3,
+   "size": 409386
+  },
+  {
+   "name": {
+    "es-ES": "DECRETO LISTA PROVISIONAL ADMITIDOS Y EXCLUIDOS"
+   },
+   "description": {
+    "es-ES": "PLAZO SUBSANACION DEL 1 AL 10 DICIEMBRE 2026"
+   },
+   "processTitle": {
+    "es-ES": "BOLSA DE EMPLEO TEMPORAL ENFERMERO/A"
+   },
+   "publicationDate": "2026-11-30T00:00:00",
+   "url": "api/files/public/ee12609a-afbf-495c-aa09-17bdde14dd06_627a22ffca319684db08b19e3b870f82c8a4d7b5",
+   "externalUrl": null,
+   "type": 3,
+   "size": 433043
+  },
+  {
+   "name": {
+    "es-ES": "ANUNCIO BOE"
+   },
+   "description": {
+    "es-ES": "PRESENTACION INSTANCIAS DEL 25 DE NOVIEMBRE AL 14 DE DICIEMBRE DE 2026"
+   },
+   "processTitle": {
+    "es-ES": "ENFERMERO/A"
+   },
+   "publicationDate": "2026-11-24T00:00:00",
+   "url": "api/files/public/a189283c-2b8d-4469-bb44-31c8094b3b29_120e9a92601a7e7adb055375becc0ea1c5de7c6c",
+   "externalUrl": null,
+   "type": 2,
+   "size": 147467
+  },
+  {
+   "name": {
+    "es-ES": "SOLICITUD ADMISION PRUEBA SELECTIVA-ANEXO I"
+   },
+   "description": {
+    "es-ES": "ANEXO I"
+   },
+   "processTitle": {
+    "es-ES": "ENFERMERO/A"
+   },
+   "publicationDate": "2026-11-18T00:00:00",
+   "url": "api/files/public/dc0ae998-7a45-4056-8932-bef60d971746_2b9b64464a7c9d9d1c3be388092d6462b5f9df1b",
+   "externalUrl": null,
+   "type": 0,
+   "size": 1031078
+  },
+  {
+   "name": {
+    "es-ES": "DECRETO BASES ESPECIFICAS ENFERMERO/A"
+   },
+   "description": {
+    "es-ES": "BASES"
+   },
+   "processTitle": {
+    "es-ES": "ENFERMERO/A"
+   },
+   "publicationDate": "2026-11-18T00:00:00",
+   "url": "api/files/public/e0bae608-05f6-41fa-874d-e3275910b2bc_5e576adb2f64980fd0776fa9893c18f59764c9af",
+   "externalUrl": null,
+   "type": 2,
+   "size": 1546234
+  },
+  {
+   "name": {
+    "es-ES": "ANUNCIO BOCM"
+   },
+   "description": {
+    "es-ES": "PRESENTACION INSTANCIAS 20 NATURALES DESDE LA PUBLACION EN EL BOE"
+   },
+   "processTitle": {
+    "es-ES": "ENFERMERO/A"
+   },
+   "publicationDate": "2026-11-18T00:00:00",
+   "url": "api/files/public/6c3214a3-3d48-48c8-bdd5-10cde7127e00_6e66cb8b9e9b82e6eccd876e46b16cf112a3fdd0",
+   "externalUrl": null,
+   "type": 2,
+   "size": 72202
+  },
+  {
+   "name": {
+    "es-ES": "ANUNCIO BOCM"
+   },
+   "description": {
+    "es-ES": "PRESENTACION INSTANCIAS DEL 16 AL 27 NOVIEMBRE DE 2026"
+   },
+   "processTitle": {
+    "es-ES": "BOLSA DE EMPLEO TEMPORAL ENFERMERO/A"
+   },
+   "publicationDate": "2026-11-13T00:00:00",
+   "url": "api/files/public/81d95957-3ab0-4e50-9a7c-97cb26243876_f2871cf810bb86386a604834a4a8394a12aa5409",
+   "externalUrl": null,
+   "type": 2,
+   "size": 71150
+  },
+  {
+   "name": {
+    "es-ES": "SOLICITUD ADMISION PRUEBA- ANEXO I"
+   },
+   "description": {
+    "es-ES": "ANEXO I"
+   },
+   "processTitle": {
+    "es-ES": "BOLSA DE EMPLEO TEMPORAL ENFERMERO/A"
+   },
+   "publicationDate": "2026-11-12T00:00:00",
+   "url": "api/files/public/4a8cf287-86db-4518-a43b-415c3555d5af_db0eb39f46bc59113b089295fe75eb986d2c35cb",
+   "externalUrl": null,
+   "type": 1,
+   "size": 1031078
+  }
+ ]
+}

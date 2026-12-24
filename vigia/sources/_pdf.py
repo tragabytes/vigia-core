@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import io
 import logging
+import re
+from collections import Counter
 from typing import Optional
 
 import requests
@@ -58,6 +60,40 @@ def extract_pdf_text(
     except Exception as exc:
         logger.debug("PDF parse error: %s", exc)
         return ""
+
+
+# Palabras que llevan guion y a veces se cortan justo por él.
+_CON_GUION_RE = re.compile(r"[/@.]|^(?:concurso|contencioso|te[oó]rico|f[ií]sico)$", re.I)
+
+
+def leer_documento(data: bytes) -> str:
+    """Un PDF entero, sin lo que no es del texto: el sello del margen (va girado y
+    sale al revés), lo que se repite en cada página y los guiones de fin de línea.
+    Las bases de San Fernando de Henares (35 páginas) traían las tres cosas en medio
+    de las frases. "" si no se puede leer."""
+    try:
+        import pdfplumber
+
+        with pdfplumber.open(io.BytesIO(data)) as pdf:
+            paginas = [
+                (p.filter(lambda o: o.get("upright", True)).extract_text(
+                    x_tolerance=_X_TOLERANCE) or "").split("\n") for p in pdf.pages]
+    except Exception as exc:
+        logger.debug("PDF parse error: %s", exc)
+        return ""
+
+    def forma(linea: str) -> str:  # «Página 4 de 35» y «Página 5 de 35» son la misma
+        return re.sub(r"\d+", "#", linea.strip())
+
+    veces = Counter(f for p in paginas for f in {forma(s) for s in p})
+    sobra = {f for f, n in veces.items() if n >= 3 and n > len(paginas) / 2}
+    texto = "\n".join(s for p in paginas for s in p if s.strip() and forma(s) not in sobra)
+    # Sin tabla de letras, pdfplumber da su número: «(cid:77)(cid:73)…» es «MI…». Así
+    # venía el de los profesores visitantes del Ministerio (diciembre de 2026).
+    texto = re.sub(r"\(cid:(\d{1,3})\)",
+                   lambda m: chr(int(m[1])) if 31 < int(m[1]) < 256 else " ", texto)
+    return re.sub(r"(\S*)-\n(?=[a-zñáéíóúü])",
+                  lambda m: m[1] + "-" * bool(_CON_GUION_RE.search(m[1])), texto)
 
 
 def download_and_extract_pdf(

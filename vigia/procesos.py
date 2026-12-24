@@ -370,6 +370,12 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
     return {k: v for k, v in p.items() if v not in (None, [], "", False)}
 
 
+def anuncio_de(grupo: list) -> Optional[Item]:
+    """El último del BOE o del BOCM que habla de apuntarse: el que trae o cita las bases."""
+    return next((i for i in reversed(grupo) if i.source in ("boe", "bocm")
+                 and (i.fase in (None, "convocatoria") or porque.marcas_de(i).get("pide"))), None)
+
+
 def _cuenta(item: Item, grupo: list) -> bool:
     """¿Es una novedad de verdad, o solo otra copia de la misma página?"""
     return item is grupo[0] or "[snapshot" not in item.titulo or bool(item.change_summary)
