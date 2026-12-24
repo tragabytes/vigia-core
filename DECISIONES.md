@@ -327,7 +327,7 @@ Es la segunda parte de «A, luego B». Publicada después de que Laureano revisa
 | # | Qué | Por qué | Cómo se deshace |
 |---|---|---|---|
 | D131 | **Se leen las de los anuncios del BOE y del BOCM**: dentro del anuncio, en la dirección que escribe, en Convoca, en la ficha de su subvención o en el boletín que cita (BOCM y Gipuzkoa). De otro boletín se dice cuál, número y fecha | Las ofertas de un portal no tienen bases. Cada boletín se abre de una forma: están los que ya han hecho falta | `anuncio_de` en `procesos.py`; `_INDICES` en `bases.py` |
-| D132 ❓ | **No se da un clic más en la web de un ayuntamiento** | El anuncio suele mandar a la portada de su empleo público, y las bases están un enlace más adentro. El R-012 solo permite abrir lo que escribe el anuncio. Con un clic más se leerían más (cuántas, sin medir); lo decide Laureano | — |
+| D132 ❓ | **No se da un clic más en la web de un ayuntamiento** | Medido el 24/12 con los 54 anuncios municipales del BOE y del BOCM de mayo a diciembre: con un clic más se llega a las bases de 3. Y no habría mejorado ningún aviso: en ocho meses, enfermería ha recibido tres de ayuntamientos (dos ya se leen, y la web de Getafe no se abre) y docencia, ninguno. Lo que sí rendiría es **sedelectronica.es**, donde están 22 de los 54: se abre guardando la cookie técnica de la visita. Propuesta: hacerlo si en tres meses dos avisos de enfermería se quedan sin bases por estar ahí. Lo decide Laureano | — |
 | D133 | **Si el dato no cuadra del todo con su frase, no se dice en corto**: el aviso pone «si tienes la experiencia que piden» y la ficha enseña la frase | Un requisito falso echa a quien sí puede, y callar que piden algo tampoco vale. La IA copia bien las frases, pero en el dato a veces se come una opción («… o de Catedráticos») o da por requisito lo que libra de otro | `cuadra`, `deja_fuera` y `_libra_de_otro` en `clausulas.py` |
 | D134 | **«Solo si ya eres…» lo decide el programa**: nunca si las bases hablan de turno libre, y siempre si piden años «como funcionario de carrera» | La IA clasificó lo mismo de dos formas en dos ensayos del mismo día: el acceso a catedráticos de Madrid salía unas veces en gris y otras en verde | `hay_turno_libre` y `ya_lo_es` en `clausulas.py` |
 | D135 | **Lo que piden solo en algunas plazas no va en la primera línea**: «si tienes lo que pide cada plaza», y en la ficha, cada cosa con su plaza | A quien va a Alemania se le pediría el inglés de Estados Unidos | `_condiciones` en `procesos.py` |
@@ -336,3 +336,21 @@ Es la segunda parte de «A, luego B». Publicada después de que Laureano revisa
 | D138 | **Topes**: 40.000 letras por convocatoria, 10 convocatorias al día (40 al rehacer el panel) y 30 s de espera para el BOE y el BOCM | Las de EGOA ocupan 36.800 letras; el plan decía 30.000 y 10 s | `TOPE_LETRAS`, `limite` y `SEGUNDOS` |
 | D139 | **«Lee las bases antes de apuntarte»**, y no «antes de pagar». Y la línea 🎯 ya no manda consultar las bases si Vigía las ha leído o dice dónde están | Sin leerlas no se sabe si hay tasa. Lo otro lo decía dos veces | `_sin_leer` en `mensaje_claro.py`; `sin_las_bases` en `porque.py` |
 | D140 | **El título de la profesión no sale como condición**; un máster, otra especialidad o una edad máxima, sí. La ficha lo enseña todo | Los avisos ya son para especialistas: decirlo cada vez taparía lo que importa | `se_da_por_hecho` en el perfil de cada bot |
+
+## 24/12: un boletín sin leer se dice, y se vuelve a pedir (v0.26.0)
+
+Laureano: «Adelante con todo». El BOCM del 24/12 no contestó y el panel decía «Sí, se ha leído todo». El BOCM propio de docencia hace lo mismo.
+
+| # | Qué | Por qué | Cómo se deshace |
+|---|---|---|---|
+| D141 | **El BOE y el BOCM se cuentan boletín a boletín.** El que no se ha podido leer se nombra en «¿Se ha leído todo?», se vuelve a pedir en cada lectura hasta diez días y cuenta para la issue de los 3 días. El que ya se leyó un día no falta, aunque al repetirlo falle | Bastaba con que uno de los días pedidos trajera algo para dar la fuente por leída: el 24/12 falló tres veces de cuatro y salió «Sí». Y el boletín de un viernes solo se pedía el viernes y el lunes. Mirados 15 dailies de los dos bots, del 18 al 24/12: no se ha perdido ninguno. Las otras fuentes que se leen a medias (la Sede de la Comunidad, dos días) repiten lo mismo al día siguiente y siguen igual | Quitar `por_dias` de la fuente; `DIAS_PIDIENDO` en `storage.py` |
+
+## 24/12: «¿Por qué me llega?», en el panel (spec 006, fase 3, v0.26.0)
+
+La propuesta A, publicada con el visto bueno de Laureano («Publícalo todo en los dos bots»). Lo medido y lo no previsto, en [`tasks.md`](specs/006-por-que-me-llega/tasks.md).
+
+| # | Qué | Por qué | Cómo se deshace |
+|---|---|---|---|
+| D142 | **Solo se cita lo que es de esa convocatoria**: su anuncio del BOE o del BOCM, su propia página o su título. De una página con muchas, la fila de su tabla (Las Rozas) o nada. Un título que escribe el bot (TES, la ficha de la Comunidad) no se cita | La página de Las Rozas tiene 56 a la vez: una frase de otra plaza convence de algo falso | `_apuntar` en `enricher.py`, `_COMPARTIDA_RE` en `motivos.py` y `titulos_propios` en el perfil |
+| D143 | **Los anuncios del BOE y del BOCM que siguen vivos se abren una vez más**, también los de antes: veinte por lectura y, al BOCM, con los diez segundos que pide entre uno y otro | El texto de un anuncio no se guarda, y lo anterior a hoy solo podría enseñar su título. Con las webs reales: 8 anuncios en 46 segundos, y la segunda vez no repite ninguno | `anuncios` en `leer_bases.py` |
+| D144 | **Si las palabras no explican nada, se explica por el portal**: «está en TodoELE, que solo publica trabajo de español». De TES, además, que no se guardó su texto | Pasa en 89 de las 137 abiertas de docencia: 48 de TodoELE, cuyo título no trae las palabras que busca el bot, y 41 de TES, que no se deja leer y cuyo título sale de la dirección | `motivos` en el perfil de cada bot |

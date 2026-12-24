@@ -278,13 +278,17 @@ def _anadir_rachas(storage: Storage, rows: list[dict]) -> None:
     buscar. CODEM estuvo 6 días sin leerse con el probe en verde."""
     lectura = storage.get_rachas("lectura")
     probe = storage.get_rachas("probe")
+    boletines = storage.boletines_sin_leer()
     for row in rows:
-        rachas = [r for r in (lectura.get(row["name"]), probe.get(row["name"])) if r]
+        rachas = [r for r in (boletines.get(row["name"]), lectura.get(row["name"]),
+                              probe.get(row["name"])) if r]
         if rachas:
             peor = max(rachas, key=lambda r: r["dias"])
             row["dias_fallando"] = peor["dias"]
             row["fallando_desde"] = peor["desde"]
             row["ultimo_error"] = peor["error"]
+            if "faltan" in peor:
+                row["faltan"] = peor["faltan"]
 
 
 def _refresh_total_hits(

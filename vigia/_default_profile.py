@@ -13,7 +13,7 @@ para no romper los imports existentes.
 """
 from __future__ import annotations
 
-from vigia.profile import Profile
+from vigia.profile import Motivo, Profile
 from vigia.sources.canal_isabel_ii_calendario import CanalIsabelIICalendarioSource
 from vigia.sources.cm_ficha_enfermeria import ComunidadMadridFichaEnfermeriaSource
 from vigia.sources.codem import CODEMListadoSource
@@ -515,6 +515,13 @@ DEFAULT = Profile(
         r"^titulo: (?!.*\b(?:master|experto)\b).*\benfermer\w* (?:\w+ )?(?:(?:del?|en el) trabajo|de empresa)\b",
         r"^titulo: (?!.*\b(?:master|experto|especiali\w+)\b).*\benfermer",
     ),
+    # «¿Por qué me llega?»: lo que no explican sus propias palabras.
+    motivos=(
+        Motivo("esta escala, «Sanidad y Consumo», tiene plazas de Enfermería",
+               patron="sanidad y consumo", prueba=r"\bgrado en enfermeria\b"),
+        Motivo("desde el 22 de diciembre miro también sin especialidad", desde="2026-12-22",
+               patron=r"^(?!.*\b(?:trabajo|empresa|laboral|prevencion|vigilancia|medico)\b)"),
+    ),
     matching_amplio=True,
     seguir_tras_plazo_dias=365,
     # EGOA Sanidad y Consumo (26+5 plazas de Enfermería, cierra el 21/1/2027):
@@ -552,6 +559,7 @@ DEFAULT = Profile(
         "tipos": {"bolsa": "Bolsas", "interinaje": "Bolsas",
                   "concurso_traslados": "Traslados"},
         "tipo_defecto": "Plazas",
+        "titulos_propios": ("cm_ficha_enfermeria", "canal_isabel_ii_calendario", "isciii"),
         "pregunta": "¿Tienes la especialidad de Enfermería del Trabajo?",
         "opciones": (("con", "Sí, la tengo"), ("sin", "No la tengo")),
         "guia_encaje": (

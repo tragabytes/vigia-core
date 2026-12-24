@@ -32,7 +32,7 @@ from vigia.config import USER_AGENT, normalize
 from vigia.extractor import extract
 from vigia.plazos import MESES
 from vigia.sources._pdf import leer_documento
-from vigia.sources.base import RawItem, motivo_antirobots
+from vigia.sources.base import RawItem, con_reintento, motivo_antirobots
 from vigia.sources.bocm import PAUSA_PDF_S, BOCMSource
 from vigia.sources.boe import BOE_SUMARIO_URL
 
@@ -93,6 +93,10 @@ def _permitida(url: str) -> bool:
 def abrir(url: str, **cabeceras) -> bytes:
     """El contenido de una dirección. `Rechazo` si no se puede; un fallo de red o de
     la web, que puede arreglarse solo, sale como lo que es (`OSError`)."""
+    return con_reintento(lambda: _abrir(url, cabeceras))
+
+
+def _abrir(url: str, cabeceras: dict) -> bytes:
     tope = time.monotonic() + 6 * SEGUNDOS
     for _ in range(5):  # cada salto se comprueba igual que el primero
         if not _permitida(url):
@@ -157,6 +161,11 @@ def _texto(contenido: bytes) -> str:
         x.insert_before("\n")
         x.insert_after("\n")
     return "\n".join(s.strip() for s in raiz.get_text().split("\n") if s.strip())
+
+
+def anuncio(item) -> str:
+    """El texto de un anuncio del BOE o del BOCM."""
+    return _texto(abrir(item.url))
 
 
 def _anuncio(titulo: str, url: str, fecha: date, citado: bool = False) -> Anuncio:

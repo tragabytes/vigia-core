@@ -103,7 +103,8 @@ def _read_failing_sources(status_path: Path) -> Optional[list[dict]]:
         {
             "name": e.get("name", "?"),
             "code": e.get("code"),
-            "detail": e.get("detail", "") or "",
+            # Si faltan boletines, cuáles; el probe solo dice si contesta la portada.
+            "detail": e.get("ultimo_error" if e.get("faltan") else "detail") or "",
             "url": e.get("url", "") or "",
             "dias": e.get("dias_fallando") or 0,
             "desde": e.get("fallando_desde") or "",

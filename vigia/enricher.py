@@ -39,7 +39,7 @@ from urllib.parse import urlparse
 
 import requests
 
-from vigia import bases, porque
+from vigia import bases, motivos, porque
 from vigia.config import USER_AGENT
 from vigia.plazos import cierre_segun_texto
 from vigia.profile import get_active_profile
@@ -227,6 +227,12 @@ def _apuntar(item: Item) -> None:
     visto = {"leido": False, **porque.marcas(item, suyo)}
     if any(porque.se_ha_leido(item.titulo, t) for _, t in abiertas):
         visto["leido"] = True
+    # Solo se cita su página: ni lo que resume la fuente ni una de muchos anuncios. El BOE
+    # y el BOCM se leen aparte (`leer_bases.anuncios`): aquí llegan con palabras partidas.
+    pagina = "\n".join([extra.get("pagina") or ""]
+                       + [t for url, t in abiertas if url == item.url])
+    if pagina.strip() and "#" not in item.url and item.source not in motivos.BOLETINES:
+        extra = {**extra, "citas": motivos.citas(item, pagina)}
     item.extra = {**extra, "porque": porque.juntar_marcas(visto, extra.get("porque") or {})}
 
 
@@ -321,6 +327,7 @@ def _precargar(item: Item) -> None:
     body = _fetch_body_full(item.url)
     if body and not body.startswith("ERROR"):
         item.extra["raw_text"] = f"{raw}\n\n{body}" if raw else body
+        item.extra["pagina"] = body
 
 
 def _con_testigo(client, item: Item, data: dict, uso: dict) -> tuple:
@@ -447,6 +454,8 @@ def enrich_pending(
         visto = porque.juntar_marcas(vistos.get(item.id_hash, {}), porque.marcas_de(item))
         if visto:
             storage.guardar_porque(item.id_hash, visto)
+        if item.extra.get("citas"):
+            storage.guardar_citas(item.id_hash, item.extra["citas"])
     logger.info(
         "Enricher: %d/%d items recibieron enriquecimiento v%d",
         n, len(pending), ENRICHMENT_VERSION,

@@ -1,6 +1,6 @@
 # Especificación: ¿Por qué me llega este aviso?
 
-**Carpeta**: `specs/006-por-que-me-llega/` · **Fecha**: 2026-12-23 · **Estado**: aprobada por Laureano el 23/12/2026 («A, luego B»). Historia 1 validada y publicada ese mismo día (v0.24.0). Historia 2, validada y publicada el 24/12 (v0.25.0).
+**Carpeta**: `specs/006-por-que-me-llega/` · **Fecha**: 2026-12-23 · **Estado**: aprobada por Laureano el 23/12/2026 («A, luego B»). Historia 1 validada y publicada ese mismo día (v0.24.0). Historia 2, validada y publicada el 24/12 (v0.25.0). Historia 3, en el panel, publicada el 24/12 (v0.26.0); falta el chat.
 
 **Lo que se pidió**: «Muchas veces mi mujer recibe los avisos y no sabe por qué los recibe. Ella tiene que poder interactuar vía Telegram o entrando en el panel (en el aviso en concreto) o en ambos sitios y preguntar ¿Por qué recibo este aviso? A veces recibe cosas como hoy uno de Las Rozas que me dice que caducó el año pasado el plazo para inscribirse. […] Diseño excelente, elegante e inteligente basado en la estética de Matrix y tipo hacker, […] efectos suaves y lentos y efecto WOW. […] Haz dos propuestas arriesgando en una de ellas.»
 
@@ -158,6 +158,7 @@ Tres frases, siempre las mismas y en el mismo orden: **Porque…**, **Hoy…**, 
 
 1. **Qué se construye**: H1, H2 y la A, y la B después a prueba. *Laureano, 23/12/2026: «A, luego B».*
 2. **Lo que ya estaba cerrado la primera vez que se ve** (Las Rozas): una línea al final, lo recomendado. *Laureano, 23/12/2026: «Publícala», con los avisos delante.* Las otras dos opciones eran un aviso normal en gris, como en las maquetas, o no mandarlo.
+3. **El clic más en las webs de los ayuntamientos** (R-012): medido el 24/12 y no construido. De 54 anuncios, serviría en 3, y no habría mejorado ninguno de los avisos que ha recibido ella. *Lo decide Laureano (D132).*
 
 ## Supuestos
 

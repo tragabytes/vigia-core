@@ -50,6 +50,8 @@ from urllib.parse import unquote, urljoin, urlsplit
 import requests
 
 from vigia.config import FAST_KEYWORDS, normalize
+from vigia.motivos import trozo
+from vigia.plazos import donde_pone_la_fecha
 from vigia.sources.base import RawItem, Source
 
 logger = logging.getLogger(__name__)
@@ -119,7 +121,7 @@ class LasRozasSource(Source):
         items: list[RawItem] = []
         seen_urls: set[str] = set()
 
-        detalles = _detalles(soup)
+        detalles, tablas = _detalles(soup), _tablas(soup)
         rows = soup.select("table tbody tr")
         if not rows:
             # Pasó el 16, 19 y 21/12/2026: la web contesta 200 con la página sin
@@ -173,6 +175,7 @@ class LasRozasSource(Source):
             if pub_date < since_date:
                 continue
 
+            clave = unquote(urlsplit(url).fragment)
             items.append(RawItem(
                 source=self.name,
                 url=url,
@@ -181,7 +184,8 @@ class LasRozasSource(Source):
                 text=row_text,
                 # Las fechas del detalle no van a `date`: quedaría por debajo de
                 # `since_date` y el aviso desaparecería.
-                extra={"porque": detalles.get(unquote(urlsplit(url).fragment))},
+                extra={"porque": detalles.get(clave),
+                       "citas": _citas(tablas.get(clave, {}), detalles.get(clave, {}))},
             ))
             logger.info("Las Rozas match: %s", title[:90])
 
@@ -189,8 +193,8 @@ class LasRozasSource(Source):
         return items
 
 
-def _detalles(soup) -> dict:
-    """`{"PI-03/2024": lo comprobado}`, con las claves de `porque.marcas`."""
+def _tablas(soup) -> dict:
+    """`{"PI-03/2024": {"turno": "Promoción Interna", …}}`: el detalle de cada proceso."""
     out = {}
     for tabla in soup.select("table"):
         ancla = tabla.select_one("thead a[name]")
@@ -198,9 +202,29 @@ def _detalles(soup) -> dict:
             continue
         filas = [[td.get_text(" ", strip=True) for td in tr.find_all("td")]
                  for tr in tabla.select("tbody tr")]
-        datos = {normalize(f[0]): f[1] for f in filas if len(f) == 2}
-        plazo = next((v for k, v in datos.items() if k.startswith("fecha limite")), "")
-        turno = normalize(datos.get("turno", ""))
+        out[unquote(ancla["name"])] = {normalize(f[0]): f[1] for f in filas if len(f) == 2}
+    return out
+
+
+def _plazo(datos: dict) -> str:
+    return next((v for k, v in datos.items() if k.startswith("fecha limite")), "")
+
+
+def _citas(datos: dict, visto: dict) -> list:
+    """Lo que se puede enseñar, solo de su tabla: la página es de todas."""
+    plazo, turno = _plazo(datos), datos.get("turno", "")
+    out = [{"k": 1, "f": visto["pide"], **trozo(plazo, *donde)}
+           for donde in donde_pone_la_fecha(visto.get("pide"), plazo)[-1:]]
+    if visto.get("interna"):
+        out.append({"k": 2, "de": "interna", **trozo(f"Turno {turno}", 6, 6 + len(turno))})
+    return out
+
+
+def _detalles(soup) -> dict:
+    """`{"PI-03/2024": lo comprobado}`, con las claves de `porque.marcas`."""
+    out = {}
+    for clave, datos in _tablas(soup).items():
+        plazo, turno = _plazo(datos), normalize(datos.get("turno", ""))
         visto = {"leido": True}
         if "promocion interna" in turno and "libre" not in turno:
             visto["interna"] = True
@@ -208,7 +232,7 @@ def _detalles(soup) -> dict:
             visto["espera"] = "boe" if re.search(r"\bBOE\b", plazo) else "nada"
         elif not _OTRO_PLAZO_RE.search(plazo) and _cierre(plazo):
             visto["pide"] = _cierre(plazo)
-        out[unquote(ancla["name"])] = visto
+        out[clave] = visto
     return out
 
 

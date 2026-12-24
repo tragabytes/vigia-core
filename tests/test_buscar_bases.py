@@ -132,6 +132,25 @@ def test_un_fallo_de_la_web_no_es_un_rechazo(red):
         bases.abrir("https://www.ayto.es/")
 
 
+@pytest.mark.parametrize("donde", ["al pedirla", "a medias"])
+def test_un_corte_suelto_se_reintenta(red, monkeypatch, donde):
+    """El 24/12/2026 el BOCM cortó la conexión, y las bases de San Fernando de Henares se
+    quedaron sin leer: respondía bien un minuto después."""
+    bien, cortes = bases.requests.get, [requests.exceptions.ChunkedEncodingError("cortado")]
+
+    def get(url, **kw):
+        r = bien(url, **kw)
+        if cortes and donde == "al pedirla":
+            cortes.pop()
+            raise requests.ConnectionError("Connection reset by peer")
+        if cortes:
+            r.iter_content = lambda n: (_ for _ in ()).throw(cortes.pop())
+        return r
+    monkeypatch.setattr(bases.requests, "get", get)
+    assert bases.abrir("https://www.bocm.es/a") == b"<body>Bases</body>"
+    assert len(red["pedidas"]) == 2
+
+
 def test_lo_que_pesa_demasiado_se_deja(red):
     red["web"]["https://www.ayto.es/"] = Respuesta(cuerpo=b"x" * (bases.MAX_BYTES + 1))
     with pytest.raises(bases.Rechazo):
