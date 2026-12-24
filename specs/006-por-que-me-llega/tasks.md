@@ -35,10 +35,10 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R39): [`plan.md`]
 **Visto de paso, sin hacer:**
 - Si una convocatoria cambia su plazo, los recordatorios ya enviados con el de antes tapan los del nuevo. Con las subvenciones ya está resuelto (D130); en lo demás, no.
 - En docencia, los concursos de traslados de Madrid y de Castilla y León se juntan en uno (cerrados en noviembre).
-- ~~El BOCM puede pasar días sin leerse y el panel decir que sí.~~ Hecho (D141), sin publicar.
+- ~~El BOCM puede pasar días sin leerse y el panel decir que sí.~~ Hecho en la v0.26.0 (D141).
 
 ## 3 · El porqué en el panel (H3, propuesta A)
-Construida el 24/12, **sin publicar hasta que Laureano la vea**. Lo decidido, D142-D144.
+**Publicada el 24/12 en la v0.26.0**, con el visto bueno de Laureano («Publícalo todo en los dos bots»). Lo decidido, D142-D144.
 - [x] Las tres frases, con los motivos del perfil leídos al usarlos (R14, R18, R21). Test con los dos perfiles
 - [x] Las citas. Tests: todo lo entrecomillado está en el original; de una página con varias convocatorias, nada (R4)
 - [x] Las citas, guardadas; las frases, en `procesos.json`. Test: nada de quien recibe los avisos (R24)
@@ -48,7 +48,7 @@ Construida el 24/12, **sin publicar hasta que Laureano la vea**. Lo decidido, D1
 - [x] Una convocatoria que acaba de salir se abre sola en cuanto llega, con reintento durante tres minutos (R6)
 - [x] La barra de desplazamiento bajo el radar (viene de la spec 005)
 - [x] Probado a 320, 360, 390, 430 y 1280 px, en los dos bots: las 335 convocatorias, una a una, caben
-- [ ] **Parar y validar**: Laureano lo mira en su teléfono
+- [x] **Parar y validar**: visto bueno de Laureano el 24/12
 
 **Medido**: las cuatro respuestas de las maquetas salen con sus palabras (E-003). Los datos pasan de 8 a 9 KB en enfermería y de 38 a 41 en docencia. Dibujar la escena cuesta menos de 1 ms de cada 33. **Sin probar**: un teléfono de verdad y «No me cuadra» en Telegram.
 
