@@ -165,16 +165,16 @@ def bloque(nombre: Optional[str], grupo: list[Item], today: date) -> list[str]:
         if item.summary:
             out.append(f"<i>{e(item.summary)}</i>")
 
-    out.append(_enlaces(grupo))
+    out.append(_enlaces(grupo, item.url_bases))
     return out
 
 
-def _enlaces(grupo: list[Item]) -> str:
+def _enlaces(grupo: list[Item], bases: Optional[str]) -> str:
     e, item = n._escape, grupo[0]
     enlaces: dict = {item.url: _fuente(item)}
     # Bases e inscripción, solo las del principal: las demás del grupo pueden ser
     # de otra administración.
-    for texto, url in (("Bases", item.url_bases), ("Inscripción", item.url_inscripcion)):
+    for texto, url in (("Bases", bases), ("Inscripción", item.url_inscripcion)):
         if url:
             enlaces.setdefault(url, texto)
     for i in grupo[1:]:
@@ -214,8 +214,16 @@ def _ya_cerrado(p: dict, t: dict, items: list[Item]) -> bool:
     return t["k"] == "no" and _es_nuevo(p, items)
 
 
+def _sin_leer(p: dict) -> str:
+    """Nunca se hace como que se han leído las bases: por qué no y dónde están."""
+    texto, url = n._escape(p["sin_leer"]), p.get("bases")
+    if url:
+        texto = '<a href="{}">{}</a>'.format(n._escape(url).replace('"', "&quot;"), texto)
+    return f"📄 <b>Lee las bases antes de apuntarte:</b> {texto}."
+
+
 def _aviso(p: dict, t: dict, grupo: list[Item], today: date, nuevo: bool) -> list[str]:
-    e, item = n._escape, grupo[0]
+    e, item, leido = n._escape, grupo[0], p.get("leido", {})
     # Un cambio que no se ha podido explicar no se da por bueno ni por malo.
     sin_explicar = not any(i.change_summary for i in grupo) and any(
         (i.extra or {}).get("detected_by") == "detail_watcher" for i in grupo)
@@ -233,9 +241,12 @@ def _aviso(p: dict, t: dict, grupo: list[Item], today: date, nuevo: bool) -> lis
         novedad = next((x["t"] for x in p["pasos"] if x.get("u") in direcciones), None)
     if novedad and novedad != p["titulo"]:
         out.append(f"🔄 {e(novedad)}")
+    if p.get("ojo") and t["k"] == "si":
+        out.append(f"⚠️ {e(p['ojo'])}")
     fechas = {t["f"]} if "f" in t else set()
-    accion = next((i.next_action for i in grupo if i.next_action
-                   and porque.cuadra(i.next_action, fechas, today.isoformat())), None)
+    accion = porque.donde_se_pide(leido, t["k"]) or next(
+        (i.next_action for i in grupo if i.next_action
+         and porque.cuadra(i.next_action, fechas, today.isoformat())), None)
     if accion and "a" in t:
         out.append(f"🎯 {e(porque.para_quien(t['a'], accion))}")
     elif t["k"] in ("info", "nolose") and item.summary and porque.leido(item):
@@ -248,13 +259,18 @@ def _aviso(p: dict, t: dict, grupo: list[Item], today: date, nuevo: bool) -> lis
             datos.append(_TIPOS.get(item.process_type, item.process_type))
         if item.plazas:
             datos.append("1 plaza" if item.plazas == 1 else f"{item.plazas} plazas")
-        if item.tasas_eur:  # el importe no se parte en dos líneas
-            datos.append(n._format_eur(item.tasas_eur).replace("€", "\u00a0€") + " de tasa")
+        tasa = leido["tasa"]["e"] if "tasa" in leido else item.tasas_eur
+        if tasa:  # el importe no se parte en dos líneas
+            datos.append(n._format_eur(tasa).replace("€", "\u00a0€") + " de tasa")
         if (item.extra or {}).get("state"):
             datos.append(item.extra["state"])
         if datos:
             out.append("📊 " + e(" · ".join(datos)))
-    out.append(_enlaces(grupo))
+    bases = p.get("bases") if leido else item.url_bases
+    if p.get("sin_leer") and t["k"] in ("si", "nolose"):
+        out.append(_sin_leer(p))
+        bases = None
+    out.append(_enlaces(grupo, bases))
     return out
 
 

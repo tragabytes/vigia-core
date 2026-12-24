@@ -150,6 +150,17 @@ def objeto(partes: list) -> str:
         r"\bobjeto\b|\bplazas?\b|\bpuestos?\b", normalize(a.titulo))), partes[0].texto)
 
 
+_LIBRE_RE = re.compile(
+    r"\b(?:turno|acceso|sistema|ingreso|oposicion)(?: \w+){0,4} libre\b(?! designacion)")
+
+
+def hay_turno_libre(partes: list) -> bool:
+    """¿Se puede presentar cualquiera? Al hablar de las listas, «turno libre» puede ser
+    solo lo contrario del cupo de discapacidad (catedráticos de Madrid, 18/6/2026)."""
+    return any(_LIBRE_RE.search(_plano(a.texto)) for a in partes if a.tipo == "requisitos" or (
+        a.tipo == "sirve" and not re.search(r"admi(?:tid|sion)", normalize(a.titulo))))
+
+
 _PRIMERO = [re.compile(r) for r in (
     r"requisit|condiciones", r"solicitud|instancia|tasa|derechos",
     r"ejercicio|prueba|proceso|seleccion|oposicion", r"publicidad|publicacion|anuncio|informacion",
@@ -181,6 +192,10 @@ _IGUALES = str.maketrans("“”«»„’‘´`–—‑", "\"\"\"\"\"''''---")
 
 def _en_una_linea(texto: str) -> str:
     return " ".join(texto.split())
+
+
+def _plano(texto: str) -> str:
+    return re.sub(r"\bun (?=ano\b|mes\b)", "uno ", f" {_en_una_linea(normalize(texto))} ")
 
 
 def _llano(texto: str) -> str:
@@ -220,22 +235,32 @@ def _en_letra(n: int) -> str:
     return str(n)
 
 
-# Lo mismo con otras palabras: en las bases, «permiso de conducir» y «de forma telemática».
-_OTRA_FORMA = {"carne": "permiso de conduc", "inter": r"telematic|electronic|https?\b|\bwww\b"}
+# Lo mismo con otras palabras: en las bases, «permiso de conducir», «de forma telemática»
+# y «respuestas alternativas».
+_OTRA_FORMA = {"carne": "permiso de conduc", "inter": r"telematic|electronic|https?\b|\bwww\b",
+               "opcio": "alternativ"}
+_SIGLAS = {"BOE": "boletin oficial del estado", "BOCM": "boletin oficial de la comunidad de madrid"}
+_ENLAZAN = set("sobre segun hasta mediante durante traves forma medios".split())
+_DIRECCION_RE = re.compile(r"(?:[\w-]+\.)+[a-z]{2,}\b[^\s,;()«»\"]*", re.I)
 
 
 def cuadra(dato: str, citas: list) -> bool:
     """¿Dice el dato lo mismo que sus frases? Cada número tiene que estar en ellas, con
-    cifras o con letras; cada clase o nivel («B», «C1»), igual; y cada palabra larga,
-    aunque cambie el final."""
-    texto = " ".join(citas)
-    plano = f" {_en_una_linea(normalize(texto))} "
-    for n in re.findall(r"(?<![A-Za-z\d.,])\d+(?:[.,]\d+)*", dato):
+    cifras o con letras; cada dirección, clase, nivel o sigla («B», «C1», «BOE»), igual;
+    y cada palabra larga, aunque cambie el final."""
+    texto, palabras = " ".join(citas), _plano(dato).split()
+    plano = _plano(texto)
+    numeros = re.findall(r"(?<![A-Za-z\d.,])\d+(?:[.,]\d+)*", dato)
+    for n in numeros + [str(_LETRA.index(p)) for p in palabras if p in _LETRA]:
         escrito = re.search(rf"(?<![\d.,]){re.escape(n)}(?!\d|[.,]\d)", texto)
         if not escrito and not (n.isdigit() and f" {_en_letra(int(n))} " in plano):
             return False
-    if not all(re.search(rf"(?<![a-zA-Z]){c}(?![a-z])", texto)
-               for c in re.findall(r"\b[A-Z]\d?\b(?!/)", dato)):
+    if not all(d.rstrip("./").lower() in texto.lower() for d in _DIRECCION_RE.findall(dato)):
         return False
+    for c in re.findall(r"\b[A-Z][A-Z\d]*\b(?!/)", dato):
+        if not re.search(rf"(?<![a-zA-Z]){c}(?![a-z])", texto) and not (
+                c in _SIGLAS and _SIGLAS[c] in plano):
+            return False
     return all(p[:5] in plano or (p[:5] in _OTRA_FORMA and re.search(_OTRA_FORMA[p[:5]], plano))
-               for p in re.findall(r"[a-z]{5,}", normalize(dato)))
+               for p in palabras if len(p) >= 5 and p.isalpha() and p not in _ENLAZAN
+               and p not in _LETRA)

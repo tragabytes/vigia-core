@@ -56,6 +56,7 @@ class Bases(NamedTuple):
     texto: str = ""
     motivo: str = ""
     corrige: Optional[date] = None   # el anuncio solo corrige la convocatoria de ese día
+    falta: bool = False              # la web no ha contestado: mañana puede que sí
 
 
 class Anuncio(NamedTuple):
@@ -317,6 +318,11 @@ _CITA_RE = re.compile(
     r"\s*(?:\([A-Z]{2,7}\)\s*)?,?\s*(?:n[uú]mero\s*(\d+)\s*,?\s*)?"
     r"(?:del?|el)\s+(?:d[ií]a\s+|fecha\s+(?:de\s+)?)?"
     rf"(\d{{1,2}}) de ({'|'.join(MESES)}) de (\d{{4}})", re.I)
+_PAGINAS = {  # la de cada número
+    "boletin oficial de la comunidad de madrid": "https://www.bocm.es/boletin/bocm-{d:%Y%m%d}-{n}",
+    "boletin oficial de gipuzkoa":
+        "https://egoitza.gipuzkoa.eus/gao-bog/castell/bog/{d:%Y/%m/%d}/bc{d:%y%m%d}.htm",
+}
 _SITIO_RE = re.compile(r"\b(?:ayuntamiento|mancomunidad|concejo)(?: de| del)? ([^,(]+)", re.I)
 _CORRIGE_RE = re.compile(r"\b(?:corrig|correccion|rectific|modific|ampli[aeo])")
 
@@ -344,17 +350,22 @@ _GENERALES_RE = re.compile(
     rf"\bbases generales\b(?:[^.;]{{0,300}}?{_CITA_RE.pattern}|[^.;]{{0,40}}?\bayuntamiento\b)", re.I)
 
 
-def generales(texto: str) -> str:
-    """Dónde están las bases generales a las que remiten estas, que no se leen (R39):
-    las de Donostia dejan ahí la tasa. "" si no remiten a ninguna."""
+def generales(texto: str) -> Optional[dict]:
+    """`{t, u}`: dónde están las bases generales a las que remiten estas, que no se leen
+    (R39): las de Donostia dejan ahí la tasa. None si no remiten a ninguna."""
     m = _GENERALES_RE.search(" ".join(texto.split()))
     if not m:
-        return ""
+        return None
     nombre, numero, dia, mes, anio = m.groups()
     if not nombre:
-        return "las de su ayuntamiento"
-    return f"las del {nombre.strip()}" + (f", número {numero}," if numero else "") + (
-        f" de {int(dia)} de {mes.lower()} de {anio}")
+        return {"t": "las de su ayuntamiento"}
+    out = {"t": f"las del {nombre.strip()}" + (f", número {numero}," if numero else "")
+                + f" de {int(dia)} de {mes.lower()} de {anio}"}
+    clave = normalize(nombre.strip())
+    if clave in _PAGINAS and (numero or "{n}" not in _PAGINAS[clave]):
+        d = date(int(anio), MESES.index(mes.lower()) + 1, int(dia))
+        out["u"] = _PAGINAS[clave].format(d=d, n=numero)
+    return out
 
 
 def _bocm(a: Anuncio, dia: date) -> list:
@@ -370,9 +381,7 @@ def _bocm(a: Anuncio, dia: date) -> list:
 
 
 def _gipuzkoa(a: Anuncio, dia: date) -> list:
-    indice = (f"https://egoitza.gipuzkoa.eus/gao-bog/castell/bog/{dia:%Y/%m/%d}/"
-              f"bc{dia:%y%m%d}.htm")
-    out = []
+    indice, out = _PAGINAS["boletin oficial de gipuzkoa"].format(d=dia), []
     for li in BeautifulSoup(abrir(indice), "html.parser").select("ul.anuncios > li"):
         titulo, enlace = li.select_one(".titulo_anuncio"), li.select_one("a.descarga_html[href]")
         titulo = " ".join(titulo.get_text().split()) if titulo else ""
@@ -439,9 +448,9 @@ def _en_la_web(a: Anuncio) -> Optional[Bases]:
     for url in a.direcciones[:3]:
         try:
             texto = _texto(abrir(url))
-        except Rechazo as exc:
-            logger.info("bases: %s", exc)
-            no = no or Bases(url, motivo=NO_ABRE)
+        except (Rechazo, OSError) as exc:
+            logger.info("bases: %s", str(exc)[:200])
+            no = no or Bases(url, motivo=NO_ABRE, falta=not isinstance(exc, Rechazo))
             continue
         b = _leidas(a, url, texto)
         if b:

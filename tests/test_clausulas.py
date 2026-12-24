@@ -74,6 +74,21 @@ def test_si_no_cabe_todo_va_antes_lo_que_decide(monkeypatch):
     assert "a" * 60 not in leido and "d" * 60 not in leido
 
 
+@pytest.mark.parametrize("titulo, texto, hay", [
+    ("Sistema selectivo", "Será el de concurso-oposición en turno libre.", True),
+    ("Requisitos", "Para el sistema general de acceso libre, tener 16 años.", True),
+    ("Sistema selectivo", "Se cubrirá por el sistema de libre designación.", False),
+    ("Solicitudes", "Reglamento relativo a la libre circulación de datos.", False),
+    # El cupo de discapacidad: los catedráticos de Madrid del 18/6/2026.
+    ("Listas de admitidos", "Quien no cumpla pasará al turno libre.", False),
+    ("Tribunal", "Será el mismo del turno libre.", False),
+])
+def test_turno_libre_es_que_puede_cualquiera(titulo, texto, hay):
+    partes = apartados(f"1. Objeto\nUna plaza.\n2. {titulo}\n{texto}\n3. Publicidad\nEn la web.")
+    assert [a.titulo for a in partes] == ["Objeto", titulo, "Publicidad"]
+    assert clausulas.hay_turno_libre(partes) is hay
+
+
 FRASE = "f) Estar en posesión del permiso de conducir de la clase B."
 
 
@@ -102,6 +117,18 @@ def test_una_frase_vale_si_esta_tal_cual():
     ("2 años de experiencia", "acreditar 2.5 años de experiencia", False),
     ("por internet, en sede.ayto.es", "de forma telemática en https://sede.ayto.es/", True),
     ("en el registro del ayuntamiento", "de forma telemática en https://sede.ayto.es/", False),
+    ("por internet, en otra.es", "de forma telemática en https://sede.ayto.es/", False),
+    ("por internet, en https://sede.ayto.es/mala", "de forma telemática en https://sede.ayto.es/",
+     False),
+    ("dos años de experiencia", "acreditar tres años de experiencia", False),
+    ("cinco años de experiencia", "acreditar 5 años de experiencia", True),
+    ("un año de experiencia", "acreditar dos años de experiencia", False),
+    ("1 año de experiencia", "acreditar un año de experiencia", True),
+    ("test con 4 opciones", "cuestionario con cuatro respuestas alternativas, tipo test", True),
+    ("en el BOE", "se publicará en el «Boletín Oficial del Estado»", True),
+    ("en el BOE", "se publicará en la página web", False),
+    ("inglés B2", "se pide saber ingles", False),
+    ("examen según el temario", "el examen será del temario", True),
 ])
 def test_el_dato_no_dice_nada_que_no_diga_su_frase(dato, frase, vale):
     assert cuadra(dato, [frase]) is vale

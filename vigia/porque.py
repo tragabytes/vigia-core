@@ -164,6 +164,8 @@ class Hechos:
     sin_leer: bool = False          # lo último que ha salido, nadie lo ha leído
     la_ia_dice_no: bool = False
     interna: bool = False
+    ya_eres: str = ""               # ...según las bases, para quién: «funcionario de carrera»
+    exige: tuple = ()               # lo que piden las bases y no todo el mundo tiene
     cerrada: bool = False           # su propia web dice que está cerrada
     siempre: bool = False           # el perfil la declara siempre abierta
     espera: Optional[str] = None    # clave de `_ESPERA`: aún no se ha abierto
@@ -180,14 +182,14 @@ def _mas(dia: str, dias: int) -> str:
     return (date.fromisoformat(dia) + timedelta(days=dias)).isoformat()
 
 
-def _fecha(dia: str, con_anio: bool) -> str:
+def dia_y_mes(dia: str, con_anio: bool = False) -> str:
     d = date.fromisoformat(dia)
     return f"{d.day} de {MESES[d.month - 1]}" + (f" de {d.year}" if con_anio else "")
 
 
 def _hasta(h: Hechos, fin: str, calculada: bool, dia: str) -> str:
     # El año, solo si puede confundirse: «hasta el 11 de enero» en diciembre, no.
-    fecha = _fecha(fin, fin > _mas(h.movido, 300))
+    fecha = dia_y_mes(fin, fin > _mas(h.movido, 300))
     if fin == dia:
         texto = f"hasta hoy, {fecha}"
     elif fin == _mas(dia, 1):
@@ -195,6 +197,15 @@ def _hasta(h: Hechos, fin: str, calculada: bool, dia: str) -> str:
     else:
         texto = f"hasta el {fecha}"
     return texto + (" (calculado)" if calculada else "")
+
+
+def _puedes(h: Hechos) -> str:
+    """«Puedes apuntarte, si tienes euskera C1 y carné de conducir B»: dos cosas como
+    mucho, que es la primera línea; todas están en la ficha."""
+    if not h.exige:
+        return "Puedes apuntarte"
+    *otras, ultima = h.exige if len(h.exige) < 3 else (*h.exige[:2], "algo más")
+    return "Puedes apuntarte, si tienes " + " y ".join(filter(None, (", ".join(otras), ultima)))
 
 
 def _dice(h: Hechos, dia: str) -> dict:
@@ -208,6 +219,7 @@ def _dice(h: Hechos, dia: str) -> dict:
     sigue = "marcha" if h.publico and vivo else "cerrada"
     por_que, quien, si = _FASES.get(h.fase, (None, "quien ya está en el proceso",
                                              "Si ya estás en el proceso:"))
+    puedes, coma = _puedes(h), "," * bool(h.exige)
 
     def di(estado, clase, negrita, resto, fecha=None, para=None):
         out = {"e": estado, "k": clase, "d": [negrita, resto]}
@@ -218,20 +230,23 @@ def _dice(h: Hechos, dia: str) -> dict:
         return out
 
     if h.siempre:
-        return di("sinfecha", "si", "Puedes apuntarte", "cuando quieras.", para="")
+        return di("sinfecha", "si", puedes + coma, "cuando quieras.", para="")
     if h.cerrada and not h.publico:
         return di("cerrada", "no", "Ya no puedes apuntarte:", "la oferta está cerrada.")
     if h.espera and not h.pide and vivo:
         return di("venir", "todavia", "Todavía no puedes apuntarte:", _ESPERA[h.espera])
     if h.pide and h.pide >= dia:
         hasta = _hasta(h, h.pide, h.calculada, dia)
+        if h.ya_eres:
+            return di("marcha", "interna", f"Solo si ya eres {h.ya_eres},", f"{hasta}.",
+                      h.pide, "Si lo eres:")
         if h.interna:
             return di("marcha", "interna", "Solo si ya trabajas allí:",
                       f"promoción interna, {hasta}.", h.pide, "Si ya trabajas allí:")
         if h.la_ia_dice_no and not h.comprobada:
             return di("marcha", "nolose", "No lo sé seguro:",
                       f"pone {hasta}, pero puede que no sea para apuntarse.", h.pide)
-        return di("abierta", "si", "Puedes apuntarte", f"{hasta}.", h.pide, "")
+        return di("abierta", "si", puedes + coma, f"{hasta}.", h.pide, "")
     if h.tramite and h.tramite >= dia:
         hasta = _hasta(h, h.tramite, h.tramite_calculado, dia)
         if not por_que and not h.la_ia_dice_no:
@@ -239,14 +254,14 @@ def _dice(h: Hechos, dia: str) -> dict:
                       f"pone {hasta}, pero no deja claro para quién.", h.tramite)
         return di("marcha", "dentro", f"Solo para {quien},", f"{hasta}.", h.tramite, si)
 
-    if h.pide and h.calculada and not (por_que or h.interna) and dia <= _mas(
+    if h.pide and h.calculada and not (por_que or h.interna or h.ya_eres) and dia <= _mas(
             h.pide, DIAS_FESTIVOS):
         return di("nolose", "nolose", "No lo sé seguro:",
-                  f"acabó el {_fecha(h.pide, False)} (calculado), "
+                  f"acabó el {dia_y_mes(h.pide, False)} (calculado), "
                   "pero un festivo puede haberlo alargado.")
     if h.pide:
         no = di(sigue, "no", "Ya no puedes apuntarte:",
-                f"acabó {'hacia ' if h.calculada else ''}el {_fecha(h.pide, True)}.",
+                f"acabó {'hacia ' if h.calculada else ''}el {dia_y_mes(h.pide, True)}.",
                 para=si if por_que else None)
     elif por_que:
         no = di(sigue, "no", "Ya no puedes apuntarte:", por_que, para=si)
@@ -257,14 +272,17 @@ def _dice(h: Hechos, dia: str) -> dict:
                 para="Si te afecta:")
     elif not reciente:
         no = di(sigue, "no", "Seguramente ya no puedes apuntarte:",
-                f"es del {_fecha(h.movido, True)}.")
+                f"es del {dia_y_mes(h.movido, True)}.")
     elif h.la_ia_dice_no or (h.publico and not h.fase):
         return di("nolose", "nolose", "No lo sé seguro:", "el anuncio no lo deja claro.")
+    elif h.ya_eres:
+        return di("marcha", "interna", f"Solo si ya eres {h.ya_eres}:",
+                  "no dice hasta cuándo.", para="Si lo eres:")
     elif h.interna:
         return di("marcha", "interna", "Solo si ya trabajas allí:",
                   "promoción interna, no dice hasta cuándo.", para="Si ya trabajas allí:")
     else:
-        return di("sinfecha", "si", "Puedes apuntarte:", "no dice hasta cuándo.", para="")
+        return di("sinfecha", "si", puedes + ":", "no dice hasta cuándo.", para="")
     # Un «no» de antes no vale si después ha salido algo que nadie ha leído.
     if h.sin_leer and reciente:
         return di("nolose", "nolose", "No lo sé seguro:",
@@ -308,6 +326,13 @@ def cuadra(accion: str, fechas: set, dia: str) -> bool:
         except ValueError:  # 31 de febrero
             continue
     return not fines or (max(fines) in fechas if fechas else max(fines) >= dia)
+
+
+def donde_se_pide(leido: dict, clase: str) -> Optional[str]:
+    """Lo que hay que hacer, según las bases y no según la IA. Solo si se puede."""
+    if clase in ("si", "interna") and "t" in leido.get("donde", {}):
+        return f"Se pide {leido['donde']['t']}."
+    return None
 
 
 def para_quien(prefijo: str, accion: str) -> str:

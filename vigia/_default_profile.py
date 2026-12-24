@@ -509,6 +509,12 @@ DEFAULT = Profile(
     excluded_process_types=("temporal",),
     # Encendidos por Laureano el 22/12/2026 (specs/004…/ejemplos.md).
     mensaje_claro=True,
+    # Los avisos son para especialistas: que pidan el título no hay que decirlo cada vez.
+    # Otra especialidad, un máster o años de experiencia, sí.
+    se_da_por_hecho=(
+        r"^titulo: (?!.*\b(?:master|experto)\b).*\benfermer\w* (?:\w+ )?(?:(?:del?|en el) trabajo|de empresa)\b",
+        r"^titulo: (?!.*\b(?:master|experto|especiali\w+)\b).*\benfermer",
+    ),
     matching_amplio=True,
     seguir_tras_plazo_dias=365,
     # EGOA Sanidad y Consumo (26+5 plazas de Enfermería, cierra el 21/1/2027):

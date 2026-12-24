@@ -52,7 +52,7 @@ def test_cada_dato_con_su_frase():
     d = _comprobado(SAN_FERNANDO)
     assert d["exige"] == [{"c": "carne", "t": "carné de conducir B", "f": [CARNE]}]
     assert d["tasa"] == {"e": 31.1, "f": [TASA + "."]}
-    assert d["donde"]["u"] == PORTAL and d["donde"]["f"] == [DONDE]
+    assert d["donde"] == {"t": "por internet, en ayto-sanfernando.convoca.online", "f": [DONDE]}
     assert d["examen"][0]["t"] == "cuestionario de 80 preguntas"
     assert d["siguiente"]["t"] == "en la página web y en el tablón de anuncios"
 
@@ -72,7 +72,7 @@ def test_un_dato_cuya_frase_no_esta_no_sale():
 def test_un_merito_no_es_un_requisito():
     """Las de Donostia exigen el C1 de euskera; el inglés da puntos."""
     d = _comprobado({"exige": [
-        {"tipo": "idioma", "dato": "euskera C1", "frases": [
+        {"tipo": "idioma", "dato": "euskera C1C1", "frases": [
             "Acreditación del perfil lingüístico C1C1 (nivel del Marco Común Europeo de Referencia "
             "para las Lenguas) de euskera"]},
         {"tipo": "idioma", "dato": "inglés", "frases": [
@@ -81,13 +81,85 @@ def test_un_merito_no_es_un_requisito():
     assert [x["t"] for x in d["exige"]] == ["euskera C1"]
 
 
-def test_si_la_frase_vale_y_el_dato_no_se_dice_que_algo_piden():
+def test_si_la_frase_vale_y_el_dato_no_queda_la_frase():
     """Callar que piden un carné sería peor que no decir cuál."""
     for dato in ("carné de conducir C", "carné de conducir B y vehículo propio", "x " * 60, None):
         d = _comprobado({"exige": [{"tipo": "carne", "dato": dato, "frases": [CARNE]}]})
-        assert [x["t"] for x in d["exige"]] == ["el carné que piden"]
-    # En lo demás no hace falta: sin el dato, no se dice nada.
-    assert _comprobado({"donde": {"dato": "en el registro general", "frases": [DONDE]}}) == {}
+        assert d["exige"] == [{"c": "carne", "f": [CARNE]}]
+    assert _comprobado({"donde": {"dato": "en el registro general", "frases": [DONDE]}}) == {
+        "donde": {"f": [DONDE]}}
+
+
+@pytest.mark.parametrize("dato, sale", [
+    ("Por internet, en el portal (preferentemente en ayto.es)", "por internet, en el portal"),
+    ("por internet, en la web del Ayuntamiento, con certificado", "por internet"),
+    ("en el registro (o por internet)", None)])
+def test_de_lo_que_no_esta_en_la_frase_se_quita_solo_eso(dato, sale):
+    frase = "Las solicitudes se presentarán preferentemente de forma telemática en el portal"
+    d = leer_bases._dicho({"dato": dato, "frases": [frase]}, frase, 120)
+    assert d.get("t") == sale and d["f"] == [frase]
+
+
+def test_a_un_requisito_no_se_le_quita_nada_detras_de_una_coma():
+    """«inglés B2, o francés B2» no es «inglés B2»."""
+    frase = "Acreditar un nivel B2 de inglés, o bien del otro idioma de la convocatoria."
+    x = {"dato": "inglés B2, o francés B2", "frases": [frase]}
+    assert "t" not in leer_bases._dicho(x, frase, 90, recortar=False)
+
+
+VISITANTES = [
+    "1ª Objeto. Se convocan plazas de profesores visitantes en Alemania y en China.",
+    "2ª Requisitos de los candidatos. Acreditar un nivel B2 de alemán para las plazas de "
+    "Alemania. Acreditar un nivel B2 de inglés para las de China. Tener dos años de experiencia.",
+    "3ª Solicitudes. Se presentarán en la sede electrónica.",
+    "4ª Proceso de selección. Constará de una entrevista."]
+
+
+def test_lo_que_piden_solo_en_algunas_plazas_lo_dice():
+    """Si no, a quien va a Alemania se le pediría también el inglés de China."""
+    def x(dato, frase, solo, tipo="idioma"):
+        return {"tipo": tipo, "dato": dato, "solo": solo, "frases": [frase]}
+    partes = apartados("\n".join(VISITANTES))
+    d = leer_bases.comprobar({"exige": [
+        x("alemán B2", "Acreditar un nivel B2 de alemán", "plazas de Alemania"),
+        x("inglés B2", "Acreditar un nivel B2 de inglés", "plazas en Canadá y en Australia"),
+        x("inglés B2", "Acreditar un nivel B2 de inglés", "plazas en Canadá y en Australia"),
+        x("dos años de experiencia", "Tener dos años de experiencia", None, "experiencia"),
+    ]}, partes)
+    assert [(e["t"], e.get("s")) for e in d["exige"]] == [
+        ("alemán B2", "plazas de Alemania"), ("inglés B2", "algunas plazas"),
+        ("dos años de experiencia", None)]
+
+
+DENTRO = "Podrá participar el personal funcionario de carrera de la Comunidad de Madrid."
+
+
+@pytest.mark.parametrize("cambio, sale", [
+    ("", True),
+    (" El sistema selectivo será el de oposición en turno libre.", False),
+    (" El acceso será por el sistema general de acceso libre.", False),
+    (" Es un puesto de libre designación.", True)])
+def test_solo_si_ya_eres_nunca_si_hay_turno_libre(cambio, sale):
+    """Un «solo si ya eres…» que no es verdad haría perder una plaza."""
+    partes = apartados("\n".join([
+        "1ª Objeto. Se convoca una plaza." + cambio, "2ª Requisitos. " + DENTRO,
+        "3ª Solicitudes. Se presentarán en la sede electrónica.",
+        "4ª Admisión de aspirantes. Quien no sea de ese cupo pasará al turno libre."]))
+    d = leer_bases.comprobar({"exige": [
+        {"tipo": "puesto", "dato": "funcionario de carrera", "frases": [DENTRO]}]}, partes)
+    assert ("exige" in d) is sale
+
+
+def test_para_quien_es_puede_decirlo_el_objeto():
+    """La Orden 585/2026 solo lo dice ahí; un carné, en cambio, no valdría."""
+    objeto = "Se aprueba convocatoria entre personal funcionario de carrera de la Comunidad."
+    partes = apartados("\n".join([
+        "1ª Objeto. " + objeto, "2ª Requisitos. Los del anexo.",
+        "3ª Solicitudes. En la sede electrónica.", "4ª Méritos. Los del anexo."]))
+    for tipo, sale in (("puesto", 1), ("otro", 0)):
+        d = leer_bases.comprobar({"exige": [
+            {"tipo": tipo, "dato": "funcionario de carrera", "frases": [objeto]}]}, partes)
+        assert len(d.get("exige", [])) == sale
 
 
 @pytest.mark.parametrize("dato, sale", [
@@ -165,10 +237,13 @@ def test_se_leen_una_vez_y_se_guardan(base, ia):
     assert leer_bases.completar(base, HOY) == 1
     d = _guardado(base)
     assert d["de"] == item.id_hash and d["url"] == "https://a.es/bases" and "motivo" not in d
-    assert d["cierre"] == "2027-01-11" and "número 131" in d["generales"]
+    assert d["cierre"] == "2027-01-11" and d["generales"] == {
+        "t": "las del Boletín Oficial de la Comunidad de Madrid, número 131, de 3 de junio de 2025",
+        "u": "https://www.bocm.es/boletin/bocm-20250603-131"}
     assert d["datos"]["exige"][0]["t"] == "carné de conducir B"
     enviado = ia.pedido[0]["messages"][0]["content"]
-    assert enviado.startswith("<bases>") and CARNE[3:20] in enviado and "tribunal" not in ia.pedido
+    assert enviado.startswith("<bases>") and CARNE[3:20] in enviado
+    assert "PROTECCIÓN DE DATOS" not in enviado.upper()
     assert leer_bases.completar(base, HOY) == 0 and len(ia.pedido) == 1
 
 
@@ -210,6 +285,17 @@ def test_si_falla_la_red_o_la_ia_se_repite_cinco_dias(base, ia, falla):
     ia.hay, ia.dice = antes, SAN_FERNANDO
     assert leer_bases.completar(base, HOY) == 1
     assert "motivo" not in _guardado(base) and "falta" not in _guardado(base)
+
+
+def test_si_la_web_del_anuncio_no_contesta_se_dice_cual_es_y_se_repite(base, ia):
+    """La sede de Getafe no contesta desde donde corre el bot, y desde casa sí."""
+    ia.hay = bases.Bases("https://sede.es/empleo", motivo=bases.NO_ABRE, falta=True)
+    base.save(_plaza())
+    for _ in range(8):
+        leer_bases.completar(base, HOY)
+    d = _guardado(base)
+    assert len(ia.buscado) == 5
+    assert d["url"] == "https://sede.es/empleo" and d["motivo"] == bases.NO_ABRE
 
 
 def test_otro_anuncio_de_lo_mismo_se_lee_y_si_no_lleva_a_ninguna_vale_lo_leido(base, ia):
