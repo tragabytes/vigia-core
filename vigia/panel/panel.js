@@ -645,14 +645,24 @@ function ensena(v) {
   if (v === 'pregunta') { pregunta(''); esfera(); }
 }
 // El mensaje de Telegram sale un par de minutos antes de que esto se publique.
+// La primera vez se pide todo, que cada fichero lleva su caché; luego, solo si es otro.
 let esperando = 0;
-function espera(id, veces) {
+function espera(id, veces, hecho) {
   aviso('La estoy buscando. Si acaba de salir, tarda uno o dos minutos.');
   esperando = setTimeout(async () => {
-    const L = await trae('procesos', `?${Date.now()}`).then((l) => l.map(prepara)).catch(() => []);
+    const pide = (...F) => Promise.all(F.map((f) => trae(f, `?${Date.now()}`)));
+    let C, L = [], M = [];
+    try {
+      [C] = await pide('panel');
+      if (C.hecho !== hecho) [L, M] = (await pide('procesos', 'cerrados')).map((l) => l.map(prepara));
+    } catch (e) { C = { hecho }; }
     if (!esperando) return;
-    if (L.some((p) => p.ids.includes(id))) { VIVOS = L; sel = null; pintaFiltros(); return ruta(); }
-    if (veces) return espera(id, veces - 1);
+    if ([...L, ...M].some((p) => p.ids.includes(id))) {
+      CFG = C; VIVOS = L; CERRADOS = M; sel = L.find((p) => sel && p.id === sel.id) || null;
+      pintaFiltros(); pintaRadar(); pintaFicha(); escribe($('titular'), titular(), 0);
+      return ruta();
+    }
+    if (veces) return espera(id, veces - 1, C.hecho);
     esperando = 0; aviso('Esa convocatoria ya no está en el panel.'); history.replaceState(null, '', location.pathname);
   }, 1e4);
 }

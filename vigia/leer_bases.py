@@ -281,14 +281,17 @@ def anuncios(storage: Storage, hoy: Optional[date] = None, limite: int = 20) -> 
                 time.sleep(bases.PAUSA_PDF_S)  # lo que pide entre una página y otra
             bocm = True
         try:
-            citas = motivos.citas(item, bases.anuncio(item))
+            texto = bases.anuncio(item)
+            if not porque.se_ha_leido(item.titulo, texto):  # contesta, y no es el anuncio
+                logger.info("anuncios: %s no trae el anuncio", item.url)
+                continue
         except bases.Rechazo:  # ya no está, y mañana tampoco
-            citas = motivos.citas(item)
+            texto = ""
         except OSError as exc:
             logger.info("anuncios: el %s no contesta: %s", item.source.upper(), exc)
             mudos.add(item.source)
             continue
-        storage.guardar_citas(item.id_hash, citas)
+        storage.guardar_citas(item.id_hash, motivos.citas(item, texto))
         leidos += 1
     if faltan:
         logger.info("anuncios: %d leídos de %d que faltaban", leidos, len(faltan))

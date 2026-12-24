@@ -422,6 +422,11 @@ def _guardados(base, *items):
     return {i.id_hash: c for i in items for c in [base.get_citas().get(i.id_hash)]}
 
 
+def _pagina(texto):
+    """Como la de un boletín: con el nombre de la plaza y bastante más."""
+    return f"<p>{texto}</p><p>{'Aquí siguen las bases. ' * 25}</p>".encode()
+
+
 def test_cada_anuncio_vivo_se_lee_una_vez(base, monkeypatch):
     """También los de antes de guardar las citas; lo cerrado y las demás fuentes, no."""
     vivo, viejo, otra = (_item(url="https://x.es/vivo"),
@@ -430,7 +435,7 @@ def test_cada_anuncio_vivo_se_lee_una_vez(base, monkeypatch):
     _guardados(base, vivo, viejo, otra)
     abiertos = []
     monkeypatch.setattr(bases, "abrir", lambda url: abiertos.append(url) or
-                        "<p>Una plaza de Enfermero/a del Trabajo.</p>".encode())
+                        _pagina("Una plaza de Enfermero/a del Trabajo."))
     assert leer_bases.anuncios(base, date(2026, 12, 24)) == 1
     assert leer_bases.anuncios(base, date(2026, 12, 24)) == 0
     assert abiertos == ["https://x.es/vivo"]
@@ -448,7 +453,7 @@ def test_si_un_boletin_no_contesta_se_deja_para_otro_dia(base, monkeypatch):
         pedidos.append(url)
         if "bocm" in url:
             raise requests.ConnectionError("no contesta")
-        return b"<p>Nada</p>"
+        return _pagina("Una plaza de Enfermero/a")
     monkeypatch.setattr(bases, "abrir", abre)
     assert leer_bases.anuncios(base, date(2026, 12, 24)) == 2
     assert sum("bocm" in u for u in pedidos) == 1
@@ -460,10 +465,24 @@ def test_al_bocm_se_le_piden_con_su_pausa(base, monkeypatch):
     _guardados(base, *[_item(f"Una plaza de Enfermero/a, {n}", url=f"https://x.es/{f}{n}", source=f)
                        for f in ("bocm", "boe") for n in (1, 2, 3)])
     pausas = []
-    monkeypatch.setattr(bases, "abrir", lambda url: b"<p>Nada</p>")
+    monkeypatch.setattr(bases, "abrir", lambda url: _pagina("Una plaza de Enfermero/a"))
     monkeypatch.setattr(leer_bases.time, "sleep", pausas.append)
     assert leer_bases.anuncios(base, date(2026, 12, 24)) == 6
     assert pausas == [10, 10]
+
+
+def test_una_pagina_que_no_es_el_anuncio_no_cuenta_como_leida(base, monkeypatch):
+    """Que la web conteste no basta: Las Rozas contestó vacía el 24/12. Y ese no frena
+    a los demás."""
+    item, otro = _item(url="https://x.es/1"), _item("Una bolsa de Enfermero/a", url="https://x.es/2")
+    _guardados(base, item, otro)
+    web = {item.url: b"<p>Servicio no disponible.</p>", otro.url: _pagina(otro.titulo)}
+    monkeypatch.setattr(bases, "abrir", web.get)
+    assert leer_bases.anuncios(base, date(2026, 12, 24)) == 1
+    assert set(base.get_citas()) == {otro.id_hash}
+    web[item.url] = _pagina("Una plaza de Enfermero/a del Trabajo")
+    assert leer_bases.anuncios(base, date(2026, 12, 24)) == 1
+    assert set(base.get_citas()) == {item.id_hash, otro.id_hash}
 
 
 def test_un_anuncio_que_ya_no_esta_no_se_vuelve_a_pedir(base, monkeypatch):
@@ -501,7 +520,8 @@ def test_nada_de_quien_recibe_los_avisos(base):
 JS = Path(procesos.__file__).parent / "panel" / "panel.js"
 PIEZAS = (r"^const MESES.*?;$", r"^const SEMANA.*?;$", r"^const enMadrid.*?^const hace[^\n]*",
           r"^const viva = .*?;$", r"^const faltanBases = .*?;$", r"^const suave = .*?;$",
-          r"^function queDia.*?^\}$", r"^const muro = .*?;$", r"^function guion.*?^\}$")
+          r"^function queDia.*?^\}$", r"^const muro = .*?;$", r"^function guion.*?^\}$",
+          r"^const busca = .*?;$", r"^function espera.*?^\}$")
 
 
 def _en_el_panel(tmp_path, guion, *datos):
@@ -513,7 +533,8 @@ def _en_el_panel(tmp_path, guion, *datos):
     trozos = [re.search(p, js, re.M | re.S).group() for p in PIEZAS]
     f = tmp_path / "escena.js"
     f.write_text("\n".join(trozos) + f"\nHOY = '2026-12-24'; const D = {json.dumps(datos)};\n"
-                 f"console.log(JSON.stringify(({guion})(...D)));", encoding="utf-8")
+                 f"(async () => console.log(JSON.stringify(await ({guion})(...D))))();",
+                 encoding="utf-8")
     return json.loads(subprocess.run([node, str(f)], capture_output=True, check=True).stdout)
 
 
@@ -536,6 +557,38 @@ def test_lo_que_no_se_ha_leido_se_dice(tmp_path):
     assert _en_el_panel(tmp_path, "(L) => L.map(muro)", casos) == [
         "", "Las bases: no las he leído", "El anuncio: no lo he podido leer",
         "El anuncio: no guardé su texto", ""]
+
+
+ESPERA = """async (veces, publicado) => {
+  const reloj = [], pedidos = [], avisos = []; let n = -1, abierta = null;
+  Object.assign(globalThis, { CFG: {}, VIVOS: [], CERRADOS: null, sel: null, esperando: 0,
+    setTimeout: (f) => reloj.push(f), history: { replaceState() {} }, location: { pathname: '/' },
+    aviso: (t) => avisos.push(t), prepara: (p) => p, titular: () => '', escribe() {}, $() {},
+    pintaFiltros() {}, pintaRadar() {}, pintaFicha() {}, ruta() { abierta = busca('nueva').id; },
+    trae: async (f) => {
+      pedidos.push(f); if (f === 'panel') n++;
+      const r = (publicado[Math.min(n, publicado.length - 1)] || {})[f];
+      if (!r) throw new Error('sin red');
+      return r;
+    } });
+  espera('nueva', veces);
+  while (reloj.length) await reloj.shift()();
+  return [abierta, pedidos.join(' '), avisos.pop()];
+}"""
+
+
+def test_la_que_acaba_de_salir_se_busca_hasta_que_llega(tmp_path):
+    """El mensaje sale un par de minutos antes que los datos, y puede ser de algo ya
+    cerrado, que va en el otro fichero. Mientras el panel sea el mismo, solo se pide el
+    pequeño: en docencia los otros dos son 80 KB, dieciocho veces."""
+    antes = {"panel": {"hecho": "8:00"}, "procesos": [], "cerrados": []}
+    luego = {"panel": {"hecho": "8:05"}, "procesos": [],
+             "cerrados": [{"id": "nueva", "ids": ["nueva"]}]}
+    todo, sin_red = "panel procesos cerrados", {}
+    assert _en_el_panel(tmp_path, ESPERA, 17, [antes, sin_red, antes, luego])[:2] == [
+        "nueva", f"{todo} panel panel {todo}"]
+    assert _en_el_panel(tmp_path, ESPERA, 3, [antes]) == [
+        None, f"{todo} panel panel panel", "Esa convocatoria ya no está en el panel."]
 
 
 CITAS = [
