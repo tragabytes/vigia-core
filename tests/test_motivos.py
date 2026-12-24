@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import subprocess
 from datetime import date, datetime
 from pathlib import Path
 
@@ -104,8 +106,7 @@ CASOS = {
          {"f": "2026-12-21", "t": ["ha salido en el BOE.", "salió en el BOE."]},
          "Ahora apúntate y paga la tasa: 23,33\u00a0€."],
         ["BOE, 21 de diciembre", "Dentro del anuncio", "El plazo", "Las bases"],
-        ["Escala de Gestión de Organismos Autónomos, especialidad Sanidad y Consumo",
-         "Grado en Enfermería", "veinte días hábiles", "23,33 euros"]),
+        ["Sanidad y Consumo", "Grado en Enfermería", "veinte días hábiles", "23,33 euros"]),
     "bfb0d7c739": (
         _leido(_texto("bocm_san_fernando.txt"),
                bases={"de": "", "datos": {"exige": [EXIGE_CARNE], "tasa": TASA, "donde": DONDE}}),
@@ -186,6 +187,18 @@ def test_se_marca_la_palabra_entera_aunque_el_patron_solo_vea_una_parte():
     assert _marcado(motivos.trozo(t, *motivos._busca(r"plaza de enfermer", t))) == "plaza de Enfermero/a"
 
 
+def test_dos_palabras_solo_se_citan_juntas_si_son_de_la_misma_frase(con_perfil):
+    """«convocatoria/900917) Primero. Beneficiarios. Docentes» no dice nada; el título del
+    mismo anuncio, «se convocan plazas de profesores», sí (docencia, 24/12/2026)."""
+    con_perfil(strong_patterns=(), weak_context_patterns=(
+        (r"convocatoria", r"docente|profesor"), (r"plazas?", r"docente|profesor")))
+    cuerpo = "Texto completo (es/convocatoria/900917) Primero. Beneficiarios. Docentes en activo"
+    texto, ini, fin = motivos.palabras("Se convocan plazas de profesores en el exterior", cuerpo)
+    assert texto[ini:fin] == "plazas de profesores"
+    texto, ini, fin = motivos.palabras(cuerpo)
+    assert texto[ini:fin] == "Docentes"
+
+
 # --- la prueba es de esta plaza y no de otra (R4) -----------------------------
 
 def test_de_una_pagina_con_muchas_convocatorias_no_se_cita():
@@ -225,6 +238,17 @@ def test_al_leer_un_aviso_se_cita_su_pagina_y_no_lo_que_escribe_la_fuente():
                     ("https://x.es/otra", "Aquí piden Enfermería de Salud Laboral.")]})
     enricher._apuntar(item)
     assert [_marcado(c) for c in item.extra["citas"]] == ["Enfermero/a del Trabajo"]
+
+
+@pytest.mark.parametrize("source,url", [
+    ("universidades_madrid", "https://x.es/listado#plaza-3"),  # la página es de todas
+    ("bocm", "https://x.es/orden"),  # de los boletines se encarga `leer_bases.anuncios`
+])
+def test_al_leer_un_aviso_no_se_cita_una_pagina_compartida(source, url):
+    item = _item("Una plaza", source=source, url=url, extra={
+        "paginas": [(url, "Otra convocatoria, de Enfermero/a del Trabajo en Madrid.")]})
+    enricher._apuntar(item)
+    assert "citas" not in item.extra
 
 
 # --- el plazo -----------------------------------------------------------------
@@ -452,3 +476,82 @@ def test_nada_de_quien_recibe_los_avisos(base):
     assert all(set(c) <= {"s", "k", "t", "m"} for c in p["porque"]["c"])
     columnas = [r[1] for r in base._conn.execute("PRAGMA table_info(citas)")]
     assert columnas == ["id_hash", "datos"]
+
+
+# --- la escena del panel ------------------------------------------------------
+
+JS = Path(procesos.__file__).parent / "panel" / "panel.js"
+PIEZAS = (r"^const MESES.*?;$", r"^const SEMANA.*?;$", r"^const enMadrid.*?^const hace[^\n]*",
+          r"^const viva = .*?;$", r"^const faltanBases = .*?;$", r"^const suave = .*?;$",
+          r"^function queDia.*?^\}$", r"^const muro = .*?;$", r"^function guion.*?^\}$")
+
+
+def _en_el_panel(tmp_path, guion, *datos):
+    """Lo que devuelve un trozo de código con las funciones de verdad de `panel.js`."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("sin node no se puede ejecutar el panel")
+    js = JS.read_text(encoding="utf-8")
+    trozos = [re.search(p, js, re.M | re.S).group() for p in PIEZAS]
+    f = tmp_path / "escena.js"
+    f.write_text("\n".join(trozos) + f"\nHOY = '2026-12-24'; const D = {json.dumps(datos)};\n"
+                 f"console.log(JSON.stringify(({guion})(...D)));", encoding="utf-8")
+    return json.loads(subprocess.run([node, str(f)], capture_output=True, check=True).stdout)
+
+
+def test_el_dia_se_dice_como_se_habla(tmp_path):
+    dias = ["2026-12-25", "2026-12-24", "2026-12-23", "2026-12-21", "2026-12-15", "2025-10-02"]
+    assert _en_el_panel(tmp_path, "(L) => L.map((f) => queDia({ f, t: ['ha salido.', 'salió.'] }))",
+                        dias) == [
+        ["Hoy", "ha salido."], ["Hoy", "ha salido."], ["Ayer", "salió."], ["El lunes", "salió."],
+        ["El 15 de diciembre", "salió."], ["El 2 de octubre de 2025", "salió."]]
+
+
+def test_lo_que_no_se_ha_leido_se_dice(tmp_path):
+    """Sin muro, la luz acabaría de bajar y parecería que se ha leído todo."""
+    def p(frase, citas=1, **kw):
+        return {"frase": ["", frase], "porque": {"c": [0] * citas}, "estado": "abierta", **kw}
+    casos = [p("hasta el 21 de enero."), p("hasta el 21 de enero.", sin_leer={"t": "no se dice"}),
+             p("no he podido leer el anuncio.", estado="nolose", color="duda", sin_leer={"t": "x"}),
+             p("hasta el 21 de enero.", 0),
+             p("acabó el 1 de diciembre.", estado="cerrada", color="otro", sin_leer={"t": "x"})]
+    assert _en_el_panel(tmp_path, "(L) => L.map(muro)", casos) == [
+        "", "Las bases: no las he leído", "El anuncio: no lo he podido leer",
+        "El anuncio: no guardé su texto", ""]
+
+
+CITAS = [
+    {"s": "BOE, 21 de diciembre", "k": 0, "m": [51, 69],
+     "t": "… Escala de Gestión de Organismos Autónomos, especialidad Sanidad y Consumo."},
+    {"k": 0, "t": "Una palabra larguísima: ayto-sanfernando.convoca.online/procesos/2026/enfermería"},
+    {"s": "El plazo · Novedades de RRHH de la Comunidad de Madrid", "k": 1, "m": [0, 26],
+     "t": "veinte (20) días naturales"},
+    {"s": "Las bases", "k": 2, "t": "Son 31,10 euros.", "m": [4, 15]},
+]
+
+
+@pytest.mark.parametrize("tapia", ["", "Las bases: no las he leído"])
+@pytest.mark.parametrize("ancho,letra", [(286, 15), (286, 19), (356, 17), (640, 19)])
+def test_la_escena_escribe_entero_lo_que_se_cita(tmp_path, ancho, letra, tapia):
+    """Al partir las líneas no se pierde una letra, lo encendido es lo que cuenta y la luz
+    pasa por todas: a la que no llegara se quedaría en letras sueltas."""
+    r = _en_el_panel(tmp_path, """(citas, tapia, ancho, letra) => {
+      const G = guion(citas, tapia, ancho, letra);
+      return { fin: G.fin, choca: G.choca, M: G.M, alto: G.alto,
+        F: G.F.map((f) => ({ ...f, T: f.T.join(''), va: G.donde(f.t) })) }; }""",
+                     CITAS, tapia, ancho, letra)
+    filas = [f for f in r["F"] if f["tipo"] != "x"]
+    dicho = "".join(c.get("s", "") + c["t"] for c in CITAS) + tapia
+    assert "".join(f["T"] for f in filas).replace(" ", "") == dicho.replace(" ", "")
+    encendido = "".join(f["T"][f["m"][0]:sum(f["m"])] for f in filas if f["m"])
+    assert encendido.replace(" ", "") == "".join(
+        c["t"][slice(*c["m"])] for c in CITAS if "m" in c).replace(" ", "")
+    for f, g in zip(r["F"], r["F"][1:]):
+        assert g["y"] >= f["y"] + f["alto"]
+    assert all(len(f["T"]) * f["paso"] <= ancho for f in r["F"])
+    assert r["F"][-1]["y"] + r["F"][-1]["alto"] <= r["alto"]
+    for f in filas:
+        assert 0 < f["t"] < r["fin"] and abs(f["va"] - f["y"] - f["alto"] / 2) < .5
+    assert r["fin"] < 14 and bool(r["choca"]) is bool(tapia)
+    assert r["M"] == sorted(r["M"])  # se encienden en el orden en que se leen
+    assert all(f["t"] >= 1e9 for f in r["F"] if f["tipo"] == "x")

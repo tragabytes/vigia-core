@@ -19,7 +19,7 @@ from vigia.config import normalize
 from vigia.plazos import MESES, donde_pone_el_plazo, donde_pone_la_fecha
 from vigia.profile import get_active_profile
 
-LETRAS = 95          # lo que cabe de cada cita en un teléfono: tres líneas
+LETRAS = 75          # lo que cabe de cada cita en un teléfono: dos o tres líneas
 LETRAS_DICHO = 80    # y entre comillas, dentro de una frase
 BOLETINES = {"boe": "BOE", "bocm": "BOCM"}
 # Lo que el bot añade a un título: la versión de la página y la fecha de una novedad.
@@ -73,23 +73,26 @@ def _busca(patron: str, texto: str) -> Optional[tuple]:
 
 def palabras(*textos: str) -> Optional[tuple]:
     """`(texto, dónde empiezan, dónde acaban)` las palabras por las que el perfil busca
-    este anuncio. Los patrones van de lo más propio a lo menos: manda su orden."""
+    este anuncio. Los patrones van de lo más propio a lo menos: manda su orden. Los que
+    necesitan otra palabra al lado, no: ahí manda el título."""
     perfil, planos = get_active_profile(), [(t, *_plano(t)) for t in textos if t]
     for patron in perfil.strong_patterns:
         for texto, plano, de in planos:
             m = re.search(patron, plano)
             if m:
                 return (texto, *_tramo(texto, de, *m.span()))
-    for contexto, confirma in perfil.weak_context_patterns:
-        for texto, plano, de in planos:
+    for texto, plano, de in planos:
+        for contexto, confirma in perfil.weak_context_patterns:
             for m in re.finditer(contexto, plano):
                 desde = max(0, m.start() - 100)
                 c = re.search(confirma, plano[desde:m.end() + 100])
                 if c:
                     a, b = desde + c.start(), desde + c.end()
-                    junto = min(a, m.start()), max(b, m.end())
-                    return (texto, *_tramo(
-                        texto, de, *(junto if junto[1] - junto[0] <= 60 else (a, b))))
+                    ini, fin = min(a, m.start()), max(b, m.end())
+                    # Las dos juntas, si son de la misma frase: «plazas de profesores».
+                    if fin - ini <= 60 and not re.search(r"[.:;()\n]", texto[de[ini]:de[fin - 1]]):
+                        a, b = ini, fin
+                    return (texto, *_tramo(texto, de, a, b))
     return None
 
 
@@ -154,6 +157,10 @@ def citas(item, texto: str = "", fechas: tuple = ()) -> list:
     if hallado:
         out.append({"k": 0, **trozo(*hallado)})
     motivo = _motivo(item, out[0] if out else None)
+    dicho = motivo and hallado and re.search("«(.+?)»", motivo.frase)
+    en = hallado[0].find(dicho.group(1), *hallado[1:]) if dicho else -1
+    if en >= 0:  # de todo el nombre, solo lo que dice la frase: «Sanidad y Consumo»
+        out[0].update(trozo(hallado[0], en, en + len(dicho.group(1))))
     for t in (titulo, texto) if motivo and motivo.prueba else ():
         donde = _busca(motivo.prueba, t)
         if donde and (t, *donde) != hallado:
