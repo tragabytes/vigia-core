@@ -254,6 +254,25 @@ def _que_dia(item, dia: date, seguia: bool) -> dict:
     return {"f": dia.isoformat(), "t": t}
 
 
+def que_dia(h: dict, hoy: date) -> str:
+    """Para el chat, con su fecha: «ayer» dejaría de serlo antes de que se lea. El panel, que
+    se mira cada día, lo escribe él (`queDia`)."""
+    if h["f"] >= hoy.isoformat():
+        return f"Hoy {h['t'][0]}"
+    lejos = (hoy - date.fromisoformat(h["f"])).days > 300
+    return f"El {porque.dia_y_mes(h['f'], lejos)} {h['t'][1]}"
+
+
+_DESPUES = {"ha salido": "salió", "ha cambiado": "cambió", "he visto": "vi",
+            "la he visto": "la vi"}
+
+
+def ese_dia(mensaje: str) -> str:
+    """Un mensaje que llega con retraso: lo de hoy fue ese día (R15)."""
+    return re.sub(rf"^Hoy ({'|'.join(_DESPUES)})\b",
+                  lambda m: f"Ese día {_DESPUES[m.group(1)]}", mensaje, flags=re.M)
+
+
 def _marca(frase: str, dato: str) -> dict:
     """La frase de unas bases, con lo que cuenta marcado: de la primera a la última
     palabra del dato que estén en ella."""
@@ -286,11 +305,11 @@ def _de_las_bases(datos: dict) -> list:
     return out
 
 
-def explica(grupo: list, nuevos: list, tipo: str, fechas: set, datos: dict) -> dict:
-    """`{p, h, c}`: por qué, qué día y la prueba. `nuevos`: los avisos que contaban algo;
-    `fechas`: las del veredicto, que un plazo viejo no prueba nada."""
-    ultimo = nuevos[-1]
-    dia, primero = (i.first_seen_at.date() for i in (ultimo, nuevos[0]))
+def explica(grupo: list, avisados: list, tipo: str, fechas: set, datos: dict) -> dict:
+    """`{p, h, c}`: por qué, qué día y la prueba. `avisados`: los que se mandaron, que «Hoy»
+    habla del último; `fechas`: las del veredicto, que un plazo viejo no prueba nada."""
+    ultimo = avisados[-1]
+    dia, primero = (i.first_seen_at.date() for i in (ultimo, avisados[0]))
     seguia = primero < dia
     fechas = sorted(filter(None, fechas))
     todas = [(i, c) for i in reversed(grupo) for c in _suyas(i, tuple(fechas))]

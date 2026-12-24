@@ -158,6 +158,7 @@ class DeadlineReminder:
     # (icono, negrita, resto): si puede apuntarse o para quién es (spec 006).
     # También lo rellena main.py; sin él, el recordatorio sale como siempre.
     veredicto: Optional[tuple] = None
+    porque: Optional[str] = None       # «¿Por qué me llega?», ya escrito
 
 
 # Columnas v2 a añadir si no existen. (nombre_sql, tipo_sql).

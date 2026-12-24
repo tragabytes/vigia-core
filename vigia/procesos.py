@@ -403,7 +403,9 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
             t["m"] = porque.para_quien(t["a"], manda)
     explica = None
     try:
-        explica = motivos.explica(grupo, nuevos, tipo_ia, {f_pide, f_tramite}, datos)
+        # Todo lo que se avisó, también el cambio que no se supo explicar.
+        avisados = [i for i in grupo if i is grupo[0] or i.change_substantive is not False]
+        explica = motivos.explica(grupo, avisados, tipo_ia, {f_pide, f_tramite}, datos)
         solo = ("quien ya trabaja allí" if interna else f"quien ya es {ya_eres}" if ya_eres else "")
         if dice is not porque.FALLO:
             for t in dice:
