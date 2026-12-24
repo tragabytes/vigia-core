@@ -1,6 +1,6 @@
 # Plan detallado — 006 ¿Por qué me llega?
 
-Spec: [`spec.md`](spec.md) · Tareas: [`tasks.md`](tasks.md) · [Maquetas](https://claude.ai/artifact/GiFNFGwaQGzRu7TESJZJeP). Escrito el 23/12/2026 contra las bases de datos de producción de ese día, y rehecho ese mismo día con los comentarios de Laureano. **Publicado el §2 (fase 1) en la v0.24.0; construido el §4 (fase 2), sin publicar. Lo que cambió al hacerlo está en [`tasks.md`](tasks.md).** Las cifras de «avisos» cuentan lo que ve quien los recibe: uno por proceso y día.
+Spec: [`spec.md`](spec.md) · Tareas: [`tasks.md`](tasks.md) · [Maquetas](https://claude.ai/artifact/GiFNFGwaQGzRu7TESJZJeP). Escrito el 23/12/2026 contra las bases de datos de producción de ese día, y rehecho ese mismo día con los comentarios de Laureano. **Publicados el §2 (fase 1), en la v0.24.0, y el §4 (fase 2), en la v0.25.0. Lo que cambió al hacerlo está en [`tasks.md`](tasks.md).** Las cifras de «avisos» cuentan lo que ve quien los recibe: uno por proceso y día.
 
 ## 1. La idea en cinco líneas
 1. Un solo **veredicto** por proceso, calculado una vez al día. Lo leen el chat, los recordatorios y el panel.

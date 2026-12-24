@@ -320,9 +320,9 @@ Laureano eligió «A, luego B». Esto es lo primero, la verdad: [los avisos, ant
 | D129 | **Una fecha calculada no se da por cerrada hasta una semana después**: mientras, «No lo sé seguro: un festivo puede haberlo alargado» | Solo se cuentan los festivos nacionales. Los profesores visitantes salen el 24/12 y el Ministerio cierra el 28, porque el 7 fue festivo en Madrid: el 25 habría dicho «Ya no puedes apuntarte». Con los festivos de Madrid le pasa a uno de cada cinco plazos, hasta 6 días. Se vio después de que Laureano validara; los mensajes que leyó no cambian | `DIAS_FESTIVOS` en `porque.py` |
 | D130 | **La fecha de una subvención es la de su ficha oficial**, no la contada | El anuncio del BOE cita su número y la ficha pública trae el día: los profesores visitantes cierran el 28/12 y contando salía el 24. De las 6 de docencia con ficha, 5 traen fecha y son las buenas. Si no contesta, no trae fecha o no cuadra con el anuncio, vale la contada. Si ya se había recordado la contada, se olvida y se avisa de la buena: el 23/12 a las 16:24 salió «Cierra mañana». Publicado con el «Publícalo» de Laureano (23/12) | `cierre_de_subvencion` en `bases.py` |
 
-## 24/12: Vigía lee las bases (spec 006, fase 2, sin publicar)
+## 24/12: Vigía lee las bases (spec 006, fase 2, v0.25.0)
 
-Es la segunda parte de «A, luego B». No se publica hasta que Laureano revise lo leído en las ocho convocatorias de enfermería. Lo medido, en [`tasks.md`](specs/006-por-que-me-llega/tasks.md).
+Es la segunda parte de «A, luego B». Publicada después de que Laureano revisara lo leído en las ocho convocatorias de enfermería («Adelante con todo»). Lo medido, en [`tasks.md`](specs/006-por-que-me-llega/tasks.md).
 
 | # | Qué | Por qué | Cómo se deshace |
 |---|---|---|---|

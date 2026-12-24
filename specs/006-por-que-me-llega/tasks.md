@@ -20,7 +20,7 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R39): [`plan.md`]
 - **Al publicar**, unos 10 minutos (la caché de GitHub Pages) un panel abierto de antes puede enseñar datos viejos. Se arregla al recargar.
 
 ## 2 · Las bases (H2)
-**Construida el 24/12 en la rama `spec-006-las-bases`, sin publicar**: falta que Laureano la valide. Lo decidido, D131-D140.
+**Publicada el 24/12 en la v0.25.0**, después de que Laureano la revisara («Adelante con todo»). Lo decidido, D131-D140.
 - [x] Guardar como prueba las bases de San Fernando, Donostia y EGOA
 - [x] La fecha exacta de las subvenciones: **publicada en la v0.24.2** (D130)
 - [x] Test: qué direcciones se pueden abrir y cuáles no; ante un rechazo, no se insiste (R35)
@@ -31,7 +31,7 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R39): [`plan.md`]
 - [x] Si no se han podido leer, lo dice con el motivo y el enlace; también si remiten a otras bases (R39)
 - [x] Medir el coste real: 3,1 céntimos de dólar por convocatoria en enfermería y 0,3 en docencia
 - [x] Probar las bases de Ceuta y las de docencia
-- [ ] **Parar y validar**: Laureano revisa los datos de las 8, [cada uno al lado de su frase](https://claude.ai/artifact/Mt8Zp9A16XqL93H3Mqo4MJ). La ficha, en la [copia del panel](https://claude.ai/artifact/7mgJPAvkUbG44RZjPB9emu), ya con las bases
+- [x] **Parar y validar**: Laureano revisa los datos de las 8, [cada uno al lado de su frase](https://claude.ai/artifact/Mt8Zp9A16XqL93H3Mqo4MJ). La ficha, en la [copia del panel](https://claude.ai/artifact/7mgJPAvkUbG44RZjPB9emu), ya con las bases
 
 **Medido** el 24/12 con la IA real y los datos de producción, cinco ensayos:
 - **Enfermería, 6 leídas de 8** (E-002 pedía 6). Getafe solo publica un extracto en el BOCM y su sede no abre; las de Ceuta salen en su boletín. Las dos dicen dónde están. **Docencia, 8 de 11**: faltan Navarra (no abre), la Generalitat Valenciana (su boletín) y Castilla y León (no dice dónde).
