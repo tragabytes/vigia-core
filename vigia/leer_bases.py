@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+import time
 from datetime import date
 from typing import Optional
 
@@ -271,10 +272,14 @@ def anuncios(storage: Storage, hoy: Optional[date] = None, limite: int = 20) -> 
         if p and procesos.estado(p, hoy) != "cerrada":
             faltan += [i for i in grupo if i.source in motivos.BOLETINES and not i.raw_text
                        and i.id_hash not in tiene]
-    mudos, leidos = set(), 0
+    mudos, leidos, bocm = set(), 0, False
     for item in sorted(faltan, key=lambda i: i.fecha, reverse=True)[:limite]:
         if item.source in mudos:
             continue
+        if item.source == "bocm":
+            if bocm:
+                time.sleep(bases.PAUSA_PDF_S)  # lo que pide entre una página y otra
+            bocm = True
         try:
             citas = motivos.citas(item, bases.anuncio(item))
         except bases.Rechazo:  # ya no está, y mañana tampoco

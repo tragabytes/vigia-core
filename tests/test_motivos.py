@@ -297,6 +297,13 @@ def test_sin_las_palabras_se_dice_y_no_se_inventan():
                        "t": "Orden 585/2026, de la Consejera de Sanidad"}]
 
 
+def test_un_titulo_sin_nada_que_marcar_se_ensena_sin_su_guion():
+    q = procesos.montar([_item("– Orden 585/2026, de 13 de abril, de la Consejera de Sanidad",
+                               source="bocm")])["porque"]
+    assert q["c"] == [{"s": "BOCM, 22 de diciembre", "k": 0,
+                       "t": "Orden 585/2026, de 13 de abril, de la Consejera de Sanidad"}]
+
+
 def test_un_titulo_que_escribe_el_bot_no_se_cita():
     q = _por_que(_item("Comunidad de Madrid — Ficha Diplomado en Enfermería del Trabajo",
                        source="cm_ficha_enfermeria"))
@@ -446,6 +453,17 @@ def test_si_un_boletin_no_contesta_se_deja_para_otro_dia(base, monkeypatch):
     assert leer_bases.anuncios(base, date(2026, 12, 24)) == 2
     assert sum("bocm" in u for u in pedidos) == 1
     assert set(base.get_citas()) == {i.id_hash for i in items if i.source == "boe"}
+
+
+def test_al_bocm_se_le_piden_con_su_pausa(base, monkeypatch):
+    """Su robots.txt pide diez segundos entre una página y otra (regla 9)."""
+    _guardados(base, *[_item(f"Una plaza de Enfermero/a, {n}", url=f"https://x.es/{f}{n}", source=f)
+                       for f in ("bocm", "boe") for n in (1, 2, 3)])
+    pausas = []
+    monkeypatch.setattr(bases, "abrir", lambda url: b"<p>Nada</p>")
+    monkeypatch.setattr(leer_bases.time, "sleep", pausas.append)
+    assert leer_bases.anuncios(base, date(2026, 12, 24)) == 6
+    assert pausas == [10, 10]
 
 
 def test_un_anuncio_que_ya_no_esta_no_se_vuelve_a_pedir(base, monkeypatch):

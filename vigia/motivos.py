@@ -21,6 +21,7 @@ from vigia.profile import get_active_profile
 
 LETRAS = 75          # lo que cabe de cada cita en un teléfono: dos o tres líneas
 LETRAS_DICHO = 80    # y entre comillas, dentro de una frase
+_SUELTOS = " .,;–—-•·"  # lo que no se enseña al empezar una cita
 BOLETINES = {"boe": "BOE", "bocm": "BOCM"}
 # Lo que el bot añade a un título: la versión de la página y la fecha de una novedad.
 _AÑADIDO_RE = re.compile(r"\s*(?:\[snapshot [0-9a-f]+\]|\(\d\d/\d\d/\d{4}\))$")
@@ -108,7 +109,7 @@ def trozo(texto: str, ini: int, fin: int, suelto: bool = False) -> dict:
     b = len(texto) if b < 0 else b
     while suelto and a and b - a < 45:
         a = texto.rfind("\n", 0, a - 1) + 1
-    antes, dentro = _junta(texto[a:ini]).lstrip(" .,;–—-•·"), _junta(texto[ini:fin])
+    antes, dentro = _junta(texto[a:ini]).lstrip(_SUELTOS), _junta(texto[ini:fin])
     despues = _junta(texto[fin:b]).rstrip()
     sitio = max(0, LETRAS - len(dentro))
     izda = min(len(antes), max(sitio // 2, sitio - len(despues)))
@@ -308,7 +309,7 @@ def explica(grupo: list, nuevos: list, tipo: str, fechas: set, datos: dict) -> d
     elif quien:
         c.append({"s": "Para quién es", **quien[1]})
     if not dice and _titulo(de):  # el título, sin nada marcado
-        c.insert(0, {"s": nombre, "k": 0, "t": trozo(_titulo(de), 0, 0)["t"]})
+        c.insert(0, {"s": nombre, "k": 0, "t": trozo(_titulo(de).lstrip(_SUELTOS), 0, 0)["t"]})
     for antes, x in zip(c[:], c[1:]):
         if x["s"] == antes["s"]:
             x["s"] = None
