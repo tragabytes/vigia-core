@@ -11,10 +11,14 @@ ya guardados; el cron normal solo procesa hallazgos nuevos.
 from __future__ import annotations
 
 import logging
+import time
 from datetime import date, datetime
+from typing import Optional
 
+from vigia import bases, enlaces, procesos
 from vigia.config import normalize
 from vigia.extractor import _classify
+from vigia.sources._html import extract_clean_text
 from vigia.storage import Storage
 
 logger = logging.getLogger(__name__)
@@ -216,3 +220,76 @@ def recalcular_fechas_universidades_madrid(storage: Storage) -> tuple[int, int]:
         n_updated += 1
 
     return len(rows), n_updated
+
+
+# Desde la v0.27.1 la IA lee las direcciones enteras: si no da ninguna, sus motivos tendrá.
+ENTERAS_DESDE = "2026-12-25"
+PAUSA_S = 0.5
+
+
+def _como_sale_y_entera(url: str) -> Optional[tuple]:
+    """El texto de la página como lo escribe la web, y con las direcciones enteras. Vacío
+    si ya no está; None si la web no contesta."""
+    try:
+        contenido = bases.abrir(url)
+    except bases.Rechazo:
+        return "", ""
+    except OSError as exc:
+        logger.info("Enlaces: %s no contesta: %s", url, exc)
+        return None
+    return tuple(extract_clean_text(contenido, separator="\n", collapse_lines=True,
+                                    enlaces_enteros=enteros) for enteros in (False, True))
+
+
+def completar_enlaces(storage: Storage, hoy: Optional[date] = None) -> int:
+    """Pone el enlace entero en los avisos que la IA leyó recortados (`vigia/enlaces.py`).
+    Sin IA ni avisos, al rehacer el panel a mano (`--panel`).
+
+    Abre lo que sigue abierto y lleva un enlace recortado, o pudo llevarlo: los anuncios del
+    BOCM con un enlace a otra web y las ofertas en cuya página vio el vigilante una
+    dirección recortada. A estas, si no tenían enlace, les pone ese: TodoELE solo recorta la
+    del campo «Enlace», y cuando salía entera la IA la daba en 21 de cada 26 avisos. De lo
+    que ya no está abierto solo quita los rotos. Si una web no contesta, lo suyo queda para
+    la próxima. Devuelve cuántos avisos cambian.
+    """
+    hoy, abiertos, paginas, mudas = hoy or date.today(), set(), {}, set()
+    cambiados = pendientes = 0
+    for grupo in procesos.cargar(storage):
+        p = procesos.montar(grupo)
+        if p and procesos.estado(p, hoy) != "cerrada":
+            abiertos |= {i.id_hash for i in grupo}
+
+    for item in storage.iter_full_items():
+        antes, abierto = (item.url_inscripcion, item.url_bases), item.id_hash in abiertos
+        oferta = enlaces.RECORTADA_RE.search(
+            (storage.get_detail_snapshot(item.url) or ("", ""))[1] or "")
+        fuera = any(u and u != item.url for u in antes)
+        dudoso = (oferta or (item.source == "bocm" and fuera)) and (
+            item.enriched_at or ENTERAS_DESDE) < ENTERAS_DESDE
+        roto = any(u and enlaces.RECORTADA_RE.match(u) for u in antes)
+        if not roto and not (abierto and dudoso):
+            continue
+        if abierto and item.url not in paginas and item.source not in mudas:
+            if paginas:
+                time.sleep(bases.PAUSA_PDF_S if item.source == "bocm" else PAUSA_S)
+            paginas[item.url] = _como_sale_y_entera(item.url)
+            if paginas[item.url] is None:
+                mudas.add(item.source)
+        leida = paginas.get(item.url) if abierto else ("", "")
+        if leida is None:
+            pendientes += 1
+            continue
+        inscripcion, de_bases = (enlaces.entera(u, "\n".join(leida)) for u in antes)
+        if oferta and inscripcion in (None, item.url):
+            recortada = enlaces.RECORTADA_RE.search(leida[0])
+            inscripcion = (recortada and enlaces.entera(recortada[0], leida[1])) or inscripcion
+        if oferta and de_bases == inscripcion and de_bases != antes[1]:
+            de_bases = None  # el mismo enlace dos veces: vale el de apuntarse
+        if (inscripcion, de_bases) != antes:
+            storage.update_enlaces(item.id_hash, inscripcion, de_bases)
+            logger.info("Enlace de %.60s: %s", item.titulo, inscripcion or "ninguno")
+            cambiados += 1
+    if paginas or cambiados:
+        logger.info("Enlaces: %d avisos cambiados, %d páginas pedidas, %d avisos para la próxima",
+                    cambiados, len(paginas), pendientes)
+    return cambiados

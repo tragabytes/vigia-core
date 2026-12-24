@@ -552,6 +552,15 @@ class Storage:
         )
         self._conn.commit()
 
+    def update_enlaces(self, id_hash: str, inscripcion: Optional[str],
+                       bases: Optional[str]) -> None:
+        """Cambia los dos enlaces que dio la IA. Lo usa la tarea `completar_enlaces`."""
+        self._conn.execute(
+            "UPDATE items SET url_inscripcion = ?, url_bases = ? WHERE id_hash = ?",
+            (inscripcion, bases, id_hash),
+        )
+        self._conn.commit()
+
     def iter_items_without_summary(self) -> list[Item]:
         """Devuelve los items en BD que aún no tienen summary.
 
