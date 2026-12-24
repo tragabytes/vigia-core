@@ -75,6 +75,32 @@ def test_una_subvencion_cierra_cuando_dice_su_ficha(base, web):
     assert web["pedidas"] == ["945687"]  # con la fecha segura, no se vuelve a mirar
 
 
+def test_si_ya_se_habia_recordado_la_contada_se_avisa_de_la_buena(base, web):
+    """El 23/12/2026 salió «Cierra mañana» con la contada: sin olvidarlo, ya no
+    llegaría ningún recordatorio del 28."""
+    item = _visitantes()
+    base.save(item)
+    base.guardar_porque(item.id_hash, {"leido": True, "pide": "2026-12-24", "calculada": True})
+    for dias in (7, 3, 1):
+        base.mark_reminder_sent(item.id_hash, dias, "2026-12-23T15:30:00")
+    enricher.contar_plazos(base, HOY)
+    assert base.get_sent_reminder_thresholds(item.id_hash) == set()
+    base.mark_reminder_sent(item.id_hash, 7, "2026-12-24T08:10:00")
+    enricher.contar_plazos(base, date(2026, 12, 24))
+    assert base.get_sent_reminder_thresholds(item.id_hash) == {7}  # solo se olvida una vez
+
+
+def test_si_la_ficha_confirma_la_contada_no_se_repite_el_recordatorio(base, web):
+    item = _visitantes()
+    base.save(item)
+    base.guardar_porque(item.id_hash, {"leido": True, "pide": "2026-12-24", "calculada": True})
+    base.mark_reminder_sent(item.id_hash, 7, "2026-12-18T08:10:00")
+    web["ficha"]["fechaFinSolicitud"] = "2026-12-24"
+    enricher.contar_plazos(base, HOY)
+    assert _dice(base) == "Puedes apuntarte hasta mañana, 24 de diciembre."
+    assert base.get_sent_reminder_thresholds(item.id_hash) == {7}
+
+
 def test_si_la_ficha_no_contesta_vale_la_contada_y_se_mira_otro_dia(base, web):
     base.save(_visitantes())
     web["ficha"] = None
