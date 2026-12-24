@@ -69,7 +69,7 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R39): [`plan.md`]
 
 **Visto de paso, sin hacer:**
 - ~~19 avisos de docencia se mandaron con el enlace de inscripción cortado.~~ Arreglado esa misma noche, en la v0.27.1 (D150-D152). Eran más: 54 avisos abiertos sin el enlace bueno, 51 de TodoELE y 3 del BOCM.
-- **De los enlaces, queda**: si la dirección para apuntarse y la de las bases son la misma, el panel enseña «Bases» y esconde «Inscribirme» (11 de las 70 ofertas abiertas de TodoELE); la IA no ve las direcciones de los enlaces con nombre («Apply online»); y el BOE-A-2026-26807 trae mal escrita la suya, que da error (la buena lleva «no-universitarios»).
+- **De los enlaces, queda**: si la dirección para apuntarse y la de las bases son la misma, el panel enseña «Bases» y esconde «Inscribirme» (8 de las 70 ofertas abiertas de TodoELE, contadas ya con la v0.27.1); la IA no ve las direcciones de los enlaces con nombre («Apply online»); y el BOE-A-2026-26807 trae mal escrita la suya, que da error (la buena lleva «no-universitarios»).
 - «Hoy he visto algo nuevo» no dice qué: 4 de los 162 avisos de docencia. En el panel, 10 de 16 son la misma oferta vista en otro portal.
 - Siete avisos del BOCM, del 5/8 al 13/11, están guardados con un día de menos, por un fallo de la fuente ya corregido.
 
