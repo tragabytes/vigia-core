@@ -262,6 +262,8 @@ def cita(frase: object, texto: str, entera: bool = False, habla_de: str = "") ->
         if not _SE_EXIGE_RE.search(oracion) and _libra_de_otro(texto, donde):
             return None
         fin = acaba
+    if una[fin:fin + 1] == "»" and una.count("«", donde, fin) > una.count("»", donde, fin):
+        fin += 1
     return una[donde:fin + (una[fin:fin + 1] == ".")]
 
 

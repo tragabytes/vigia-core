@@ -193,6 +193,18 @@ def test_la_frase_de_un_requisito_llega_hasta_su_final(sigue, entera):
     assert cita(frase, f"a) Ser español. {frase}{sigue}") == frase + "." * sigue.startswith(".")
 
 
+@pytest.mark.parametrize("frase, sale", [
+    ("ese informe declarará a las personas «aptas» o «no aptas».",
+     "Ese informe declarará a las personas «aptas» o «no aptas»."),
+    ('"no aptas"', None), ("Se publicará en el «Boletín Oficial»", "Se publicará en el «Boletín Oficial»"),
+    ("Boletín Oficial» y en", "Boletín Oficial» y en")])
+def test_una_cita_no_pierde_la_comilla_con_la_que_acaba(frase, sale):
+    """La Escala de Gestión (21/12/2026) la dejaba en «… o «no aptas»."""
+    texto = ("Ese informe declarará a las personas «aptas» o «no aptas». Se publicará en el "
+             "«Boletín Oficial» y en la web.")
+    assert cita(frase, texto) == sale
+
+
 @pytest.mark.parametrize("marcas", [("i.", "ii.", "vi."), ("1º", "2º", "3º"), ("-", "-", "-")])
 @pytest.mark.parametrize("frase, vale", [
     ("estar en posesión del Máster de Español como Lengua Extranjera", False),

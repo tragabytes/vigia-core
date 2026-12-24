@@ -36,7 +36,7 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R39): [`plan.md`]
 **Medido** el 24/12 con la IA real y los datos de producción, cinco ensayos:
 - **Enfermería, 6 leídas de 8** (E-002 pedía 6). Getafe solo publica un extracto en el BOCM y su sede no abre; las de Ceuta salen en su boletín. Las dos dicen dónde están. **Docencia, 8 de 11**: faltan Navarra (no abre), la Generalitat Valenciana (su boletín) y Castilla y León (no dice dónde).
 - **Tres avisos cambian de color**, los tres de verde a gris: la Orden 585 de Sanidad, el acceso a catedráticos de Madrid y el de Melilla del 24/12 eran solo para funcionarios. Donostia dice el euskera y San Fernando el carné. Cádiz cerraba el 31 de julio, no el 1 de agosto.
-- 1171 pruebas en verde en Python 3.9 y 3.12, sin tocar las que había antes de esta fase, y las de los dos bots.
+- 1175 pruebas en verde en Python 3.9 y 3.12, sin tocar las que había antes de esta fase, y las de los dos bots.
 
 **Lo que no estaba previsto:**
 - **La IA copia bien las frases y falla en el dato**: calla una opción («… o de Catedráticos»), toma por requisito lo que libra de otro (un máster, en China) o clasifica lo mismo de dos formas en dos ensayos. Lo que no cuadra con su frase no se dice en corto: se enseña la frase (D133, D134).
