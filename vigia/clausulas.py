@@ -329,6 +329,20 @@ def _opciones(plano: str) -> int:
     return len(re.findall(r"(?<= )[ou] ", _NO_ES_OPCION_RE.sub(" ", plano)))
 
 
+_YA_LO_ES_RE = re.compile(
+    r"\bcomo ((?:personal )?funcionari[oa]s?(?: [ou] funcionari[oa]s?)? de carrera)\b", re.I)
+
+
+def ya_lo_es(frase: str) -> Optional[str]:
+    """«Ocho años como funcionario de carrera» → «funcionario de carrera»: es solo para quien
+    ya lo es, aunque la IA lo cuente como experiencia. No, si vale otra cosa o si pone que
+    no se sea."""
+    m = _YA_LO_ES_RE.search(frase)
+    if not m or re.search(r"\bn[oi]\b", frase, re.I) or deja_fuera(m[1], [frase]):
+        return None
+    return m[1].lower()
+
+
 def deja_fuera(dato: str, citas: list) -> bool:
     """¿Da alguna frase otra opción que el dato calla? «Del Cuerpo de Profesores» no vale
     si pone «de Catedráticos o de Profesores»: echaría a quien sí puede. Tampoco si habla

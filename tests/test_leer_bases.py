@@ -140,14 +140,37 @@ def test_a_un_requisito_no_se_le_quita_nada_detras_de_una_coma():
 ])
 def test_lo_que_no_cabe_en_la_primera_linea_no_se_dice(tipo, dato, cabe):
     """Con las palabras de la frase, pero sin que se entienda en el aviso."""
-    frase = ("Tener destino en Ceuta, un máster, y pertenecer al Cuerpo de Maestros como "
-             "funcionario de carrera en servicio activo.")
+    frase = ("Tener destino en Ceuta, un máster, y ser funcionario de carrera y pertenecer al "
+             "Cuerpo de Maestros en servicio activo.")
     partes = apartados("\n".join([
         "1ª Objeto. Varias plazas.", "2ª Requisitos. " + frase, "3ª Solicitudes. En la sede.",
         "4ª Méritos. Los del anexo."]))
     d = leer_bases.comprobar({"exige": [{"tipo": tipo, "dato": dato, "frases": [frase]}]}, partes)
     (x,) = d["exige"]
     assert x["f"] == [frase] and x.get("t") == {True: dato, False: None}.get(cabe, cabe)
+
+
+CURSO = ("Haber obtenido una titulación universitaria o ser estudiante universitario, como mínimo "
+         "de segundo curso, al cierre de la convocatoria.")
+
+
+@pytest.mark.parametrize("frase, dato, sale", [
+    (CURSO, "titulación universitaria o ser estudiante universitario, como mínimo de segundo "
+            "curso", None),
+    ("Ser estudiante universitario de segundo curso.", "estudiante universitario de segundo curso",
+     None),
+    ("Ser mayor de edad y ser menor de 45 años a 1 de enero de 2027.",
+     "menor de 45 años a 1 de enero de 2027", "menos de 45 años a 1 de enero de 2027")])
+def test_detras_de_si_tienes_se_tiene_que_entender(frase, dato, sale):
+    """Auxiliares de conversación (13/5/2026): «si tienes titulación universitaria o ser
+    estudiante universitario, como mínimo de segundo curso y menor de 45 años…»."""
+    assert leer_bases._dicho({"dato": dato, "frases": [frase]}, frase, 90, "exige", True) == {
+        **({"t": sale} if sale else {}), "f": [frase]}
+
+
+def test_una_frase_que_la_ia_ha_partido_se_ensena_una_vez():
+    partes = [CURSO[:CURSO.index(" mínimo")], CURSO[CURSO.index("mínimo"):]]
+    assert leer_bases._con_frases({"frases": partes}, CURSO, entera=True) == (None, [CURSO])
 
 
 @pytest.mark.parametrize("dato, cabe", [
@@ -249,6 +272,39 @@ def test_solo_si_ya_eres_nunca_si_hay_turno_libre(cambio, sale):
     d = leer_bases.comprobar({"exige": [
         {"tipo": "puesto", "dato": "funcionario de carrera", "frases": [DENTRO]}]}, partes)
     assert ("exige" in d) is sale
+
+
+CATEDRATICOS = ("Acreditar una antigüedad mínima de ocho años como funcionario de carrera en el "
+                "Cuerpo de Profesores de Enseñanza Secundaria o en el Cuerpo de Profesores de Artes "
+                "Plásticas y Diseño.")
+EXPERTOS = ("Contar con una antigüedad mínima de tres años como funcionario o funcionaria de "
+            "carrera en servicio activo.")
+
+
+@pytest.mark.parametrize("frase, dato, salen", [
+    (CATEDRATICOS, "ocho años como funcionario de carrera en el Cuerpo de Profesores de Enseñanza "
+                   "Secundaria", [("puesto", "funcionario de carrera")]),
+    (EXPERTOS, "tres años como funcionario de carrera", [
+        ("puesto", "funcionario o funcionaria de carrera"),
+        ("experiencia", "tres años como funcionario de carrera")]),
+    # Vale otra cosa, dice justo lo contrario o libra de otro requisito.
+    ("Tener un máster o tres años como funcionario de carrera.", "máster", [("experiencia", None)]),
+    ("No haber tomado posesión como funcionario de carrera del mismo Cuerpo.", None,
+     [("experiencia", None)]),
+    ("Quedan exentos quienes lleven tres años como funcionario de carrera.", None,
+     [("experiencia", None)])])
+def test_anos_como_funcionario_de_carrera_es_solo_para_quien_ya_lo_es(frase, dato, salen):
+    """La IA lo cuenta unas veces como puesto y otras como experiencia: el acceso a
+    catedráticos (Madrid, 16/6/2026) habría salido en verde."""
+    def dice(resto=""):
+        partes = apartados("\n".join(["1ª Objeto. Un concurso." + resto, "2ª Requisitos. " + frase,
+                                      "3ª Solicitudes. En la sede.", "4ª Méritos. Los del anexo."]))
+        d = leer_bases.comprobar({"exige": [
+            {"tipo": "experiencia", "dato": dato, "frases": [frase]}]}, partes)
+        assert all(x["f"] == [frase] for x in d["exige"])
+        return [(x["c"], x.get("t")) for x in d["exige"]]
+    assert dice() == salen
+    assert [c for c, _ in dice(" El sistema será de turno libre.")] == ["experiencia"]
 
 
 def test_para_quien_es_puede_decirlo_el_objeto():

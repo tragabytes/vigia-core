@@ -18,7 +18,7 @@ from typing import Optional
 
 from vigia import bases, enricher, porque, procesos
 from vigia.clausulas import (
-    apartados, cita, cuadra, deja_fuera, hay_turno_libre, objeto, para_leer,
+    apartados, cita, cuadra, deja_fuera, hay_turno_libre, objeto, para_leer, ya_lo_es,
 )
 from vigia.config import normalize
 from vigia.plazos import cierre_segun_texto
@@ -85,7 +85,8 @@ _CABE = {
     "puesto": r"personal|funcionari|estatutari|laboral|docente|profesor|maestr|catedratic|del? ",
     "donde": r"en |por |a traves |mediante |del? |ante |telematic|electronic|presencial",
     "siguiente": r"en |por |a traves |mediante ",
-    "exige": r"(?!(?:tener|estar|acreditar|haber|poseer|ser|pertenecer|disponer|contar|no|en) )",
+    "exige": r"(?!(?:tener|estar|acreditar|haber|poseer|ser|pertenecer|disponer|contar|no|en"
+             r"|estudiante) |.*\b[oy] (?:ser|estar|tener|haber) )",
 }
 # De qué tiene que hablar su frase: la de Donostia que dice «se hará público en el Boletín»
 # es sobre ampliar las plazas.
@@ -105,8 +106,10 @@ def _con_frases(d: object, texto: str, entera: bool = False, habla_de: str = "",
         return None, []
     frases = d.get("frases")
     frases = frases if isinstance(frases, list) else [frases]
-    citas = (cita(f, suyo, entera) or cita(f, texto, entera, habla_de) for f in frases[:3])
-    return d.get("dato"), [c for c in citas if c]
+    citas = [cita(f, suyo, entera) or cita(f, texto, entera, habla_de) for f in frases[:3]]
+    citas = list(dict.fromkeys(filter(None, citas)))
+    # Una frase que la IA ha partido en dos sale entera, y su segundo trozo sobra.
+    return d.get("dato"), [c for c in citas if not any(c in x for x in citas if x != c)]
 
 
 def _formas(dato: object, requisito: bool):
@@ -125,6 +128,8 @@ def _formas(dato: object, requisito: bool):
 
 def _con_preposicion(t: str, que: str) -> str:
     """Si solo le falta eso para caber en su frase: «[en la] sede electrónica del MEFD»."""
+    if que == "exige":
+        return re.sub(r"^menor de (?=\d)", "menos de ", t)  # «si tienes menos de 45 años»
     if que == "puesto":
         return re.sub(r"^(?:pertenecer al )?(?=cuerpo )", "del ", t, flags=re.I)
     if que in ("donde", "siguiente"):
@@ -186,6 +191,12 @@ def _exige(lista: list, partes: list) -> list:
             d["s"] = solo.strip() if vale else "algunas plazas"
         if d not in out:
             out.append(d)
+    if not hay_turno_libre(partes) and not any(x["c"] == "puesto" and "t" in x for x in out):
+        for x in out:
+            es = "s" not in x and next(filter(None, map(ya_lo_es, x["f"])), None)
+            if es:  # delante, y en su lugar si de ella no se podía decir nada
+                return [{"c": "puesto", "t": es, "f": x["f"]}] + [
+                    y for y in out if y is not x or "t" in y]
     return out
 
 
