@@ -249,6 +249,7 @@ def main() -> None:
 
     if args.panel:
         storage = Storage()
+        maintenance.completar_enlaces(storage)
         enricher.contar_plazos(storage)
         leer_bases.anuncios(storage, limite=40)
         leer_bases.completar(storage, limite=40)

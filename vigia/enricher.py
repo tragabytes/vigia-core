@@ -39,7 +39,7 @@ from urllib.parse import urlparse
 
 import requests
 
-from vigia import bases, motivos, porque
+from vigia import bases, enlaces, motivos, porque
 from vigia.config import USER_AGENT
 from vigia.plazos import cierre_segun_texto
 from vigia.profile import get_active_profile
@@ -318,11 +318,14 @@ def _get(url: str):
 
 
 def _precargar(item: Item) -> None:
-    """Si el texto del item es corto, le añade el cuerpo de su página."""
+    """Si el texto del item es corto, le añade el cuerpo de su página. Si es largo y trae
+    direcciones recortadas (el cambio de una página vigilada), solo las completa."""
     if item.extra is None:
         item.extra = {}
     raw = item.extra.get("raw_text") or ""
     if len(raw) >= PRECARGA_CHARS:
+        if enlaces.RECORTADA_RE.search(raw):
+            item.extra["raw_text"] = enlaces.completar(raw, _fetch_body_full(item.url))
         return
     body = _fetch_body_full(item.url)
     if body and not body.startswith("ERROR"):
@@ -518,7 +521,7 @@ def _fetch_body_full(url: str) -> str:
     if is_pdf:
         return extract_pdf_text(bytes(body))
     return extract_clean_text(
-        bytes(body), separator="\n", collapse_lines=True
+        bytes(body), separator="\n", collapse_lines=True, enlaces_enteros=True
     )
 
 
@@ -848,7 +851,7 @@ def _run_fetch_url(url: str) -> str:
         text = extract_pdf_text(bytes(body))
     else:
         text = extract_clean_text(
-            bytes(body), separator="\n", collapse_lines=True
+            bytes(body), separator="\n", collapse_lines=True, enlaces_enteros=True
         )
 
     if not text.strip():
@@ -944,8 +947,11 @@ def _apply_enrichment(item: Item, data: dict[str, Any]) -> None:
     item.fecha_publicacion_oficial = fpub if (fpub and _DATE_RE.match(fpub)) else None
 
     item.tasas_eur = _coerce_float(data.get("tasas_eur"))
-    item.url_bases = _coerce_str(data.get("url_bases"))
-    item.url_inscripcion = _coerce_str(data.get("url_inscripcion"))
+    extra = item.extra or {}
+    leido = "\n".join([extra.get("raw_text") or ""]
+                      + [t for _, t in extra.get("paginas") or []])
+    item.url_bases = enlaces.entera(_coerce_str(data.get("url_bases")), leido)
+    item.url_inscripcion = enlaces.entera(_coerce_str(data.get("url_inscripcion")), leido)
 
     reqs = data.get("requisitos_clave")
     if isinstance(reqs, list):

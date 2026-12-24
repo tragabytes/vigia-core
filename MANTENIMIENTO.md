@@ -169,7 +169,7 @@ Un solo panel para todos los bots, en `vigia/panel/` (página, estilos, código 
 | Lo propio de cada bot | `panel`, `mismo_proceso` y `se_da_por_hecho` (lo que no se dice como condición) en su perfil |
 | Datos que lee | `data/procesos.json` (lo vivo), `data/cerrados.json` (solo al buscarlo), `data/panel.json` |
 
-- **Publicarlo sin buscar ni avisar**: en el bot, Actions → daily → *Run workflow* → «Solo republicar el panel». Escribe también las fichas que falten.
+- **Publicarlo sin buscar ni avisar**: en el bot, Actions → daily → *Run workflow* → «Solo republicar el panel». Escribe también las fichas que falten y pone enteros los enlaces que se guardaron recortados (D151).
 - **Verlo en local**: `python -m vigia_<bot> --panel` con una copia de la base de producción (apartado 2) exporta los datos a `docs/data/`; `python -m vigia.publicar_panel <carpeta>`, copiar esos datos a `<carpeta>/data/` y servirla con `python -m http.server`.
 - **Dos convocatorias mezcladas, o una repetida**: la regla está en `_claves` de `procesos.py`; para un caso concreto, `mismo_proceso` del perfil (vale también para Telegram). Ante la duda no se junta.
 - **Un texto malo**: es la ficha. Se vuelve a escribir sola cuando cambia algo del proceso; para rehacerlas todas, subir `VERSION` en `fichas.py`. Antes de cambiar su prompt, verlo con la IA real: workflow `eval-enricher` con `perfiles` = `fichas`; no guarda ni publica nada.

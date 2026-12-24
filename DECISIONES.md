@@ -366,3 +366,13 @@ La propuesta A en los avisos de Telegram, con el visto bueno de Laureano («Publ
 | D147 | **Los recordatorios de cierre también llevan su porqué**, aunque la spec no lo pedía | Llegan semanas después del aviso, y son los que más prisa meten | `recordatorio` en `mensaje_claro.py` |
 | D148 | **«Hoy…» cuenta todo lo que se avisó**, también el cambio de una página que no se supo explicar. Vale para el chat y para el panel | El aviso decía una cosa y la respuesta otra (el Canal de Isabel II, el 22/12). En el panel cambian 6 respuestas de enfermería y 27 de docencia | `avisados` en `montar`, en `procesos.py` |
 | D149 | **Lo ya cerrado, en su línea del final, lleva «¿Por qué me llega?» como enlace al panel**, sin cita | Una cita debajo de una sola línea la haría parecer otra vez un aviso, y Laureano eligió que no lo fuera | `_linea_final` en `mensaje_claro.py` |
+
+## 24/12, noche: los enlaces cortados de docencia (v0.27.1)
+
+Laureano: «Arregla los enlaces cortados de docencia». Al medirlo con las bases y las páginas de verdad, el daño era mayor del que se había dicho: 54 avisos abiertos, no 7.
+
+| # | Qué | Por qué | Cómo se deshace |
+|---|---|---|---|
+| D150 | **La IA lee entera la dirección que una web escribe recortada.** Si aun así da una recortada, o con el final puesto a ojo, se guarda la entera que salga en la página, o ninguna | TodoELE recorta a las 40 letras y el BOCM a las 72, y la entera solo está en el enlace. De los 51 avisos de TodoELE abiertos con una así, ninguno tenía el enlace bueno: 7 lo llevaban cortado, 3 con un final inventado, 1 iba al propio anuncio y 40 no llevaban ninguno. El vigilante de páginas lee como antes: con otro texto, las creería cambiadas | `enlaces.py` y `enlaces_enteros` en `_html.py` |
+| D151 | **Lo ya guardado se repara al rehacer el panel, sin IA ni avisos, y las ofertas que no llevaban enlace lo ganan** | TodoELE solo recorta la dirección de su campo «Enlace», que es donde se apunta uno; cuando sale entera, la IA la da en 21 de cada 26. De lo ya cerrado solo se quita lo roto. Hasta que cierren esas ofertas, rehacer el panel a mano vuelve a abrir medio centenar de páginas: un minuto y pico | `completar_enlaces` en `maintenance.py` |
+| D152 | **Enfermería también pasa a la v0.27.1**, aunque Laureano solo habló de docencia y hoy ninguno de sus enlaces está mal | Una de cada cinco de sus convocatorias abiertas sale del BOCM, que recorta igual. Y que un enlace abra no basta: en docencia, el de los interinos llevaba a la lista de 2021-2022, ya cerrada, y no a la de 2026-2027. Los 12 anuncios de enfermería con enlace se han abierto uno a uno | `requirements.txt` de enfermería |

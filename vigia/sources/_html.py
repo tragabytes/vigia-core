@@ -10,6 +10,8 @@ from __future__ import annotations
 import logging
 from typing import Iterable
 
+from vigia.enlaces import RECORTADA_RE
+
 logger = logging.getLogger(__name__)
 
 # Tags que casi nunca aportan al texto útil — siempre se descomponen.
@@ -23,6 +25,7 @@ def extract_clean_text(
     extra_decompose: Iterable[str] = (),
     separator: str = " ",
     collapse_lines: bool = False,
+    enlaces_enteros: bool = False,
 ) -> str:
     """Limpia un HTML y devuelve texto plano legible.
 
@@ -37,6 +40,10 @@ def extract_clean_text(
     por línea (preserva pistas visuales para el LLM); las fuentes
     hash-watcher usan " " + strip=True (output va a hash y a matcher,
     no necesita estructura).
+
+    `enlaces_enteros`: una dirección que la página escribe recortada sale
+    entera, como está en su enlace. Solo para lo que lee la IA: con otro
+    texto, las páginas vigiladas parecerían cambiadas.
     """
     if isinstance(html, bytes):
         try:
@@ -66,6 +73,11 @@ def extract_clean_text(
     for sel in decompose_all:
         for el in target.select(sel):
             el.decompose()
+
+    if enlaces_enteros:
+        for a in target.select('a[href^="http"]'):
+            if RECORTADA_RE.fullmatch(a.get_text(strip=True)):
+                a.string = a["href"]
 
     text = target.get_text(separator=separator, strip=(not collapse_lines))
     if collapse_lines:
