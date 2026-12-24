@@ -52,12 +52,12 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R39): [`plan.md`]
 - **Donde no dejan guardar nada, el panel se quedaba en negro**, desde la v0.22.0: un navegador que lo prohíbe, o el marco de otra aplicación. Arreglado, con test, y visto en Edge dentro de un marco aislado.
 
 ## 4 · El porqué en el chat (H3, propuesta A)
-**Sale el 24/12 por la noche en la v0.27.0**, con el visto bueno de Laureano («Publícalo en los dos bots»): [#99](https://github.com/tragabytes/vigia-core/pull/99). Lo decidido, D145-D149. Cómo llegaría cada día, con los avisos reales: [El porqué en el chat](https://claude.ai/artifact/LPh1iu6MbcRjbYDk5MZy7r).
+**Publicada el 24/12 por la noche en la v0.27.0**, con el visto bueno de Laureano («Publícalo en los dos bots»): [#99](https://github.com/tragabytes/vigia-core/pull/99). Lo decidido, D145-D149. Cómo llegaría cada día, con los avisos reales: [El porqué en el chat](https://claude.ai/artifact/LPh1iu6MbcRjbYDk5MZy7r).
 - [x] Cita desplegable y enlace a la prueba; el texto plano la limpia (R16); en los reenvíos, «Ese día» (R15)
 - [x] Un mensaje de prueba, solo a Laureano: el 24/12 a las 18:53, con cuatro avisos de verdad y una línea final
 - [x] Contar los mensajes de docencia: no más que ahora (R7). Desde el 20/11, 32 en vez de 34; enfermería, 24 y 24 desde el 1/9
-- [ ] Visto bueno de Laureano, y publicar
-- [ ] **Parar y validar**: una semana. ¿Ha tenido que preguntar por alguno?
+- [x] Visto bueno de Laureano, y publicar: el 24/12, en los dos bots
+- [ ] **Parar y validar**: una semana, hasta el 31/12. ¿Ha tenido que preguntar por alguno?
 
 **Medido**: el mensaje más largo tiene 3.933 letras a la vista de 4.096, y 65 formatos de 100. Ninguna cita se parte, y fuera de ella no cambia nada en ningún aviso. Leídas las 180 respuestas de verdad, ninguna contradice a su aviso. En el teléfono se ven tres líneas más por aviso: un 18 % más largo en enfermería y un 27 % en docencia. **Sin probar**: cómo se ve en un teléfono, y un reenvío «Con retraso» de verdad.
 
@@ -68,7 +68,7 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R39): [`plan.md`]
 - **En docencia, seis de cada diez citas dan como motivo el portal** (TodoELE o TES): el 23/12, 21 de 28. Es verdad, pero dice poco.
 
 **Visto de paso, sin hacer:**
-- **36 avisos de docencia llevan cortado el enlace de inscripción o el de las bases**, todos de TodoELE: su web enseña la dirección recortada («https://csusystem…») y se guarda esa, no la entera. De antes de esta spec.
+- **19 avisos de docencia se mandaron con el enlace de inscripción cortado**, todos de TodoELE, y 7 siguen abiertos: su web enseña la dirección recortada («https://csusystem…») y se guarda esa, no la entera. El del anuncio sí funciona. De antes de esta spec. (Al publicar se dijo 36, contando 17 que la IA descartó y no se mandaron.)
 - «Hoy he visto algo nuevo» no dice qué: 4 de los 162 avisos de docencia. En el panel, 10 de 16 son la misma oferta vista en otro portal.
 - Siete avisos del BOCM, del 5/8 al 13/11, están guardados con un día de menos, por un fallo de la fuente ya corregido.
 
