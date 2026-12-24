@@ -161,7 +161,7 @@ Tres frases, siempre las mismas y en el mismo orden: **Porque…**, **Hoy…**, 
 
 ## Supuestos
 
-- Leer las bases entra se elija lo que se elija. Cuesta 3 céntimos de IA por convocatoria en enfermería y 0,3 en docencia (medido el 24/12): alrededor de un euro al año.
+- Leer las bases entra se elija lo que se elija. Cuesta 3 céntimos de IA por convocatoria en enfermería y 0,3 en docencia: leer las 14 de este año ha costado 0,21 $ (medido el 24/12).
 - El título de la profesión no se repite como requisito. Lo demás que pidan de especial, sí, aunque ella lo tenga: Vigía no sabe qué tiene, y guardarlo lo haría público.
 - En la A no hay pastillas: la ficha dice dónde saldrá lo siguiente, pero lo mira ella.
 - Habla Vigía, en primera persona y sin nombrar a nadie.

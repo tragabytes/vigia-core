@@ -31,11 +31,11 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R39): [`plan.md`]
 - [x] Si no se han podido leer, lo dice con el motivo y el enlace; también si remiten a otras bases (R39)
 - [x] Medir el coste real: 3,1 céntimos de dólar por convocatoria en enfermería y 0,3 en docencia
 - [x] Probar las bases de Ceuta y las de docencia
-- [ ] **Parar y validar**: Laureano revisa los datos de las 8, cada uno al lado de su frase
+- [ ] **Parar y validar**: Laureano revisa los datos de las 8, [cada uno al lado de su frase](https://claude.ai/artifact/Mt8Zp9A16XqL93H3Mqo4MJ). La ficha, en la [copia del panel](https://claude.ai/artifact/7mgJPAvkUbG44RZjPB9emu), ya con las bases
 
 **Medido** el 24/12 con la IA real y los datos de producción, cinco ensayos:
 - **Enfermería, 6 leídas de 8** (E-002 pedía 6). Getafe solo publica un extracto en el BOCM y su sede no abre; las de Ceuta salen en su boletín. Las dos dicen dónde están. **Docencia, 8 de 11**: faltan Navarra (no abre), la Generalitat Valenciana (su boletín) y Castilla y León (no dice dónde).
-- **Tres avisos cambian de color**, los tres de verde a gris: la Orden 585 de Sanidad, el acceso a catedráticos de Madrid y el de Melilla del 24/12 eran solo para funcionarios. Donostia dice el euskera y San Fernando el carné. Cádiz cerraba el 31 de julio, no el 1 de agosto.
+- **Cuatro avisos cambian de color**, los cuatro de verde a gris: la Orden 585 de Sanidad, el acceso a catedráticos de Madrid, el panel de expertos de las Escuelas de Idiomas y el de Melilla del 24/12 eran solo para funcionarios. Donostia dice el euskera y San Fernando el carné. Cádiz cerraba el 31 de julio, no el 1 de agosto.
 - 1175 pruebas en verde en Python 3.9 y 3.12, sin tocar las que había antes de esta fase, y las de los dos bots.
 
 **Lo que no estaba previsto:**
@@ -47,6 +47,7 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R39): [`plan.md`]
 **Visto de paso, sin hacer:**
 - Si una convocatoria cambia su plazo, los recordatorios ya enviados con el de antes tapan los del nuevo. Con las subvenciones ya está resuelto (D130); en lo demás, no.
 - En docencia, los concursos de traslados de Madrid y de Castilla y León se juntan en uno (cerrados en noviembre).
+- El BOCM puede pasar días sin leerse y el panel decir que sí (`RELEVO.md`).
 
 ## 3 · El porqué en el panel (H3, propuesta A)
 - [ ] Las tres frases, con los motivos del perfil leídos al usarlos (R14, R18, R21). Test con los dos perfiles
