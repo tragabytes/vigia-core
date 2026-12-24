@@ -333,6 +333,13 @@ const PREGUNTAS = {
   cambio: '¿Qué ha cambiado desde mi última visita?', encaja: '¿Cuál me encaja?',
   pronto: '¿Qué fechas vienen en lo que está en marcha?', leido: '¿Se ha leído todo?',
 };
+// Lo que no se ha podido leer: fuentes enteras, o números sueltos del BOE y del BOCM.
+const menos = (F) => {
+  const enteras = F.filter((f) => !f.faltan).length, numeros = F.flatMap((f) => f.faltan || []).length;
+  return `Todo menos ${[enteras && `${num(enteras, 'fuente', 'fuentes')} de ${CFG.fuentes}`, numeros && num(numeros, 'boletín', 'boletines')].filter(Boolean).join(' y ')}.`;
+};
+const falta = (f) => (!f.faltan ? `${f.nombre} no se lee desde el ${larga(f.desde)}.`
+  : `No se ha podido leer el ${f.nombre} ${f.faltan.length === 1 ? `del ${larga(f.desde)}` : `de ${f.faltan.length} días: ${f.faltan.map(corta).join(', ').replace(/, ([^,]*)$/, ' y $1')}`}.`);
 const conFecha = () => GRUPO('marcha').filter((p) => p.fecha).sort(porFecha);
 const porVisto = (a, b) => (a.visto < b.visto ? 1 : -1);
 function pregunta(k) {
@@ -357,8 +364,8 @@ function pregunta(k) {
     filas = L.map((p, i) => fila(p, L, ahora(p), i));
   } else if (k === 'leido') {
     const F = CFG.fallan || [], tarde = sinLeer();
-    dice = tarde ? `No. La última lectura es del ${larga(CFG.leido)}.` : F.length ? `Todo menos ${num(F.length, 'fuente', 'fuentes')} de ${CFG.fuentes}.` : `Sí, las ${CFG.fuentes} fuentes.${CFG.leido ? ` Última lectura: ${larga(CFG.leido)}.` : ''}`;
-    filas = F.map((f) => h('p', { class: 'linea' }, `${f.nombre}: sin leerse desde el ${larga(f.desde)}.`));
+    dice = tarde ? `No. La última lectura es del ${larga(CFG.leido)}.` : F.length ? menos(F) : `Sí, las ${CFG.fuentes} fuentes.${CFG.leido ? ` Última lectura: ${larga(CFG.leido)}.` : ''}`;
+    filas = F.map((f) => h('p', { class: 'linea' }, falta(f), f.faltan && ' Se pide otra vez en la próxima lectura.'));
   }
   brisa = Math.max(brisa, .5);
   $('voz').hidden = !dice; escribe($('voz'), dice, 1000, true); hablando = performance.now() + Math.min(1000, dice.length * 34);
@@ -551,7 +558,7 @@ function avisaDeLecturas() {
   const F = (CFG.fallan || []).filter((f) => f.dias >= 3);
   const ve = () => { location.hash = 'pregunta'; setTimeout(() => pregunta('leido'), 60); };
   if (sinLeer()) aviso(`Sin datos nuevos desde el ${larga(CFG.leido)}. Puede faltar algo.`, ve);
-  else if (F.length) aviso(F.length === 1 ? `${F[0].nombre} no se lee desde el ${larga(F[0].desde)}. Puede faltar algo.` : `${F.length} fuentes llevan días sin leerse. Puede faltar algo.`, ve);
+  else if (F.length) aviso(F.length === 1 ? `${falta(F[0])} Puede faltar algo.` : `${F.length} fuentes llevan días sin leerse. Puede faltar algo.`, ve);
 }
 
 /* ---------- arranque ---------- */

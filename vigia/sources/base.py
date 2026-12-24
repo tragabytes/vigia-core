@@ -7,7 +7,7 @@ import logging
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Optional
 
 import requests
@@ -75,6 +75,29 @@ def con_reintento(pedir):
             time.sleep(espera)
 
 
+def dias_de_boletin(desde: date, hoy: date, pendientes=()) -> list[date]:
+    """Los boletines que hay que pedir: los de lunes a sábado desde `desde` y los que
+    otros días no se pudieron leer.
+
+    El BOE y el BOCM salen también los sábados: por saltárselos se perdió la EGOA de
+    Sanidad y Consumo, BOE-A-2025-26156, del sábado 20/12/2025."""
+    ventana = (desde + timedelta(days=n) for n in range((hoy - desde).days + 1))
+    return sorted({*pendientes, *(d for d in ventana if d.weekday() != 6)})
+
+
+def errores_por_dia(dias: list, errores: list) -> dict:
+    """`{día: su primer error}`. El error de un boletín empieza por su día
+    («2026-12-24: …»); el que no, es de la fuente entera y vale para todos."""
+    pedidos, por_dia = [d.isoformat() for d in dias], {}
+    for error in errores:
+        dia, _, motivo = error.partition(": ")
+        if dia in pedidos:
+            por_dia.setdefault(dia, motivo)
+        else:
+            por_dia.update({d: error for d in pedidos if d not in por_dia})
+    return por_dia
+
+
 @dataclass
 class RawItem:
     """
@@ -105,6 +128,11 @@ class Source(ABC):
     """
 
     name: str = ""  # identificador corto, p.ej. "boe", "bocm"
+
+    # Las que se leen boletín a boletín (BOE, BOCM). main.py apunta cuáles no ha podido
+    # leer y los pide otra vez, en `pendientes`, aunque ya no sean de estos días.
+    por_dias: bool = False
+    pendientes: tuple = ()
 
     def __init__(self) -> None:
         self.logger = logging.getLogger(f"vigia.sources.{self.name}")

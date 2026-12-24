@@ -336,3 +336,11 @@ Es la segunda parte de «A, luego B». Publicada después de que Laureano revisa
 | D138 | **Topes**: 40.000 letras por convocatoria, 10 convocatorias al día (40 al rehacer el panel) y 30 s de espera para el BOE y el BOCM | Las de EGOA ocupan 36.800 letras; el plan decía 30.000 y 10 s | `TOPE_LETRAS`, `limite` y `SEGUNDOS` |
 | D139 | **«Lee las bases antes de apuntarte»**, y no «antes de pagar». Y la línea 🎯 ya no manda consultar las bases si Vigía las ha leído o dice dónde están | Sin leerlas no se sabe si hay tasa. Lo otro lo decía dos veces | `_sin_leer` en `mensaje_claro.py`; `sin_las_bases` en `porque.py` |
 | D140 | **El título de la profesión no sale como condición**; un máster, otra especialidad o una edad máxima, sí. La ficha lo enseña todo | Los avisos ya son para especialistas: decirlo cada vez taparía lo que importa | `se_da_por_hecho` en el perfil de cada bot |
+
+## 24/12: un boletín sin leer se dice, y se vuelve a pedir
+
+Laureano: «Adelante con todo». El BOCM del 24/12 no contestó y el panel decía «Sí, se ha leído todo». Hecho en la rama `boletines-sin-leer`, sin publicar hasta que lo vea.
+
+| # | Qué | Por qué | Cómo se deshace |
+|---|---|---|---|
+| D141 | **El BOE y el BOCM se cuentan boletín a boletín.** El que no se ha podido leer se nombra en «¿Se ha leído todo?», se vuelve a pedir en cada lectura hasta diez días y cuenta para la issue de los 3 días. El que ya se leyó un día no falta, aunque al repetirlo falle | Bastaba con que uno de los días pedidos trajera algo para dar la fuente por leída: el 24/12 falló tres veces de cuatro y salió «Sí». Y el boletín de un viernes solo se pedía el viernes y el lunes. Mirados 15 dailies de los dos bots, del 18 al 24/12: no se ha perdido ninguno. Las otras fuentes que se leen a medias (la Sede de la Comunidad, dos días) repiten lo mismo al día siguiente y siguen igual | Quitar `por_dias` de la fuente; `DIAS_PIDIENDO` en `storage.py` |

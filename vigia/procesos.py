@@ -491,10 +491,12 @@ def configuracion(storage: Storage, ahora: datetime) -> dict:
     """`panel.json`: lo propio de cada bot y si se ha podido leer todo."""
     perfil, conf = get_active_profile(), _panel()
     nombres = perfil.nombres_fuente
+    # `faltan`: los días del BOE o del BOCM que no se han podido leer.
+    rachas = {**storage.get_rachas("lectura"), **storage.boletines_sin_leer(ahora.date())}
     fallan = [
         {"nombre": nombres.get(n, n.replace("_", " ").title()), "dias": r["dias"],
-         "desde": r["desde"]}
-        for n, r in storage.get_rachas("lectura").items() if n in perfil.sources_enabled
+         "desde": r["desde"], **({"faltan": r["faltan"]} if "faltan" in r else {})}
+        for n, r in rachas.items() if n in perfil.sources_enabled
     ]
     fallan.sort(key=lambda f: -f["dias"])
     nombre = conf.get("nombre", perfil.display_name)

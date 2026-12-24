@@ -43,6 +43,9 @@ if _STATE_DIR_ENV:
 else:
     DB_PATH = Path(__file__).parent.parent / "state" / "seen.db"
 
+# Días que se sigue pidiendo un boletín que no se ha podido leer.
+DIAS_PIDIENDO = 10
+
 # Versión actual del esquema de enriquecimiento. Si subimos esto en el futuro
 # (ej. v3 = clustering de procesos relacionados), `iter_items_for_enrichment`
 # rebobinará automáticamente lo que esté por debajo.
@@ -294,6 +297,18 @@ class Storage:
                 dias   INTEGER NOT NULL,
                 error  TEXT,
                 PRIMARY KEY (tipo, nombre)
+            )
+        """)
+        # Tabla boletines: cada número del BOE y del BOCM que se ha pedido. `error`
+        # NULL = se leyó entero alguna vez; si no, `dias` cuenta en cuántos ha fallado.
+        self._conn.execute("""
+            CREATE TABLE IF NOT EXISTS boletines (
+                nombre TEXT NOT NULL,
+                dia    TEXT NOT NULL,
+                error  TEXT,
+                ultimo TEXT NOT NULL,
+                dias   INTEGER NOT NULL,
+                PRIMARY KEY (nombre, dia)
             )
         """)
         # Tabla lecturas_con_datos: último día en que cada fuente trajo algo al
@@ -891,6 +906,48 @@ class Storage:
                 (tipo,),
             )
         }
+
+    def anotar_boletines(
+        self, nombre: str, dias: list, errores: dict, hoy: Optional[date] = None,
+    ) -> None:
+        """Apunta cómo ha ido cada boletín pedido; `errores` = `{día: error}`. El que
+        ya se leyó un día, leído está, aunque hoy falle al repetirlo."""
+        ultimo = (hoy or date.today()).isoformat()
+        for dia in (d.isoformat() for d in dias):
+            if dia not in errores:
+                self._conn.execute(
+                    "INSERT OR REPLACE INTO boletines (nombre, dia, error, ultimo, dias) "
+                    "VALUES (?, ?, NULL, ?, 0)", (nombre, dia, ultimo))
+                continue
+            self._conn.execute(
+                """
+                INSERT INTO boletines (nombre, dia, error, ultimo, dias)
+                VALUES (?, ?, ?, ?, 1)
+                ON CONFLICT(nombre, dia) DO UPDATE SET
+                    dias = dias + (ultimo != excluded.ultimo),
+                    ultimo = excluded.ultimo,
+                    error = excluded.error
+                WHERE error IS NOT NULL
+                """,
+                (nombre, dia, errores[dia][:300], ultimo),
+            )
+        self._conn.commit()
+
+    def boletines_sin_leer(self, hoy: Optional[date] = None) -> dict[str, dict]:
+        """Lo que falta de cada boletín, como en `get_rachas` y con sus días en
+        `faltan`. A los `DIAS_PIDIENDO` días se da por perdido."""
+        desde = ((hoy or date.today()) - timedelta(days=DIAS_PIDIENDO)).isoformat()
+        sale: dict[str, dict] = {}
+        for nombre, dia, error, dias in self._conn.execute(
+                "SELECT nombre, dia, error, dias FROM boletines "
+                "WHERE error IS NOT NULL AND dia >= ? ORDER BY nombre, dia", (desde,)):
+            b = sale.setdefault(
+                nombre, {"dias": 0, "desde": dia, "faltan": [], "error": error})
+            b["dias"] = max(b["dias"], dias)
+            b["faltan"].append(dia)
+        for b in sale.values():
+            b["error"] = f"sin leer {', '.join(b['faltan'])}: {b['error']}"
+        return sale
 
     def anotar_lectura_con_datos(self, nombre: str, hoy: Optional[date] = None) -> None:
         """Apunta que la fuente `nombre` ha traído algo hoy."""

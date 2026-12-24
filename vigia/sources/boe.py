@@ -29,7 +29,7 @@ import requests
 from vigia.config import FAST_KEYWORDS, normalize
 from vigia.profile import get_active_profile
 from vigia.sources._pdf import download_and_extract_pdf
-from vigia.sources.base import RawItem, Source, con_reintento
+from vigia.sources.base import RawItem, Source, con_reintento, dias_de_boletin
 
 logger = logging.getLogger(__name__)
 
@@ -180,18 +180,11 @@ class BOESource(Source):
     name = "boe"
     # Probe: la home del API de datos abiertos. No depende de fecha.
     probe_url = "https://boe.es/datosabiertos/"
+    por_dias = True
 
     def fetch(self, since_date: date) -> list[RawItem]:
         items: list[RawItem] = []
-        for delta in range((date.today() - since_date).days + 1):
-            target = since_date + timedelta(days=delta)
-            # Solo descartamos domingos. BOE publica los sábados regularmente
-            # (Real Decreto 181/2008: diario oficial lunes-sábado). El bug
-            # anterior `>= 5` perdió silenciosamente la convocatoria EGOA
-            # Sanidad y Consumo BOE-A-2025-26156 (sábado 20/12/2025) durante
-            # el backfill del 2026-05-24.
-            if target.weekday() == 6:
-                continue
+        for target in dias_de_boletin(since_date, date.today(), self.pendientes):
             try:
                 items.extend(self._fetch_day(target))
             except Exception as exc:

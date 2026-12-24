@@ -31,6 +31,7 @@ from vigia.config import SOURCES_ENABLED
 from vigia.extractor import extract
 from vigia.notifier import TelegramUnavailable, resend_pending, send
 from vigia.profile import get_active_profile
+from vigia.sources.base import dias_de_boletin, errores_por_dia
 from vigia.sources.registry import CORE_SOURCES
 from vigia.storage import Storage
 from vigia.watchers.detail_watcher import DetailWatcher
@@ -166,7 +167,9 @@ def _run_maintenance() -> int:
     return 0
 
 
-def _run_source(source_cls, since_date: date) -> tuple[str, list, list[str]]:
+def _run_source(
+    source_cls, since_date: date, pendientes: tuple = (),
+) -> tuple[str, list, list[str]]:
     """
     Ejecuta una fuente en un thread y devuelve (nombre, items, errores).
 
@@ -176,6 +179,7 @@ def _run_source(source_cls, since_date: date) -> tuple[str, list, list[str]]:
     visibles en Telegram sin tener que mirar los logs de Actions.
     """
     source = source_cls()
+    source.pendientes = pendientes
     items = source.fetch(since_date)
     return source.name, items, list(source.last_errors)
 
@@ -264,10 +268,17 @@ def main() -> None:
     # pese a un fallo suelto es ir bien; 0 items con algún error, no.
     lecturas: dict = {}
     con_datos: list[str] = []
+    # El BOE y el BOCM se cuentan boletín a boletín: que llegue el del lunes no dice
+    # nada del de hoy. Lo que otros días no se pudo leer se vuelve a pedir.
+    storage = Storage()
+    pendientes = {nombre: tuple(map(date.fromisoformat, b["faltan"]))
+                  for nombre, b in storage.boletines_sin_leer().items()}
+    boletines = {cls.name: dias_de_boletin(since_date, date.today(), pendientes.get(cls.name, ()))
+                 for cls in enabled_classes if cls.por_dias}
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         futures = {
-            pool.submit(_run_source, cls, since_date): cls.name
+            pool.submit(_run_source, cls, since_date, pendientes.get(cls.name, ())): cls.name
             for cls in enabled_classes
         }
         for future in as_completed(futures):
@@ -279,7 +290,8 @@ def main() -> None:
                     name, len(items), len(src_errors),
                 )
                 raw_items_all.extend(items)
-                lecturas[name] = src_errors[0] if src_errors and not items else None
+                lecturas[name] = src_errors[0] if (
+                    src_errors and not items and name not in boletines) else None
                 if items:
                     con_datos.append(name)
                 # Los errores no bloqueantes capturados dentro de la fuente
@@ -298,8 +310,10 @@ def main() -> None:
     # Lee de BD items "vivos" (deadline pendiente o descubrimiento reciente),
     # hace GET a cada URL, compara con detail_snapshots, emite RawItem por
     # cada cambio detectado. En dry_run se salta: requiere upsert en BD.
-    storage = Storage()
     if not args.dry_run:
+        for nombre, dias in boletines.items():
+            storage.anotar_boletines(nombre, dias, errores_por_dia(
+                dias, [err for fuente, err in errors if fuente == nombre]))
         for nombre, error in lecturas.items():
             storage.anotar_resultado("lectura", nombre, error)
         for nombre in con_datos:

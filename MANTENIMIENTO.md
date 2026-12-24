@@ -39,7 +39,7 @@ gh run list -R tragabytes/<bot> --workflow daily.yml -L 10
 gh run view <id> -R tragabytes/<bot> --log | grep -E "WARNING|errores|DetailWatcher"
 ```
 
-Síntoma típico de pérdida silenciosa: `<fuente> 2 raw items, 1 errores` con el probe en verde.
+Síntoma típico de pérdida silenciosa: `<fuente> 2 raw items, 1 errores` con el probe en verde. En el BOE y el BOCM ya no es silenciosa: el boletín que falta sale en el panel («¿Se ha leído todo?»), se vuelve a pedir en cada lectura hasta diez días y, al tercero, abre la issue (D141, tabla `boletines`). Si a los diez días sigue sin leerse, se da por perdido: hay que hacer un backfill de ese día (§4).
 
 **Issue «Fuentes averiadas»**: se abre cuando una fuente lleva 3 días seguidos fallando y se cierra sola cuando no queda ninguna así. Un fallo suelto solo se ve en el panel (D99).
 
@@ -117,7 +117,7 @@ web/              opcional: el panel lo pone el núcleo (apartado 9)
 tests/            solo tests del bot
 ```
 
-- **Fuente propia**: clase `Source` en `vigia_<bot>/sources/`, registrada en `Profile.extra_sources={"<id>": MiFuente}`. Si el id coincide con una del núcleo (p. ej. `bocm`), la **sustituye** para ese bot.
+- **Fuente propia**: clase `Source` en `vigia_<bot>/sources/`, registrada en `Profile.extra_sources={"<id>": MiFuente}`. Si el id coincide con una del núcleo (p. ej. `bocm`), la **sustituye** para ese bot. Si se lee boletín a boletín, `por_dias = True`, los días de `dias_de_boletin(...)` y cada error empezando por su día (D141).
 - **Ajustar una fuente del núcleo** sin reescribirla: `Profile.source_params={"boe": {...}}`. Los valores por defecto son los de enfermería.
 - **¿Al núcleo o al bot?** Genérica (un boletín autonómico, un portal que sirve a varios perfiles) → núcleo (`vigia/sources/` + `CORE_SOURCES` en `registry.py`). De un nicho concreto → bot.
 - **Estado aislado**: cada bot fija `VIGIA_STATE_DIR`; nunca comparten `seen.db`.
