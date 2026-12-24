@@ -10,10 +10,11 @@ import dataclasses
 import json
 import re
 from datetime import date, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
-from vigia import mensaje_claro, porque, procesos
+from vigia import bases, mensaje_claro, porque, procesos
 from vigia.profile import get_active_profile
 from vigia.storage import Item, Storage
 
@@ -162,13 +163,26 @@ def test_si_no_se_han_leido_se_dice_por_que_y_donde_estan(proceso):
         '📄 Lee las bases antes de apuntarte: <a href="https://sede.getafe.es/sta?a=1&amp;b=2">hay '
         "que buscarlas en la web que da el anuncio</a>.")
     assert ">Bases<" not in lineas[-1]  # ese enlace no lleva a ellas
-    assert p["sin_leer"] and p["bases"] == sede and "leido" not in p
+    assert p["sin_leer"]["u"] == p["bases"] == sede and "leido" not in p
 
 
 def test_si_no_hay_donde_mirar_se_dice_igual(proceso):
     motivo = "están en el Boletín Oficial de Ceuta, número 6623, de 5 de junio de 2026"
-    _, item = proceso({"motivo": motivo}, CALCULADO, url_bases=None)
-    assert f"📄 Lee las bases antes de apuntarte: {motivo}." in _aviso(item)
+    _, item = proceso({"motivo": motivo}, CALCULADO)
+    lineas = _aviso(item)
+    assert f"📄 Lee las bases antes de apuntarte: {motivo}." in lineas
+    assert ">Bases<" in lineas[-1]  # la dirección que vio la IA, por si acaso
+
+
+@pytest.mark.parametrize("vio, dice", [
+    ("https://a.es/x", '<a href="https://a.es/x">puede que estén aquí</a>'),
+    (None, "el anuncio no dice dónde están")])
+def test_si_el_anuncio_no_dice_donde_estan_pero_la_ia_vio_una_direccion(proceso, vio, dice):
+    """«No dice dónde están», con un enlace encima, se contradice."""
+    p, item = proceso({"motivo": bases.NO_DICE}, CALCULADO, url_bases=vio)
+    lineas = _aviso(item)
+    assert f"📄 Lee las bases antes de apuntarte: {dice}." in lineas and ">Bases<" not in lineas[-1]
+    assert p["sin_leer"].get("u") == vio
 
 
 def test_de_lo_que_ya_no_se_puede_pedir_no_se_manda_leer_nada(proceso):
@@ -199,9 +213,39 @@ def test_lo_que_se_da_por_hecho_no_va_en_la_primera_linea_y_si_en_la_ficha(proce
     assert "especialidad en Enfermería del Trabajo y euskera C1" in _linea(p)
 
 
+def _x(tipo, dato=None, solo=None, frase="…"):
+    return {k: v for k, v in dict(c=tipo, t=dato, s=solo, f=[frase]).items() if v}
+
+
+@pytest.mark.parametrize("exige, dice", [
+    # Sin poder decirlo en corto, se dice que algo piden. Lo demás, en la ficha.
+    ([_x("carne")], "si tienes el carné que piden,"),
+    ([_x("otro")], "si tienes lo que piden,"),
+    ([_x("idioma", "euskera C1"), _x("otro")], "si tienes euskera C1 y lo demás que piden,"),
+    # Los profesores visitantes: cada país pide lo suyo.
+    ([_x("experiencia", "dos años de experiencia"), _x("idioma", "alemán B2", "plazas en Alemania"),
+      _x("idioma", "inglés B2", "plazas en Canadá")],
+     "si tienes dos años de experiencia y lo que pide cada plaza,"),
+    ([_x("puesto", "funcionario de carrera", "plazas de Madrid")],
+     "si tienes lo que pide cada plaza,"),
+    # La especialidad la tienen: no se dice, aunque el dato no haya salido.
+    ([_x("titulo", frase="Título de Enfermero Especialista en Enfermería del Trabajo.")], ""),
+])
+def test_lo_que_no_se_puede_nombrar(proceso, exige, dice):
+    p, _ = proceso({"datos": {"exige": exige}}, CALCULADO)
+    assert _linea(p) == " ".join(filter(None, (
+        "Puedes apuntarte," if dice else "Puedes apuntarte", dice,
+        "hasta el 11 de enero (calculado).")))
+
+
 @pytest.mark.parametrize("dato, sobra", [
     ("titulo: especialidad en Enfermería del Trabajo", True),
     ("titulo: título de Enfermero/a Especialista en Enfermería del Trabajo", True),
+    ("titulo: título oficial de Especialista en Enfermería del Trabajo, o equivalente", True),
+    ("titulo: especialista en Enfermería de Trabajo", True),
+    ("titulo: Enfermería de Empresa", True),
+    ("titulo: Grado o Diplomatura en Enfermería", True),
+    ("titulo: Grado en Enfermería y máster en prevención", False),
     ("titulo: especialidad en Enfermería de Salud Mental", False),
     ("experiencia: dos años en Enfermería del Trabajo", False),
     ("titulo: máster en prevención de riesgos laborales", False),
@@ -209,7 +253,7 @@ def test_lo_que_se_da_por_hecho_no_va_en_la_primera_linea_y_si_en_la_ficha(proce
 ])
 def test_lo_que_enfermeria_da_por_hecho(dato, sobra):
     tipo, texto = dato.split(": ")
-    assert procesos._se_da_por_hecho({"c": tipo, "t": texto}) is sobra
+    assert procesos._se_da_por_hecho({"c": tipo, "t": texto, "f": ["…"]}) is sobra
 
 
 def test_solo_para_quien_ya_es_de_la_casa(proceso):
@@ -255,6 +299,53 @@ def test_cuando_ya_van_por_otra_fase_el_plazo_de_las_bases_no_cuenta(proceso):
     p, _ = proceso({"cierre": "2027-01-11"}, {}, fase="admitidos_provisional",
                    deadline_inscripcion=None, deadline_estimated=False)
     assert _linea(p) == "Ya no puedes apuntarte: ya ha salido la lista de admitidos."
+
+
+def test_si_no_se_sabe_donde_se_pide_vale_lo_de_siempre(proceso):
+    """La frase está, pero no dice lo mismo que el dato: esa frase va en la ficha."""
+    p, item = proceso({"datos": {**LEIDO, "donde": {"f": ["En la forma del artículo 4."]}}}, CALCULADO)
+    assert "🎯 Presentar instancia en el portal antes del 11/01/2027." in _aviso(item)
+    assert p["leido"]["donde"] == {"f": ["En la forma del artículo 4."]}
+
+
+@pytest.mark.parametrize("falla", [False, True])
+def test_se_leen_antes_de_avisar_y_si_falla_se_avisa_igual(monkeypatch, tmp_path, falla):
+    """La vuelta diaria de verdad, sin red ni IA."""
+    from vigia import enricher, main as main_module, storage as storage_module
+    from vigia.sources.base import RawItem, Source
+
+    hoy, enviados = date.today(), []
+
+    class Falsa(Source):
+        name = "bocm"
+
+        def fetch(self, since_date):
+            return [RawItem("bocm", "https://www.bocm.es/bocm-20261222-84",
+                            "– San Fernando de Henares. Ofertas de empleo. Proceso selectivo", hoy,
+                            text="Proceso selectivo de enfermería del trabajo")]
+
+    def lee(storage, limite=10):
+        if falla:
+            raise RuntimeError("no contesta")
+        for grupo in procesos.cargar(storage):
+            uno = procesos.anuncio_de(grupo).id_hash
+            storage.guardar_bases(uno, {"de": uno, "del": hoy.isoformat(), "datos": LEIDO})
+    anuncio = Path(__file__).parent / "datos" / "bocm_san_fernando.txt"
+    monkeypatch.setattr(enricher, "_fetch_body_full", lambda url: anuncio.read_text("utf-8"))
+    monkeypatch.setattr(storage_module, "DB_PATH", tmp_path / "seen.db")
+    monkeypatch.setattr(main_module, "SOURCE_REGISTRY", {"bocm": Falsa})
+    monkeypatch.setattr(main_module, "SOURCES_ENABLED", ["bocm"])
+    monkeypatch.setattr(main_module, "DASHBOARD_OUT_DIR", str(tmp_path / "panel"))
+    monkeypatch.setattr(mensaje_claro, "PROCESOS", {})
+    monkeypatch.setattr(mensaje_claro, "EN_PANEL", set())
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(main_module, "send", lambda items, *a, **kw: enviados.extend(items))
+    monkeypatch.setattr(main_module.leer_bases, "completar", lee)
+    monkeypatch.setattr("sys.argv", ["main.py"])
+    main_module.main()
+    (linea, *_), = mensaje_claro.bloques(enviados, hoy)
+    assert linea.startswith("🟢 <b>Puedes apuntarte")
+    assert ("si tienes carné de conducir B" in linea) is not falla
 
 
 def test_el_recordatorio_dice_tambien_la_condicion(proceso):

@@ -62,13 +62,20 @@ def red(monkeypatch):
     estado = {"web": {}, "ip": {}, "pedidas": []}
 
     def get(url, **kw):
-        assert kw["timeout"] == bases.SEGUNDOS and kw["allow_redirects"] is False
+        boletin = bases.urlsplit(url).hostname in ("www.boe.es", "www.bocm.es")
+        assert kw["timeout"] == (30 if boletin else 10) and kw["allow_redirects"] is False
         estado["pedidas"].append(url)
         return estado["web"].get(url, Respuesta())
     monkeypatch.setattr(bases.requests, "get", get)
     monkeypatch.setattr(bases.socket, "getaddrinfo", lambda nombre, *a, **k: [
         (2, 1, 6, "", (estado["ip"].get(nombre, "93.184.216.34"), 443))])
     return estado
+
+
+def test_a_los_boletines_se_les_espera_mas(red):
+    """Con 10 segundos, el BOE y el BOCM fallaban desde GitHub un día sí y otro no."""
+    for url in ("https://www.bocm.es/a", "https://www.boe.es/a", "https://www.ayto.es/a"):
+        assert bases.abrir(url) == b"<body>Bases</body>"
 
 
 @pytest.mark.parametrize("url, ip", [

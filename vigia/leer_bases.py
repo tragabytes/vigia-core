@@ -18,6 +18,7 @@ from typing import Optional
 
 from vigia import bases, enricher, porque, procesos
 from vigia.clausulas import apartados, cita, cuadra, hay_turno_libre, objeto, para_leer
+from vigia.config import normalize
 from vigia.plazos import cierre_segun_texto
 from vigia.profile import get_active_profile
 from vigia.storage import Storage
@@ -54,26 +55,34 @@ profesión no tiene. Está en el apartado de requisitos. No pongas lo corriente 
 edad, la titulación de la profesión, capacidad para el puesto, no estar inhabilitado, el \
 certificado de delitos sexuales, pagar la tasa), ni los papeles que hay que presentar, ni lo \
 que solo da puntos, ni lo que se pide solo a extranjeros, a quien va por promoción interna o \
-por el cupo de discapacidad. "dato", en menos de 70 letras, es lo que iría detrás de «si \
-tienes». "tipo" es uno de estos:
+por el cupo de discapacidad. "dato", en menos de 70 letras y sin verbo, es lo que iría detrás \
+de «si tienes». "tipo" es uno de estos:
   "carne": «carné de conducir B»
   "idioma": el idioma y su nivel, «inglés B2»
   "experiencia": «dos años de experiencia en hospitales»
   "titulo": una especialidad u otra titulación además de la de la profesión: «máster en ...»
   "puesto": si solo pueden presentarse quienes ya trabajan en la Administración. Aquí "dato" \
-es lo que iría detrás de «si ya eres»: «funcionario de carrera del Estado»
+es lo que iría detrás de «si ya eres»: «funcionario de carrera», «del Cuerpo de Maestros»
   "otro": cualquier otra cosa
 "solo": si no se exige para todas las plazas, para cuáles: «plazas en China». Si es para \
 todas, null.
 tasa: los euros que paga quien no tiene ninguna rebaja.
 donde: dónde se presenta la solicitud, lo que iría detrás de «se pide»: «por internet, en \
 sede.ejemplo.es». Si hay varias formas, solo la principal. Menos de 90 letras.
-examen: cada ejercicio y, si la hay, la fase de méritos, en su orden y en menos de 90 letras: \
-«test de 80 preguntas en 90 minutos». Cinco como mucho.
-siguiente: dónde se publicará lo que venga después (listas de admitidos, fecha del examen), lo \
-que iría detrás de «saldrá»: «en la web del ayuntamiento». Menos de 90 letras."""
+examen: cada ejercicio y, si la hay, la fase de méritos, en su orden, sin numerarlos y en \
+menos de 90 letras: «test de 80 preguntas en 90 minutos». Cinco como mucho.
+siguiente: solo el sitio donde se publicará lo que venga después (listas de admitidos, fecha \
+del examen), lo que iría detrás de «saldrá»: «en la web del ayuntamiento». Menos de 90 letras."""
 
 TIPOS = ("carne", "idioma", "experiencia", "titulo", "puesto", "otro")
+# Cómo empieza lo que cabe en su frase: «solo si ya eres…», «se pide…», «saldrá…» y, lo
+# demás, «si tienes…».
+_CABE = {
+    "puesto": r"personal|funcionari|estatutari|laboral|docente|profesor|maestr|catedratic|del? ",
+    "donde": r"en |por |a traves |mediante |del? |ante |telematic|electronic|presencial",
+    "siguiente": r"en |por |a traves |mediante ",
+    "exige": r"(?!(?:tener|estar|acreditar|haber|poseer|ser|pertenecer|disponer|contar|no|en) )",
+}
 _EUROS_RE = re.compile(r"(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?\s*(?:euros?\b|€)", re.I)
 
 
@@ -100,15 +109,16 @@ def _formas(dato: object, recortar: bool):
         yield dato
 
 
-def _dicho(d: object, texto: str, tope: int, recortar: bool = True) -> Optional[dict]:
+def _dicho(d: object, texto: str, tope: int, cabe: str = "", recortar: bool = True
+           ) -> Optional[dict]:
     """`{t: el dato, f: sus frases}`. Sin `t` si las frases están pero el dato no cuadra
-    con ellas: entonces se enseñan ellas."""
+    con ellas o no se entendería en el aviso: entonces se enseñan ellas."""
     dato, frases = _con_frases(d, texto)
     if not frases:
         return None
     for t in _formas(dato, recortar):
         t = t.strip(" .,;«»")
-        if t and len(t) <= tope and cuadra(t, frases):
+        if t and len(t) <= tope and cuadra(t, frases) and re.match(cabe, normalize(t)):
             if t[1:2].islower():  # va en mitad de una frase
                 t = t[0].lower() + t[1:]
             return {"t": t, "f": frases}
@@ -117,10 +127,8 @@ def _dicho(d: object, texto: str, tope: int, recortar: bool = True) -> Optional[
 
 def _euros(d: object, texto: str) -> Optional[dict]:
     dato, frases = _con_frases(d, texto)
-    try:
-        euros = round(float(str(dato).replace(",", ".")), 2)
-    except ValueError:
-        return None
+    escrito = re.fullmatch(r"(\d+(?:[.,]\d+)?)(?: ?(?:euros?|€))?", str(dato).strip())
+    euros = escrito and round(float(escrito[1].replace(",", ".")), 2)
     escritos = {float(n.replace(".", "") + "." + (c or "0"))
                 for f in frases for n, c in _EUROS_RE.findall(f)}
     return {"e": euros, "f": frases} if euros in escritos else None
@@ -140,7 +148,7 @@ def _exige(lista: list, partes: list) -> list:
             continue
         # «…entre personal funcionario de carrera»: para quién es, también lo dice el objeto.
         texto = f"{requisitos}\n{objeto(partes)}" if tipo == "puesto" else requisitos
-        d = _dicho(x, texto, 90, recortar=False)
+        d = _dicho(x, texto, 90, _CABE.get(tipo, _CABE["exige"]), recortar=False)
         if not d:
             continue
         d = {"c": tipo, **d}
@@ -161,8 +169,7 @@ def comprobar(dicho: dict, partes: list) -> dict:
         "exige": _exige(listas.get("exige", []), partes),
         "examen": [d for d in (_dicho(x, todo, 120) for x in listas.get("examen", [])[:5]) if d],
         "tasa": _euros(dicho.get("tasa"), todo),
-        "donde": _dicho(dicho.get("donde"), todo, 120),
-        "siguiente": _dicho(dicho.get("siguiente"), todo, 120),
+        **{k: _dicho(dicho.get(k), todo, 120, _CABE[k]) for k in ("donde", "siguiente")},
     }
     return {k: v for k, v in out.items() if v}
 

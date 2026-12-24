@@ -216,9 +216,10 @@ def _ya_cerrado(p: dict, t: dict, items: list[Item]) -> bool:
 
 def _sin_leer(p: dict) -> str:
     """Nunca se hace como que se han leído las bases: por qué no y dónde están."""
-    texto, url = n._escape(p["sin_leer"]), p.get("bases")
-    if url:
-        texto = '<a href="{}">{}</a>'.format(n._escape(url).replace('"', "&quot;"), texto)
+    texto = n._escape(p["sin_leer"]["t"])
+    if "u" in p["sin_leer"]:
+        url = n._escape(p["sin_leer"]["u"]).replace('"', "&quot;")
+        texto = f'<a href="{url}">{texto}</a>'
     return f"📄 <b>Lee las bases antes de apuntarte:</b> {texto}."
 
 
@@ -269,7 +270,7 @@ def _aviso(p: dict, t: dict, grupo: list[Item], today: date, nuevo: bool) -> lis
     bases = p.get("bases") if leido else item.url_bases
     if p.get("sin_leer") and t["k"] in ("si", "nolose"):
         out.append(_sin_leer(p))
-        bases = None
+        bases = None if "u" in p["sin_leer"] else bases
     out.append(_enlaces(grupo, bases))
     return out
 

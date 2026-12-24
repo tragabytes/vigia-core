@@ -107,6 +107,40 @@ def test_a_un_requisito_no_se_le_quita_nada_detras_de_una_coma():
     assert "t" not in leer_bases._dicho(x, frase, 90, recortar=False)
 
 
+@pytest.mark.parametrize("tipo, dato, cabe", [
+    ("puesto", "funcionario de carrera", True),
+    ("puesto", "del Cuerpo de Maestros", True),
+    ("puesto", "Cuerpo de Maestros", False),            # «solo si ya eres Cuerpo de…»
+    ("puesto", "pertenecer al Cuerpo de Maestros", False),
+    ("puesto", "en servicio activo", False),
+    ("otro", "destino en Ceuta", True),
+    ("otro", "tener destino en Ceuta", False),          # «si tienes tener destino…»
+    ("titulo", "máster en Maestros", True),
+])
+def test_lo_que_no_cabe_en_la_primera_linea_no_se_dice(tipo, dato, cabe):
+    """Con las palabras de la frase, pero sin que se entienda en el aviso."""
+    frase = ("Tener destino en Ceuta, un máster, y pertenecer al Cuerpo de Maestros como "
+             "funcionario de carrera en servicio activo.")
+    partes = apartados("\n".join([
+        "1ª Objeto. Varias plazas.", "2ª Requisitos. " + frase, "3ª Solicitudes. En la sede.",
+        "4ª Méritos. Los del anexo."]))
+    d = leer_bases.comprobar({"exige": [{"tipo": tipo, "dato": dato, "frases": [frase]}]}, partes)
+    (x,) = d["exige"]
+    assert x["f"] == [frase] and ("t" in x) is cabe
+
+
+@pytest.mark.parametrize("dato, cabe", [
+    ("en la sede electrónica", True), ("telemáticamente en la sede", True),
+    ("De forma telemática, en la sede electrónica", True), ("sede electrónica", False)])
+def test_donde_se_pide_tambien_tiene_que_caber(dato, cabe):
+    frase = "Las solicitudes se presentarán de forma telemática en la sede electrónica."
+    partes = apartados("\n".join(["1ª Objeto. Una plaza.", "2ª Requisitos. Los de ley.",
+                                  "3ª Solicitudes. " + frase, "4ª Méritos. Los del anexo."]))
+    for k in ("donde", "siguiente"):
+        d = leer_bases.comprobar({k: {"dato": dato, "frases": [frase]}}, partes)[k]
+        assert ("t" in d) is (cabe and (k == "donde" or dato.startswith("en")))
+
+
 VISITANTES = [
     "1ª Objeto. Se convocan plazas de profesores visitantes en Alemania y en China.",
     "2ª Requisitos de los candidatos. Acreditar un nivel B2 de alemán para las plazas de "
@@ -163,7 +197,8 @@ def test_para_quien_es_puede_decirlo_el_objeto():
 
 
 @pytest.mark.parametrize("dato, sale", [
-    (31.1, 31.1), ("31,10", 31.1), (28.95, None), (3110, None), ("gratis", None), (None, None)])
+    (31.1, 31.1), ("31,10", 31.1), ("31,10 euros", 31.1), ("31.10 €", 31.1), (28.95, None),
+    (3110, None), ("31,10 o 28,95", None), ("gratis", None), (None, None)])
 def test_la_tasa_es_la_que_pone_su_frase(dato, sale):
     d = _comprobado({"tasa": {"dato": dato, "frases": [TASA]}})
     assert d.get("tasa", {}).get("e") == sale

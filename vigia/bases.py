@@ -97,8 +97,10 @@ def abrir(url: str, **cabeceras) -> bytes:
     for _ in range(5):  # cada salto se comprueba igual que el primero
         if not _permitida(url):
             raise Rechazo(f"no es una dirección que se pueda abrir: {url}")
+        # Al BOE y al BOCM, la misma paciencia que les tiene el resto del bot.
         r = requests.get(url, headers={"User-Agent": USER_AGENT, **cabeceras},
-                         timeout=SEGUNDOS, stream=True, allow_redirects=False)
+                         timeout=SEGUNDOS * (3 if urlsplit(url).hostname in _BOLETINES else 1),
+                         stream=True, allow_redirects=False)
         try:
             if r.is_redirect:
                 url = urljoin(url, r.headers["location"])

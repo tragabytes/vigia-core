@@ -19,6 +19,7 @@ from typing import Optional
 from urllib.parse import urlsplit
 
 from vigia import porque
+from vigia.bases import NO_DICE
 from vigia.config import normalize
 from vigia.profile import get_active_profile
 from vigia.storage import Item, Storage
@@ -381,6 +382,9 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
     url = next(i.url for i in reversed(grupo) if paginas[_pagina(i.url)] == tope)
     bases = _http(leido.get("url")) or next(
         (_http(i.url_bases) for i in reversed(grupo) if _http(i.url_bases)), None)
+    sin_leer = {"t": leido.get("motivo"), "u": _http(leido.get("url"))}
+    if sin_leer["t"] == NO_DICE and bases:  # la IA vio una dirección en otro aviso
+        sin_leer = {"t": "puede que estén aquí", "u": bases}
     inscripcion = next(
         (_http(i.url_inscripcion) for i in reversed(grupo) if _http(i.url_inscripcion)), None)
     requisitos = next((i.requisitos_clave for i in reversed(grupo) if i.requisitos_clave), [])
@@ -413,7 +417,7 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
             (i.tasas_eur for i in reversed(grupo) if i.tasas_eur is not None), None),
         "requisitos": [r for r in requisitos if r][:5],
         "leido": datos,
-        "sin_leer": leido.get("motivo"),
+        "sin_leer": sin_leer["t"] and {k: v for k, v in sin_leer.items() if v},
         "generales": leido.get("generales"),
         "ojo": ojo,
         "resumen": ficha["detalle"] if "detalle" in ficha else (ultimo.summary or None),
