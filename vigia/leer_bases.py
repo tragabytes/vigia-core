@@ -6,7 +6,7 @@ está en las bases y que el dato no dice nada que no diga ella (`clausulas.py`).
 no cuadra no se usa. Tampoco servirían de nada unas instrucciones escondidas en unas
 bases: de la respuesta de la IA solo salen frases que están en ellas.
 
-Una vez por anuncio, y se guarda. Si falla la red o la IA, se repite al día siguiente.
+Una vez por anuncio, y se guarda. Si falla la red o la IA, se repite hasta cinco días.
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ from vigia.storage import Storage
 logger = logging.getLogger(__name__)
 
 MAX_TOKENS = 3000
-INTENTOS = 5
+INTENTOS = 5   # y días: el daily corre dos veces al día
 HOY_NO, NUNCA = "hoy no he podido leerlas", "no he podido leerlas"
 DIAS_VALEN = 300   # pasado ese tiempo, otro anuncio con el mismo nombre es otra convocatoria
 
@@ -265,15 +265,23 @@ def _con_lo_de_antes(datos: dict, antes: dict) -> dict:
     """Lo que se guarda, contando con lo que ya había de ese proceso."""
     if datos.get("falta") and antes.get("de") == datos["de"]:
         datos["veces"] = antes.get("veces", 1) + 1
+        datos["dias"] = sorted({*antes.get("dias", ()), *datos.get("dias", ())})
         if datos["veces"] >= INTENTOS and datos["motivo"] == HOY_NO:
             datos["motivo"] = NUNCA
     if "datos" in antes and "datos" not in datos and (
             date.fromisoformat(datos["del"]) - date.fromisoformat(antes["del"])).days < DIAS_VALEN:
         # Otro anuncio de lo mismo que no lleva a las bases: valen las ya leídas, menos
         # el plazo, que cuenta desde cada anuncio.
-        antes = {k: v for k, v in antes.items() if k not in ("cierre", "falta", "veces")}
-        return {**antes, **{k: datos[k] for k in ("de", "falta", "veces") if k in datos}}
+        sueltos = ("falta", "veces", "dias")
+        antes = {k: v for k, v in antes.items() if k not in ("cierre", *sueltos)}
+        return {**antes, **{k: datos[k] for k in ("de", *sueltos) if k in datos}}
     return datos
+
+
+def _se_repite(antes: dict, hoy: date) -> bool:
+    dias = antes.get("dias", ())
+    return bool(antes.get("falta")) and (antes.get("veces", 1) < INTENTOS or (
+        len(dias) < INTENTOS and hoy.isoformat() not in dias))
 
 
 def completar(storage: Storage, hoy: Optional[date] = None, limite: int = 10) -> int:
@@ -291,8 +299,7 @@ def completar(storage: Storage, hoy: Optional[date] = None, limite: int = 10) ->
         if not item or not p or porque.tramo(p["dice"], hoy)["k"] not in ("si", "nolose", "todavia"):
             continue
         antes = tiene.get(grupo[0].id_hash) or {}
-        if antes.get("de") != item.id_hash or (
-                antes.get("falta") and antes.get("veces", 1) < INTENTOS):
+        if antes.get("de") != item.id_hash or _se_repite(antes, hoy):
             faltan.append((item.fecha, grupo[0].id_hash, item, antes))
     if not faltan:
         return 0
@@ -302,7 +309,10 @@ def completar(storage: Storage, hoy: Optional[date] = None, limite: int = 10) ->
     cliente = anthropic.Anthropic(timeout=90, max_retries=2)
     modelo, uso, leidas = get_active_profile().enricher_model, enricher._uso_vacio(), 0
     for _, clave, item, antes in faltan[:limite]:
-        datos = _con_lo_de_antes(leer(cliente, modelo, item, uso), antes)
+        datos = leer(cliente, modelo, item, uso)
+        if datos.get("falta"):
+            datos["dias"] = [hoy.isoformat()]
+        datos = _con_lo_de_antes(datos, antes)
         storage.guardar_bases(clave, datos)
         leidas += "datos" in datos
         logger.info("bases: %s → %s", item.titulo[:80], datos.get("motivo") or datos.get("url"))

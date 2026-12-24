@@ -8,7 +8,7 @@ Lo que impiden:
 from __future__ import annotations
 
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -443,6 +443,18 @@ def test_si_falla_la_red_o_la_ia_se_repite_cinco_dias(base, ia, falla):
     ia.hay, ia.dice = antes, SAN_FERNANDO
     assert leer_bases.completar(base, HOY) == 1
     assert "motivo" not in _guardado(base) and "falta" not in _guardado(base)
+
+
+def test_con_dos_dailies_al_dia_tambien_son_cinco_dias(base, ia):
+    """Hay uno por la mañana y otro por la tarde: a cinco intentos, se rendía al tercer día."""
+    ia.hay = OSError("no contesta")
+    base.save(_plaza())
+    van = []
+    for n in range(7):
+        for _ in range(2):
+            leer_bases.completar(base, HOY + timedelta(days=n))
+        van.append(len(ia.buscado))
+    assert van == [2, 4, 5, 6, 7, 7, 7]
 
 
 def test_si_la_web_del_anuncio_no_contesta_se_dice_cual_es_y_se_repite(base, ia):
