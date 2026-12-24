@@ -261,6 +261,8 @@ def contar_plazos(storage: Storage, hoy: Optional[date] = None, limite: int = 20
         if ficha and item.fecha.isoformat() <= ficha <= tope.isoformat():
             visto["pide"] = ficha
             visto.pop("calculada", None)
+            if ficha != item.deadline_inscripcion:  # lo recordado era para otro día
+                storage.olvidar_recordatorios(item.id_hash)
         if visto:
             storage.guardar_porque(item.id_hash, visto)
         if visto.get("pide"):

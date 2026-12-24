@@ -840,6 +840,11 @@ class Storage:
         )
         self._conn.commit()
 
+    def olvidar_recordatorios(self, id_hash: str) -> None:
+        """Vuelve a avisar de `id_hash`: se ha sabido que cierra otro día."""
+        self._conn.execute("DELETE FROM deadline_reminders WHERE id_hash = ?", (id_hash,))
+        self._conn.commit()
+
     # ------------------------------------------------------------------
     # rachas — cuántos días seguidos lleva fallando algo
     # ------------------------------------------------------------------
