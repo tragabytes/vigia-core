@@ -11,6 +11,7 @@ Lo que arregla del formato de siempre, visto en los mensajes de oct-dic 2026:
 
 Desde la spec 006 la primera línea dice si puede apuntarse, con las mismas palabras
 que el panel (`vigia/porque.py`). Si de un aviso no hay veredicto, sale como antes.
+Y cada uno lleva dentro «¿Por qué me llega?», con las tres frases del panel.
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ from datetime import date
 from pathlib import Path
 from typing import Optional
 
+from vigia import motivos
 from vigia import notifier as n
 from vigia import porque
 from vigia.config import normalize
@@ -189,9 +191,13 @@ def _enlaces(grupo: list[Item], bases: Optional[str]) -> str:
         pintados.append(f"y {len(enlaces) - MAX_ENLACES} más en el panel")
     en_panel = next((i.id_hash[:10] for i in grupo if i.id_hash[:10] in EN_PANEL), None)
     if en_panel:
-        base = e(get_active_profile().dashboard_url).replace('"', "&quot;")
-        pintados.append(f'<a href="{base}#p/{en_panel}">Ver en el panel</a>')
+        pintados.append(_al_panel(en_panel, "Ver en el panel"))
     return "🔗 " + " · ".join(pintados)
+
+
+def _al_panel(donde: str, texto: str) -> str:
+    base = n._escape(get_active_profile().dashboard_url).replace('"', "&quot;")
+    return f'<a href="{base}#p/{donde}">{n._escape(texto)}</a>'
 
 
 # ---------------------------------------------------------------------------
@@ -221,6 +227,22 @@ def _sin_leer(p: dict) -> str:
         url = n._escape(p["sin_leer"]["u"]).replace('"', "&quot;")
         texto = f'<a href="{url}">{texto}</a>'
     return f"📄 <b>Lee las bases antes de apuntarte:</b> {texto}."
+
+
+def _cita(p: dict, t: dict, today: date) -> list[str]:
+    """«¿Por qué me llega?», con las tres frases del panel. Telegram la enseña plegada, a
+    tres líneas: el motivo se lee sin tocar nada. Si falla, el aviso llega sin ella."""
+    try:
+        q = p["porque"]
+        frases = map(n._escape, (q["p"], motivos.que_dia(q["h"], today), t["n"]))
+        # Solo si hay palabras que encender: un portal de un solo tema no las tiene.
+        prueba = [_al_panel(f"{p['id']}/porque", "Enséñamelo en el anuncio")] if any(
+            "m" in c for c in q["c"]) else []
+        return ["<blockquote expandable>" + "\n".join(
+            ["<b>¿Por qué me llega?</b>", *frases, *prueba]) + "</blockquote>"]
+    except Exception as exc:
+        n.logger.error("Sin «¿Por qué me llega?» en el aviso de %s: %r", p.get("url"), exc)
+        return []
 
 
 def _aviso(p: dict, t: dict, grupo: list[Item], today: date, nuevo: bool) -> list[str]:
@@ -278,10 +300,10 @@ def _aviso(p: dict, t: dict, grupo: list[Item], today: date, nuevo: bool) -> lis
 
 def _linea_final(p: dict, t: dict) -> str:
     e = n._escape
-    base = e(get_active_profile().dashboard_url).replace('"', "&quot;")
     corto = "" if p["corto"] in p["titulo"] else f" ({e(p['corto'])})"
+    por_que = " · " + _al_panel(f"{p['id']}/porque", "¿Por qué me llega?") if "porque" in p else ""
     return (f"⚪️ <b>{e(t['d'][0])}</b> {e(t['d'][1])} "
-            f'<a href="{base}#p/{p["id"]}">{e(p["titulo"])}</a>{corto}')
+            f"{_al_panel(p['id'], p['titulo'])}{corto}{por_que}")
 
 
 def _orden(grupo: list[Item], v: Optional[tuple], today: date) -> tuple:
@@ -307,10 +329,13 @@ def recordatorio(rem, p: dict, today: date) -> bool:
     rem.deadline_inscripcion, rem.titulo = t["f"], p["titulo"]
     rem.organismo = p.get("quien") or rem.organismo
     rem.veredicto = (ICONOS.get(t["k"], "⚪️"), *t["d"])
+    rem.porque = "".join(_cita(p, t, today))
     return True
 
 
-def bloques(items: list[Item], today: date) -> list[list[str]]:
+def bloques(items: list[Item], today: date, con_porque: bool = False) -> list[list[str]]:
+    """Las líneas de cada aviso y, al final, las de lo ya cerrado. `con_porque`: cada uno
+    con su «¿Por qué me llega?», como van en el mensaje."""
     out, cerrados = [], []
     grupos = [(nombre, grupo, _veredicto(grupo, today))
               for nombre, grupo in agrupar(items, today)]
@@ -319,7 +344,8 @@ def bloques(items: list[Item], today: date) -> list[list[str]]:
             if v and _ya_cerrado(*v, items):
                 cerrados.append(_linea_final(*v))
             elif v:
-                out.append(_aviso(*v, grupo, today, _es_nuevo(v[0], items)))
+                aviso = _aviso(*v, grupo, today, _es_nuevo(v[0], items))
+                out.append(aviso + _cita(*v, today) if con_porque else aviso)
             else:
                 out.append(bloque(nombre, grupo, today))
         except Exception as exc:

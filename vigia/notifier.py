@@ -42,6 +42,7 @@ FASE_LABEL = {
 
 import requests
 
+from vigia import motivos
 from vigia.config import TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, USER_AGENT
 from vigia.profile import get_active_profile
 from vigia.storage import DeadlineReminder, Item
@@ -50,6 +51,7 @@ logger = logging.getLogger(__name__)
 
 TELEGRAM_API = "https://api.telegram.org/bot{token}/sendMessage"
 MAX_MESSAGE_LEN = 4096  # límite de Telegram
+MAX_FORMATOS = 75  # de 100: Telegram gasta más, que enlaza él solo cada dirección suelta
 
 # Segundos de espera entre intentos de un mismo envío (3 intentos en total).
 # El 4/12, el 16/12 y el 18/12/2026 Telegram tardó más de 15 s en responder y
@@ -135,7 +137,7 @@ def resend_pending(
             f"📬 <b>Con retraso</b>: aviso del {fecha_es} que no llegó "
             "porque Telegram no respondió ese día."
         )
-        for chunk in _split(header + "\n\n" + text):
+        for chunk in _split(header + "\n\n" + motivos.ese_dia(text)):
             if _send_chunk(chunk, [chat_id]):
                 still_pending.append((destination, text, fecha_iso))
                 break
@@ -173,7 +175,7 @@ def _build_message(
     if items and profile.mensaje_claro:
         from vigia import mensaje_claro  # usa este módulo: evita el ciclo
 
-        for block in mensaje_claro.bloques(items, today):
+        for block in mensaje_claro.bloques(items, today, con_porque=True):
             lines.extend(block)
             lines.append("")
     elif items:
@@ -257,6 +259,8 @@ def _format_reminder(rem: DeadlineReminder) -> list[str]:
             pass
     link = rem.url_inscripcion or rem.url
     block.append(f"✍️ {_escape(link)}")
+    if rem.porque:
+        block.append(rem.porque)
     return block
 
 
@@ -402,16 +406,24 @@ def _escape(text: str) -> str:
     )
 
 
+def _cabe(text: str) -> bool:
+    """¿Va en un solo mensaje? Telegram solo cuenta lo que se ve, y aquí se contaba todo:
+    con «¿Por qué me llega?» habrían salido más mensajes. Con citas no se cuentan los
+    enlaces, que eran casi la mitad; las negritas sí, de margen: un emoji son dos letras."""
+    letras = re.sub(r"</?(?:a|blockquote)\b[^>]*>", "", text) if "<blockquote" in text else text
+    return len(letras) <= MAX_MESSAGE_LEN and len(re.findall(r"<[abi]", text)) <= MAX_FORMATOS
+
+
 def _split(text: str) -> list[str]:
     """Divide el mensaje en trozos que no superen el límite de Telegram.
 
     Corta entre avisos (líneas en blanco) y, si un aviso no cabe solo, entre
-    líneas: cada `<b>…</b>` o `<i>…</i>` va en una línea, así que ningún trozo
-    queda con una etiqueta abierta. Cortar por posición fija la partía y
-    Telegram rechazaba el trozo entero (docencia, 19/10/2026). Solo una línea
-    que no quepa sola se corta a pelo, como antes.
+    líneas: cada `<b>…</b>` o `<i>…</i>` va en una línea y una cita no se parte,
+    así que ningún trozo queda con una etiqueta abierta. Cortar por posición
+    fija la partía y Telegram rechazaba el trozo entero (docencia, 19/10/2026).
+    Solo una línea que no quepa sola se corta a pelo, como antes.
     """
-    if len(text) <= MAX_MESSAGE_LEN:
+    if _cabe(text):
         return [text]
     chunks: list[str] = []
     current = ""
@@ -420,16 +432,16 @@ def _split(text: str) -> list[str]:
     blocks[-2:] = ["\n\n".join(blocks[-2:])]
     for block in blocks:
         pieces = [block]
-        if len(block) > MAX_MESSAGE_LEN:
-            pieces = block.split("\n")
+        if not _cabe(block):  # por líneas, menos las de dentro de una cita
+            pieces = re.split(r"\n(?!(?:(?!<blockquote).)*</blockquote>)", block, flags=re.S)
         for piece in pieces:
             sep = "\n\n" if piece is block else "\n"
-            if current and len(current) + len(sep) + len(piece) <= MAX_MESSAGE_LEN:
+            if current and _cabe(current + sep + piece):
                 current += sep + piece
                 continue
             if current:
                 chunks.append(current)
-            while len(piece) > MAX_MESSAGE_LEN:
+            while not _cabe(piece):
                 chunks.append(piece[:MAX_MESSAGE_LEN])
                 piece = piece[MAX_MESSAGE_LEN:]
             current = piece
@@ -481,7 +493,7 @@ def _plain(text: str) -> str:
     """El mensaje sin formato: fuera etiquetas y entidades, con los enlaces a la
     vista."""
     text = re.sub(r'<a href="([^"]*)">(.*?)</a>', r"\2: \1", text)
-    return html.unescape(re.sub(r"</?[bi]>", "", text))
+    return html.unescape(re.sub(r"</?(?:[bi]|blockquote(?: expandable)?)>", "", text))
 
 
 def _post(url: str, chat_id: str, text: str, silencio: bool = False) -> str:
@@ -492,7 +504,10 @@ def _post(url: str, chat_id: str, text: str, silencio: bool = False) -> str:
         plain = _plain(text)
         if plain != text:
             logger.warning("Telegram rechazó el formato — se envía en texto plano")
-            result = _post_once(url, chat_id, plain, None, silencio)
+            for trozo in _split(plain):  # con las direcciones a la vista, puede no caber
+                result = _post_once(url, chat_id, trozo, None, silencio)
+                if result != "ok":
+                    break
     return "rejected" if result == "bad_format" else result
 
 

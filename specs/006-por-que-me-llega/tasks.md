@@ -38,17 +38,7 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R39): [`plan.md`]
 - ~~El BOCM puede pasar días sin leerse y el panel decir que sí.~~ Hecho en la v0.26.0 (D141).
 
 ## 3 · El porqué en el panel (H3, propuesta A)
-**Publicada el 24/12 en la v0.26.0**, con el visto bueno de Laureano («Publícalo todo en los dos bots»). Lo decidido, D142-D144.
-- [x] Las tres frases, con los motivos del perfil leídos al usarlos (R14, R18, R21). Test con los dos perfiles
-- [x] Las citas. Tests: todo lo entrecomillado está en el original; de una página con varias convocatorias, nada (R4)
-- [x] Las citas, guardadas; las frases, en `procesos.json`. Test: nada de quien recibe los avisos (R24)
-- [x] La escena: la luz, las palabras encendidas, lo no leído en ámbar; un toque la completa
-- [x] Lector de pantalla y «reducir movimiento»
-- [x] «No me cuadra», con el mensaje escrito
-- [x] Una convocatoria que acaba de salir se abre sola en cuanto llega, con reintento durante tres minutos (R6)
-- [x] La barra de desplazamiento bajo el radar (viene de la spec 005)
-- [x] Probado a 320, 360, 390, 430 y 1280 px, en los dos bots: las 335 convocatorias, una a una, caben
-- [x] **Parar y validar**: visto bueno de Laureano el 24/12
+**Publicada el 24/12 en la v0.26.0**, con el visto bueno de Laureano («Publícalo todo en los dos bots»). Sus 10 tareas, cerradas (R4, R6, R14, R18, R21, R24). Lo decidido, D142-D144.
 
 **Medido**: las cuatro respuestas de las maquetas salen con sus palabras (E-003). Los datos pasan de 8 a 9 KB en enfermería y de 38 a 41 en docencia. Dibujar la escena cuesta menos de 1 ms de cada 33. **Sin probar**: un teléfono de verdad. «No me cuadra» llega bien a la página de Telegram, con el enlace y el texto; falta mandarlo desde un móvil.
 
@@ -62,13 +52,28 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R39): [`plan.md`]
 - **Donde no dejan guardar nada, el panel se quedaba en negro**, desde la v0.22.0: un navegador que lo prohíbe, o el marco de otra aplicación. Arreglado, con test, y visto en Edge dentro de un marco aislado.
 
 ## 4 · El porqué en el chat (H3, propuesta A)
-- [ ] Cita desplegable y enlace a la prueba; `_plain` la limpia (R16); en los reenvíos, «Ese día» (R15)
-- [ ] Un mensaje de prueba, solo a Laureano
-- [ ] Contar los mensajes de docencia: no más que ahora (R7)
+**Sale el 24/12 por la noche en la v0.27.0**, con el visto bueno de Laureano («Publícalo en los dos bots»): [#99](https://github.com/tragabytes/vigia-core/pull/99). Lo decidido, D145-D149. Cómo llegaría cada día, con los avisos reales: [El porqué en el chat](https://claude.ai/artifact/LPh1iu6MbcRjbYDk5MZy7r).
+- [x] Cita desplegable y enlace a la prueba; el texto plano la limpia (R16); en los reenvíos, «Ese día» (R15)
+- [x] Un mensaje de prueba, solo a Laureano: el 24/12 a las 18:53, con cuatro avisos de verdad y una línea final
+- [x] Contar los mensajes de docencia: no más que ahora (R7). Desde el 20/11, 32 en vez de 34; enfermería, 24 y 24 desde el 1/9
+- [ ] Visto bueno de Laureano, y publicar
 - [ ] **Parar y validar**: una semana. ¿Ha tenido que preguntar por alguno?
 
+**Medido**: el mensaje más largo tiene 3.933 letras a la vista de 4.096, y 65 formatos de 100. Ninguna cita se parte, y fuera de ella no cambia nada en ningún aviso. Leídas las 180 respuestas de verdad, ninguna contradice a su aviso. En el teléfono se ven tres líneas más por aviso: un 18 % más largo en enfermería y un 27 % en docencia. **Sin probar**: cómo se ve en un teléfono, y un reenvío «Con retraso» de verdad.
+
+**Lo que no estaba previsto:**
+- **«Hoy…» se saltaba los cambios de una página que se avisan sin saber explicarlos, también en el panel ya publicado** (D148). El 22/12 el aviso del Canal de Isabel II hablaba del listado de notas, y su respuesta decía «El 26 de abril la vi por primera vez».
+- **Telegram enlaza él solo cada dirección suelta**, y esos enlaces también gastan de los 100 formatos: 6 en el mensaje de prueba (D145).
+- El mensaje sin formato, el que se manda si Telegram rechaza el otro, ya no siempre cabe en uno: también se parte.
+- **En docencia, seis de cada diez citas dan como motivo el portal** (TodoELE o TES): el 23/12, 21 de 28. Es verdad, pero dice poco.
+
+**Visto de paso, sin hacer:**
+- **36 avisos de docencia llevan cortado el enlace de inscripción o el de las bases**, todos de TodoELE: su web enseña la dirección recortada («https://csusystem…») y se guarda esa, no la entera. De antes de esta spec.
+- «Hoy he visto algo nuevo» no dice qué: 4 de los 162 avisos de docencia. En el panel, 10 de 16 son la misma oferta vista en otro portal.
+- Siete avisos del BOCM, del 5/8 al 13/11, están guardados con un día de menos, por un fallo de la fuente ya corregido.
+
 ## 5 · Prueba de la B (H4), solo si Laureano la elige
-- [ ] Confirmar que los dos chats de enfermería son privados (R28)
+- [x] Confirmar que los dos chats de enfermería son privados (R28): lo son, visto el 24/12 al mandar la prueba
 - [ ] Traer el bloque de la maqueta, dejar 200 bytes libres, dos avisos por bloque y un test que mide los topes (R10, R37)
 - [ ] El camino enciende el paso de ese día, también al abrirlo semanas después: la maqueta enciende siempre el primero
 - [ ] Un bloque de verdad, solo a Laureano: fluidez, batería, si encoge bien y qué ve un Telegram antiguo (R25)

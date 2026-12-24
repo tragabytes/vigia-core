@@ -1,6 +1,6 @@
 # Especificación: ¿Por qué me llega este aviso?
 
-**Carpeta**: `specs/006-por-que-me-llega/` · **Fecha**: 2026-12-23 · **Estado**: aprobada por Laureano el 23/12/2026 («A, luego B»). Historia 1 validada y publicada ese mismo día (v0.24.0). Historia 2, validada y publicada el 24/12 (v0.25.0). Historia 3, en el panel, publicada el 24/12 (v0.26.0); falta el chat.
+**Carpeta**: `specs/006-por-que-me-llega/` · **Fecha**: 2026-12-23 · **Estado**: aprobada por Laureano el 23/12/2026 («A, luego B»). Historia 1 validada y publicada ese mismo día (v0.24.0). Historia 2, validada y publicada el 24/12 (v0.25.0). Historia 3: validada y publicada el 24/12, en el panel (v0.26.0) y en el chat (v0.27.0).
 
 **Lo que se pidió**: «Muchas veces mi mujer recibe los avisos y no sabe por qué los recibe. Ella tiene que poder interactuar vía Telegram o entrando en el panel (en el aviso en concreto) o en ambos sitios y preguntar ¿Por qué recibo este aviso? A veces recibe cosas como hoy uno de Las Rozas que me dice que caducó el año pasado el plazo para inscribirse. […] Diseño excelente, elegante e inteligente basado en la estética de Matrix y tipo hacker, […] efectos suaves y lentos y efecto WOW. […] Haz dos propuestas arriesgando en una de ellas.»
 
@@ -82,7 +82,7 @@ Tres frases, siempre las mismas y en el mismo orden: **Porque…**, **Hoy…**, 
 **Por qué va después**: necesita la verdad de la H1 y lo leído en la H2. **Cómo se comprueba sola**: ella abre cuatro avisos distintos y cuenta con sus palabras por qué le llegó cada uno.
 
 1. **Dado** un aviso en Telegram, **cuando** toca «¿Por qué me llega?», **entonces** lee las tres frases sin salir del chat.
-2. **Dado** un aviso, **cuando** toca «Enséñamelo en el anuncio», **entonces** se abre esa convocatoria en el panel y ve el texto del anuncio, y el de las bases, con las palabras que cuentan encendidas.
+2. **Dado** un aviso, **cuando** toca «Enséñamelo en el anuncio», **entonces** se abre esa convocatoria en el panel y ve el texto del anuncio, y el de las bases, con las palabras que cuentan encendidas. *(Matiz del 24/12: si del anuncio no se guardó ninguna frase, el aviso no lo ofrece; pasa en 60 de 162 en docencia. «Ver en el panel» sigue ahí.)*
 3. **Dado** un paso más de una oposición que ya se seguía, **cuando** pregunta, **entonces** la respuesta es «Porque sigo esta oposición desde abril y hay un paso nuevo», no «porque dice enfermería».
 4. **Dado** algo que Vigía no ha podido leer, **cuando** pregunta en el panel, **entonces** esa parte se queda en código, la luz se para ahí en ámbar y se le dice por qué y dónde está.
 5. **Dado** que algo no le encaja, **cuando** toca «No me cuadra», **entonces** se abre Telegram con el mensaje ya escrito y ella elige a quién mandarlo.
@@ -112,6 +112,8 @@ Tres frases, siempre las mismas y en el mismo orden: **Porque…**, **Hoy…**, 
 - **Lo único del día es algo ya cerrado**, como hoy: llega esa línea sola, sin sonido.
 - **El mismo proceso sale en tres sitios el mismo día**: un aviso, una respuesta.
 - **Lee el mensaje dos días después**: en la A, las fechas del chat son las del día en que llegó. En el panel y en la B, «ayer» y «ya ha cerrado» se calculan al mirarlo.
+- **El mensaje llega con retraso**, porque Telegram falló el día que tocaba: la respuesta dice «Ese día», no «Hoy».
+- **Un recordatorio de cierre** lleva también su porqué: llega semanas después del aviso, cuando ya nadie se acuerda *(añadido el 24/12, al construirlo)*.
 - **Avisos anteriores a este cambio**: la respuesta sale del título. Si no basta, lo dice; no se inventa.
 - **Las dos personas que reciben los avisos de enfermería**: en la A ven lo mismo. En la B, cada una tiene sus pastillas.
 - **Toca una pastilla un viernes**: se guarda en su teléfono y se vuelve a mandar hasta que Vigía la confirma.
@@ -150,7 +152,7 @@ Tres frases, siempre las mismas y en el mismo orden: **Porque…**, **Hoy…**, 
 - **E-001**: De los 19 avisos repasados: ninguno en verde sin poder pedirse, ninguno manda hacer algo sin decir para quién es, y en verde los 4 que se podían pedir, con su fecha y con lo que exigen de más: euskera C1 en Donostia, carné B en San Fernando.
 - **E-002**: De las 8 convocatorias públicas de enfermería de este año, Vigía lee las bases de 6 como mínimo, y en las demás dice que no ha podido. Ningún dato sin su frase.
 - **E-003**: En los cuatro anuncios de las maquetas, todo lo que va entre comillas está en el texto original.
-- **E-004**: Docencia no recibe más mensajes que ahora (43 desde el 20 de noviembre; con el cambio serían 37).
+- **E-004**: Docencia no recibe más mensajes que ahora (43 desde el 20 de noviembre; con el cambio serían 37). *(Medido el 24/12, con el porqué dentro: 32, contra los 34 de lo ya publicado.)*
 - **E-005**: Tras una semana, ella no ha tenido que preguntarle a Laureano por ningún aviso.
 - **E-006** (B): se abandona si no va fluido en su teléfono, o si en dos semanas no usa las pastillas.
 
