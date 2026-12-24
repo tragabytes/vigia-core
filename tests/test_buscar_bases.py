@@ -299,6 +299,19 @@ def test_de_las_de_getafe_solo_hay_un_resumen(abre, monkeypatch):
     assert bases.buscar(item).motivo == bases.BUSCAR
 
 
+@pytest.mark.parametrize("contesta, falta", [
+    (requests.Timeout("tarda"), True), (bases.Rechazo("no"), False)])
+def test_si_el_boletin_no_contesta_se_dice_cual_es_y_se_enlaza(abre, monkeypatch, contesta, falta):
+    """Desde GitHub el BOCM falla muchos días, y «hoy no he podido leerlas» no ayuda."""
+    def no_abre(self, dia):
+        raise contesta
+    monkeypatch.setattr(BOCMSource, "_fetch_edicion", no_abre)
+    texto = (DATOS / "boe_getafe.txt").read_text(encoding="utf-8")
+    assert bases.buscar(_item(texto, abre, date(2026, 11, 11))) == bases.Bases(
+        "https://www.bocm.es/boletin/bocm-20261022-252", falta=falta, motivo="están en el Boletín "
+        "Oficial de la Comunidad de Madrid, número 252, de 22 de octubre de 2026")
+
+
 def test_de_los_demas_boletines_se_dice_cual_numero_y_fecha(abre):
     b = bases.buscar(_item("En el «Boletín Oficial de la Ciudad Autónoma de Ceuta» número 6623, de 5 "
                            "de junio de 2026, se han publicado íntegramente las bases.", abre,
@@ -307,6 +320,18 @@ def test_de_los_demas_boletines_se_dice_cual_numero_y_fecha(abre):
                         "de 5 de junio de 2026")
     b = bases.buscar(_item("Se convoca una plaza. Puedes ir a preguntar.", abre, date(2026, 6, 16)))
     assert b.motivo == bases.NO_DICE and b.url is None
+
+
+@pytest.mark.parametrize("cuales, sale", [
+    ("publicadas en el Boletín Oficial de Gipuzkoa de 25 de junio de 2025", {
+        "t": "las del Boletín Oficial de Gipuzkoa de 25 de junio de 2025",
+        "u": "https://egoitza.gipuzkoa.eus/gao-bog/castell/bog/2025/06/25/bc250625.htm"}),
+    ("publicadas en el Boletín Oficial de la Provincia de Toledo de 31 de febrero de 2025",
+     {"t": "las del Boletín Oficial de la Provincia de Toledo de 31 de febrero de 2025"}),
+    ("del Ayuntamiento", {"t": "las de su ayuntamiento"})])
+def test_si_remiten_a_unas_generales_se_dice_cuales(cuales, sale):
+    """Las de Donostia dejan ahí la tasa (R39). Un día que no existe no rompe nada."""
+    assert bases.generales(f"En lo no previsto rigen las bases generales {cuales}.") == sale
 
 
 def test_una_correccion_lleva_a_la_convocatoria_que_corrige(abre):

@@ -204,6 +204,13 @@ def test_no_se_manda_dos_veces_a_las_bases(proceso, accion, queda):
         assert porque.tramo(p["dice"], HOY).get("m") == dice
 
 
+def test_el_anuncio_que_ya_se_ha_leido_no_es_donde_mirar(proceso):
+    """La IA da a veces como bases el propio anuncio (traslados de Castilla y León)."""
+    p, item = proceso({"motivo": bases.NO_DICE}, CALCULADO, url_bases=_plaza().url)
+    assert p["sin_leer"] == {"t": bases.NO_DICE}
+    assert "📄 Lee las bases antes de apuntarte: el anuncio no dice dónde están." in _aviso(item)
+
+
 def test_de_lo_que_ya_no_se_puede_pedir_no_se_manda_leer_nada(proceso):
     _, item = proceso({"motivo": "el anuncio no dice dónde están"}, {"pide": "2026-12-23"})
     assert not any("Lee las bases" in s for b in mensaje_claro.bloques([item], HOY) for s in b)

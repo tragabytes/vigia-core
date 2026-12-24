@@ -383,7 +383,8 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
     bases = _http(leido.get("url")) or next(
         (_http(i.url_bases) for i in reversed(grupo) if _http(i.url_bases)), None)
     sin_leer = {"t": leido.get("motivo"), "u": _http(leido.get("url"))}
-    if sin_leer["t"] == NO_DICE and bases:  # la IA vio una dirección en otro aviso
+    # La IA vio una dirección, y no es la del anuncio que ya se ha leído.
+    if sin_leer["t"] == NO_DICE and bases and bases not in {i.url for i in grupo}:
         sin_leer = {"t": "puede que estén aquí", "u": bases}
     inscripcion = next(
         (_http(i.url_inscripcion) for i in reversed(grupo) if _http(i.url_inscripcion)), None)

@@ -134,6 +134,7 @@ def test_una_frase_vale_si_esta_tal_cual():
     ("en el BOE", "se publicará en la página web", False),
     ("inglés B2", "se pide saber ingles", False),
     ("examen según el temario", "el examen será del temario", True),
+    ("menos de 45 años", "ser menor de 45 años a 1 de enero de 2027", True),
 ])
 def test_el_dato_no_dice_nada_que_no_diga_su_frase(dato, frase, vale):
     assert cuadra(dato, [frase]) is vale
@@ -169,6 +170,9 @@ C1C1 = ("Acreditación del perfil lingüístico C1C1 de euskera, bien a través 
     ("dos años de experiencia a jornada completa", "Dos años de experiencia a jornada completa en "
      "enseñanza reglada o en enseñanzas equivalentes", False),
     ("inglés B2", "Acreditar inglés B2 para las plazas de Alberta o de Ontario", False),
+    # Esto libra de otro requisito.
+    ("dos años de experiencia docente", "Quedarán exentos de tener ese máster quienes acrediten "
+     "dos años de experiencia docente.", True),
 ])
 def test_un_dato_no_se_come_la_otra_opcion(dato, frase, falta):
     assert deja_fuera(dato, [frase]) is falta
@@ -180,12 +184,36 @@ def test_un_dato_no_se_come_la_otra_opcion(dato, frase, falta):
     (", según el art. 5 de la Ley. Otra cosa.", ", según el art. 5 de la Ley."),
     (". Otra cosa.", "."), (" c) Carné de conducir B.", ""), (" • Carné de conducir B.", ""),
     (". 3ª Solicitudes.", "."), (". 2.2.2. Para Canadá.", "."), (" 3. Solicitudes.", ""),
+    (". 3 c) Carné de conducir B.", "."),  # el 3 es el número de la página
     (" y" + " nada" * 90 + ".", ""), ("", "")])
 def test_la_frase_de_un_requisito_llega_hasta_su_final(sigue, entera):
     """La IA cortó una justo antes de «o, en su defecto, …»."""
     frase = "b) Acreditar un nivel B2 de inglés"
     assert cita(frase, f"a) Ser español. {frase}{sigue}", entera=True) == frase + entera
     assert cita(frase, f"a) Ser español. {frase}{sigue}") == frase + "." * sigue.startswith(".")
+
+
+@pytest.mark.parametrize("marcas", [("i.", "ii.", "vi."), ("1º", "2º", "3º"), ("-", "-", "-")])
+@pytest.mark.parametrize("frase, vale", [
+    ("estar en posesión del Máster de Español como Lengua Extranjera", False),
+    ("Para las plazas de inglés se exigirá el nivel C1", True),
+    ("Tener dos años de experiencia docente", True),
+    ("Estar en posesión del máster de profesorado", True)])
+def test_lo_que_libra_de_un_requisito_no_lo_es(marcas, frase, vale):
+    """Secciones bilingües (4/5/2026): el máster de español, en China, libra de tener el de
+    profesorado. La IA dijo que lo exigían."""
+    una, dos, seis = marcas
+    texto = f"""2. Requisitos de los candidatos.
+e) Estar en posesión del máster de profesorado, con las excepciones
+siguientes:
+{una} Los diplomados en Educación Primaria (BOE del 28).
+{dos} Para las plazas de inglés se exigirá el nivel C1.
+{seis} Para las plazas ofertadas en China, los solicitantes que acrediten estar en posesión del
+Máster de Español como Lengua Extranjera.
+3
+f) Tener dos años de experiencia docente."""
+    assert cita(frase, texto)
+    assert bool(cita(frase, texto, entera=True)) is vale
 
 
 def test_un_pdf_sin_sellos_ni_cabeceras_repetidas(monkeypatch):

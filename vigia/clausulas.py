@@ -205,14 +205,41 @@ def _llano(texto: str) -> str:
 # Donde acaba una frase: un punto y otra detrás, o lo siguiente de la lista («b)», «3.»,
 # «4ª»). «Según el art. 5 de la Ley» sigue.
 _PUNTO = r"(?:[a-zñ]\)|\d{1,2}(?:\.\d{1,2})*[ªº.)]+(?=\s)|[•·▪●])"
-_FIN_RE = re.compile(rf"\.(?=\s*$|\s+(?:[\"«(]?[A-ZÁÉÍÓÚÑ–—-]|{_PUNTO}))"
+# Entre medias puede haber caído el número de la página del PDF.
+_FIN_RE = re.compile(rf"\.(?=\s*$|\s+(?:[\"«(]?[A-ZÁÉÍÓÚÑ–—-]|(?:\d{{1,3}}\s+)?{_PUNTO}))"
                      rf"|;(?!\s+[ou]\b(?!\)))|(?=\s{_PUNTO})")
+
+_LIBRA = r"\b(?:excepci|except[uú]|exen[tc]|exim|dispensad)"
+_ABRE_RE = re.compile(_LIBRA + r"[^.:;]{0,150}:$", re.I)
+_MARCA_RE = re.compile(r"(?:([ivx]+|[a-zñ]|\d{1,2})(\s?[ªº]?[.)]|[ªº])|([•·▪●–—-]))\s")
+_SE_EXIGE_RE = re.compile(r"\b(?:debera|deben?\b|exig|requier|obligatori|necesari|imprescindible)")
+
+
+def _libra_de_otro(texto: str, donde: int) -> bool:
+    """¿Está en una lista de excepciones? «…el máster de profesorado, con las excepciones
+    siguientes: i. … vi. Para China, quienes tengan el de español»: ese no se exige."""
+    una, fin, lista = _en_una_linea(texto), -1, None
+    for linea in filter(None, map(_en_una_linea, texto.split("\n"))):
+        empieza, fin = fin + 1, fin + 1 + len(linea)
+        if empieza > donde:
+            break
+        m = _MARCA_RE.match(linea)
+        if m and lista == "":  # la primera dice cómo son las demás: «i.», «a)», «1º»
+            n = m[1] or m[3]
+            lista = ("[ivx]+" if n == "i" else "[a-zñ]" if n.isalpha() else r"\d+" if n.isdigit()
+                     else re.escape(n)) + re.escape(m[2] or "") + r"\s"
+        elif m and lista and not re.match(lista, linea):
+            lista = None  # ya es otra vez la lista de fuera
+        if _ABRE_RE.search(una, max(0, fin - 200), fin):
+            lista = ""
+    return bool(lista)
 
 
 def cita(frase: object, texto: str, entera: bool = False, habla_de: str = "") -> Optional[str]:
     """La frase tal como está en el texto, o None si no está. `entera`: hasta su final,
-    aunque la IA la haya cortado justo antes de «o, en su defecto, …». `habla_de`: lo que
-    tiene que nombrar, aunque sea en la parte que la IA no ha copiado."""
+    aunque la IA la haya cortado justo antes de «o, en su defecto, …»; y None si lo que
+    hace es librar de un requisito. `habla_de`: lo que tiene que nombrar, aunque sea en la
+    parte que la IA no ha copiado."""
     if not isinstance(frase, str):
         return None
     buscada = _llano(_en_una_linea(frase)).strip(" \"'-.…")
@@ -226,12 +253,14 @@ def cita(frase: object, texto: str, entera: bool = False, habla_de: str = "") ->
     fin = donde + len(buscada)
     acaba = _FIN_RE.search(una, fin)
     acaba = acaba.start() if acaba and acaba.start() - fin <= 300 else fin
-    if habla_de:
-        desde = max(0, donde - 600)
-        empieza = max((m.end() for m in _FIN_RE.finditer(una, desde, donde)), default=desde)
-        if not re.search(habla_de, normalize(una[empieza:acaba])):
-            return None
+    desde = max(0, donde - 600)
+    empieza = max((m.end() for m in _FIN_RE.finditer(una, desde, donde)), default=desde)
+    oracion = normalize(una[empieza:acaba])
+    if not re.search(habla_de, oracion):
+        return None
     if entera:
+        if not _SE_EXIGE_RE.search(oracion) and _libra_de_otro(texto, donde):
+            return None
         fin = acaba
     return una[donde:fin + (una[fin:fin + 1] == ".")]
 
@@ -256,7 +285,8 @@ def _en_letra(n: int) -> str:
 # Lo mismo con otras palabras: en las bases, «permiso de conducir», «de forma telemática»
 # y «respuestas alternativas».
 _OTRA_FORMA = {"carne": "permiso de conduc", "inter": r"telematic|electronic|https?\b|\bwww\b",
-               "telem": "electronic", "elect": "telematic", "opcio": "alternativ"}
+               "telem": "electronic", "elect": "telematic", "opcio": "alternativ",
+               "menos": r"\bmenor"}
 _SIGLAS = {"BOE": "boletin oficial del estado", "BOCM": "boletin oficial de la comunidad de madrid"}
 _ENLAZAN = set("sobre segun hasta mediante durante traves forma medios".split())
 _DIRECCION_RE = re.compile(r"(?:[\w-]+\.)+[a-z]{2,}\b[^\s,;()«»\"]*", re.I)
@@ -301,8 +331,11 @@ def _opciones(plano: str) -> int:
 
 def deja_fuera(dato: str, citas: list) -> bool:
     """¿Da alguna frase otra opción que el dato calla? «Del Cuerpo de Profesores» no vale
-    si pone «de Catedráticos o de Profesores»: echaría a quien sí puede. Ante la duda, sí:
-    entonces no se dice en corto y se enseña la frase."""
+    si pone «de Catedráticos o de Profesores»: echaría a quien sí puede. Tampoco si habla
+    de quién queda exento. Ante la duda, sí: entonces no se dice en corto y se enseña la
+    frase."""
+    if re.search(_LIBRA, normalize(" ".join(citas))):
+        return True
     suyas = {p[:5] for p in _plano(dato).split() if len(p) > 3 or re.fullmatch(r"[a-d]\d?", p)}
     for c in citas:
         palabras = _plano(re.sub(r"(?:^|\s)[a-zñ]\)\s", " ", c)).split()

@@ -174,6 +174,28 @@ def test_lo_que_solo_le_falta_la_preposicion_se_la_pone_el_programa():
         assert leer_bases._dicho({"dato": dato, "frases": [frase]}, frase, 120, k)["t"] == sale
 
 
+@pytest.mark.parametrize("dato, sale", [
+    ("por internet, en https://ayto.convoca.online/", "por internet, en ayto.convoca.online"),
+    ("en https://ayto.convoca.online/, con certificado", "en ayto.convoca.online, con certificado"),
+    ("por internet, en www.comunidad.madrid/concurso-traslados-madrile... o en su sede",
+     "por internet")])
+def test_una_direccion_sin_https_y_si_esta_cortada_no_se_dice(dato, sale):
+    """El BOCM acorta las largas con puntos suspensivos, y así no llevan a ningún sitio."""
+    frase = ("Las solicitudes, por internet y con certificado, en https://ayto.convoca.online/, en "
+             "www.comunidad.madrid/concurso-traslados-madrile... o en su sede")
+    assert leer_bases._dicho({"dato": dato, "frases": [frase]}, frase, 120, "donde")["t"] == sale
+
+
+def test_donde_se_pide_vale_si_lo_dice_el_apartado_de_las_solicitudes():
+    """«Los candidatos deben emplear la Sede…» no nombra las solicitudes: su título, sí."""
+    frase = "Los candidatos deben emplear la Sede Electrónica, aplicación Profex 2."
+    dicho = {"donde": {"dato": "en la Sede Electrónica, aplicación Profex 2", "frases": [frase]}}
+    for tercero, vale in (("Presentación de solicitudes", True), ("Publicidad", False)):
+        partes = apartados("\n".join(["1ª Objeto. Varias plazas.", "2ª Requisitos. Los de ley.",
+                                      f"3ª {tercero}. {frase}", "4ª Méritos. Los del anexo."]))
+        assert ("donde" in leer_bases.comprobar(dicho, partes)) is vale
+
+
 def test_si_hay_otra_opcion_se_ensena_la_frase_entera():
     """Decir «solo si ya eres del Cuerpo de Profesores» echaría a los catedráticos."""
     una = "Ser del Cuerpo de Profesores"

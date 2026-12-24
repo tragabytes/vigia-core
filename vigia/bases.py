@@ -325,6 +325,16 @@ _PAGINAS = {  # la de cada número
     "boletin oficial de gipuzkoa":
         "https://egoitza.gipuzkoa.eus/gao-bog/castell/bog/{d:%Y/%m/%d}/bc{d:%y%m%d}.htm",
 }
+
+
+def _pagina(nombre: str, numero: Optional[str], dia: date) -> Optional[str]:
+    """La de ese número del boletín, si se sabe cómo son las suyas."""
+    pagina = _PAGINAS.get(normalize(nombre))
+    if not pagina or not numero and "{n}" in pagina:
+        return None
+    return pagina.format(d=dia, n=numero)
+
+
 _SITIO_RE = re.compile(r"\b(?:ayuntamiento|mancomunidad|concejo)(?: de| del)? ([^,(]+)", re.I)
 _CORRIGE_RE = re.compile(r"\b(?:corrig|correccion|rectific|modific|ampli[aeo])")
 
@@ -363,11 +373,12 @@ def generales(texto: str) -> Optional[dict]:
         return {"t": "las de su ayuntamiento"}
     out = {"t": f"las del {nombre.strip()}" + (f", número {numero}," if numero else "")
                 + f" de {int(dia)} de {mes.lower()} de {anio}"}
-    clave = normalize(nombre.strip())
-    if clave in _PAGINAS and (numero or "{n}" not in _PAGINAS[clave]):
-        d = date(int(anio), MESES.index(mes.lower()) + 1, int(dia))
-        out["u"] = _PAGINAS[clave].format(d=d, n=numero)
-    return out
+    try:
+        out["u"] = _pagina(nombre.strip(), numero,
+                           date(int(anio), MESES.index(mes.lower()) + 1, int(dia)))
+    except ValueError:  # 31 de febrero
+        pass
+    return {k: v for k, v in out.items() if v}
 
 
 def _bocm(a: Anuncio, dia: date) -> list:
@@ -420,20 +431,25 @@ def _en_boletin(a: Anuncio) -> Optional[Bases]:
     if not citado:
         return None
     nombre, numero, dia = citado
-    # De los demás boletines, cada uno con su web, se dice cuál es.
-    motivo = f"están en el {nombre}" + (f", número {numero}," if numero else "") + (
-        f" de {dia.day} de {MESES[dia.month - 1]} de {dia.year}")
+    # De los demás boletines, cada uno con su web, se dice cuál es. Y del que no contesta.
+    no = Bases(_pagina(nombre, numero, dia), motivo=f"están en el {nombre}" + (
+        f", número {numero}," if numero else "") + (
+        f" de {dia.day} de {MESES[dia.month - 1]} de {dia.year}"))
     buscar_en = _INDICES.get(normalize(nombre))
     suyos = []
-    for n, (titulo, url) in enumerate(buscar_en(a, dia)[:5] if buscar_en else ()):
-        if n:
-            time.sleep(PAUSA_PDF_S)  # lo que pide el BOCM entre una página y otra
-        otro = _anuncio(titulo, url, dia, citado=True)
-        if _del_perfil(f"{titulo}\n{otro.texto}") and (
-                _leidas(a, url, otro.texto) or not son_bases(apartados(otro.texto))):
-            suyos.append(otro)
+    try:
+        for n, (titulo, url) in enumerate(buscar_en(a, dia)[:5] if buscar_en else ()):
+            if n:
+                time.sleep(PAUSA_PDF_S)  # lo que pide el BOCM entre una página y otra
+            otro = _anuncio(titulo, url, dia, citado=True)
+            if _del_perfil(f"{titulo}\n{otro.texto}") and (
+                    _leidas(a, url, otro.texto) or not son_bases(apartados(otro.texto))):
+                suyos.append(otro)
+    except (Rechazo, OSError) as exc:
+        logger.warning("bases: %s", str(exc)[:200])
+        return no._replace(falta=not isinstance(exc, Rechazo))
     if len(suyos) != 1:
-        return Bases(None, motivo=motivo)
+        return no
     b = _buscar(suyos[0])
     return b._replace(url=b.url or suyos[0].url, corrige=dia if corrige else None,
                       motivo=RESUMEN if b.motivo == NO_DICE else b.motivo)

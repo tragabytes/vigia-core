@@ -53,13 +53,14 @@ Devuelve solo este JSON:
 }
 
 exige: solo lo que se exige para presentarse por el turno libre y mucha gente de esa \
-profesión no tiene. Está en el apartado de requisitos. No pongas lo corriente (nacionalidad, \
-edad, la titulación de la profesión, capacidad para el puesto, no estar inhabilitado, el \
-certificado de delitos sexuales, pagar la tasa), ni los papeles que hay que presentar, ni lo \
-que solo da puntos, ni lo que se pide solo a extranjeros, a quien va por promoción interna o \
-por el cupo de discapacidad, o a quien le falta otro requisito. "dato", en menos de 70 letras y \
-sin verbo, es lo que iría detrás de «si tienes». Si vale una cosa u otra, las dos: «inglés o \
-francés B2». "tipo" es uno de estos:
+profesión no tiene. Está en el apartado de requisitos. No pongas lo corriente (nacionalidad \
+española o de la Unión Europea, tener entre 16 años y la edad de jubilación, la titulación de \
+la profesión, capacidad para el puesto, no estar inhabilitado, el certificado de delitos \
+sexuales, pagar la tasa), ni los papeles que hay que presentar, ni lo que solo da puntos, ni lo \
+que se pide solo a extranjeros, a quien va por promoción interna o por el cupo de discapacidad, \
+o a quien le falta otro requisito, ni las excepciones, que libran de uno. "dato", en menos de 70 \
+letras y sin verbo, es lo que iría detrás de «si tienes». Si vale una cosa u otra, las dos: \
+«inglés o francés B2». "tipo" es uno de estos:
   "carne": «carné de conducir B»
   "idioma": el idioma y su nivel, «inglés B2»
   "experiencia": «dos años de experiencia en hospitales»
@@ -96,13 +97,16 @@ _HABLA_DE = {
 _EUROS_RE = re.compile(r"(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?\s*(?:euros?\b|€)", re.I)
 
 
-def _con_frases(d: object, texto: str, entera: bool = False, habla_de: str = "") -> tuple:
-    """`(el dato, sus frases)` con las que de verdad están en ese texto."""
+def _con_frases(d: object, texto: str, entera: bool = False, habla_de: str = "",
+                suyo: str = "") -> tuple:
+    """`(el dato, sus frases)` con las que de verdad están en ese texto. `suyo`: el
+    apartado que ya trata de eso, donde vale cualquiera."""
     if not isinstance(d, dict):
         return None, []
     frases = d.get("frases")
     frases = frases if isinstance(frases, list) else [frases]
-    return d.get("dato"), [c for c in (cita(f, texto, entera, habla_de) for f in frases[:3]) if c]
+    citas = (cita(f, suyo, entera) or cita(f, texto, entera, habla_de) for f in frases[:3])
+    return d.get("dato"), [c for c in citas if c]
 
 
 def _formas(dato: object, requisito: bool):
@@ -129,16 +133,19 @@ def _con_preposicion(t: str, que: str) -> str:
     return t
 
 
-def _dicho(d: object, texto: str, tope: int, que: str = "", requisito: bool = False
-           ) -> Optional[dict]:
+def _dicho(d: object, texto: str, tope: int, que: str = "", requisito: bool = False,
+           suyo: str = "") -> Optional[dict]:
     """`{t: el dato, f: sus frases}`. Sin `t` si las frases están pero el dato no cuadra
     con ellas o no se entendería en el aviso: entonces se enseñan ellas. Un requisito
     tampoco puede callarse otra opción que den."""
-    dato, frases = _con_frases(d, texto, requisito, _HABLA_DE.get(que, ""))
+    dato, frases = _con_frases(d, texto, requisito, _HABLA_DE.get(que, ""), suyo)
     if not frases:
         return None
     for t in _formas(dato, requisito):
+        if "..." in t or "…" in t:  # el BOCM corta así las direcciones largas
+            continue
         t = _con_preposicion(t.strip(" .,;«»"), que)
+        t = re.sub(r"https?://(\S+?)/?(?=[,;)]?(?:\s|$))", r"\1", t)
         if (t and len(t) <= tope and cuadra(t, frases) and re.match(_CABE.get(que, ""), normalize(t))
                 and not (requisito and deja_fuera(t, frases))):
             if t[1:2].islower():  # va en mitad de una frase
@@ -185,13 +192,16 @@ def _exige(lista: list, partes: list) -> list:
 def comprobar(dicho: dict, partes: list) -> dict:
     """Lo que la IA ha señalado y está de verdad en las bases."""
     todo = para_leer(partes)
+    solicitudes = "\n".join(a.texto for a in partes if a.tipo == "sirve" and re.search(
+        r"solicitud|instancia|inscripcion", normalize(a.titulo)))
     listas = {k: [x for x in dicho[k] if isinstance(x, dict)]
               for k in ("exige", "examen") if isinstance(dicho.get(k), list)}
     out = {
         "exige": _exige(listas.get("exige", []), partes),
         "examen": [d for d in (_dicho(x, todo, 120) for x in listas.get("examen", [])[:5]) if d],
         "tasa": _euros(dicho.get("tasa"), todo),
-        **{k: _dicho(dicho.get(k), todo, 120, k) for k in ("donde", "siguiente")},
+        "donde": _dicho(dicho.get("donde"), todo, 120, "donde", suyo=solicitudes),
+        "siguiente": _dicho(dicho.get("siguiente"), todo, 120, "siguiente"),
     }
     return {k: v for k, v in out.items() if v}
 
