@@ -163,8 +163,9 @@ Un solo panel para todos los bots, en `vigia/panel/` (página, estilos, código 
 |---|---|
 | Qué avisos son la misma convocatoria | `vigia/procesos.py` |
 | Si puede apuntarse: la primera línea del aviso, del recordatorio y de la ficha | `vigia/porque.py` |
+| Qué piden las bases, tasa, examen y dónde se pide | `vigia/bases.py` (dónde están y cómo se abren), `vigia/clausulas.py` (qué apartados se leen y si cada frase está) y `vigia/leer_bases.py` (qué se le pregunta a la IA). Tabla `bases` de la base |
 | Título, nombre corto y pasos en una línea, con IA | `vigia/fichas.py` (tabla `fichas` de la base) |
-| Lo propio de cada bot | `panel` y `mismo_proceso` en su perfil |
+| Lo propio de cada bot | `panel`, `mismo_proceso` y `se_da_por_hecho` (lo que no se dice como condición) en su perfil |
 | Datos que lee | `data/procesos.json` (lo vivo), `data/cerrados.json` (solo al buscarlo), `data/panel.json` |
 
 - **Publicarlo sin buscar ni avisar**: en el bot, Actions → daily → *Run workflow* → «Solo republicar el panel». Escribe también las fichas que falten.
@@ -173,5 +174,7 @@ Un solo panel para todos los bots, en `vigia/panel/` (página, estilos, código 
 - **Un texto malo**: es la ficha. Se vuelve a escribir sola cuando cambia algo del proceso; para rehacerlas todas, subir `VERSION` en `fichas.py`. Antes de cambiar su prompt, verlo con la IA real: workflow `eval-enricher` con `perfiles` = `fichas`; no guarda ni publica nada.
 - **Una frase o una regla de «puede apuntarse» se cambia solo en `porque.py`.** Cada proceso viaja con su calendario (`dice`: qué se dice hasta cada día) y el teléfono solo elige el tramo de hoy. Un test ejecuta el `panel.js` y comprueba que no decide nada por su cuenta.
 - **Un «No lo sé seguro» que no debería serlo**: mirar en la tabla `porques` de la base qué se leyó (`leido`, `pide`). Si la página se abre bien desde aquí y pone el plazo, falta esa forma de escribirlo en `plazos.py`: primero su texto en `tests/datos/` y el test.
+- **Un dato de las bases está mal, o falta**: mirar en la tabla `bases` qué frase se guardó. Si la frase es buena y el dato no, la regla es `cuadra` o `deja_fuera`; si la frase habla de otra cosa, `_HABLA_DE`; si no ha encontrado las bases, `bases.py`. Primero el test, con su texto. Lo ya guardado no se vuelve a leer hasta que salga otro anuncio de ese proceso.
+- **Leer las bases con la IA real, sin guardar ni avisar**: workflow `eval-enricher` sobre la rama, con `perfiles` = `bases` y, si se quiere, `solo` con el principio de sus `id_hash`. Todas las de los dos bots: 0,21 $ y 6 minutos.
 - **Quitar el nuevo y volver al de antes**: en el `web/` del bot, `clasico.html` pasa a `index.html`, y se quita del `daily.yml` el paso «Añadir el panel del núcleo».
 - **`credit balance is too low` en el log**: se acabó el saldo de la API de Claude. El panel sigue saliendo, con los títulos oficiales recortados; los avisos nuevos llegan sin resumir ni filtrar por la IA. Al recargar, lo pendiente se resume solo.

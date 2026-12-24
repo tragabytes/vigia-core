@@ -1,6 +1,6 @@
 # Plan detallado — 006 ¿Por qué me llega?
 
-Spec: [`spec.md`](spec.md) · Tareas: [`tasks.md`](tasks.md) · [Maquetas](https://claude.ai/artifact/GiFNFGwaQGzRu7TESJZJeP). Escrito el 23/12/2026 contra las bases de datos de producción de ese día, y rehecho ese mismo día con los comentarios de Laureano. **Publicado el §2 (fase 1) en la v0.24.0; lo que cambió al hacerlo está en [`tasks.md`](tasks.md).** Las cifras de «avisos» cuentan lo que ve quien los recibe: uno por proceso y día.
+Spec: [`spec.md`](spec.md) · Tareas: [`tasks.md`](tasks.md) · [Maquetas](https://claude.ai/artifact/GiFNFGwaQGzRu7TESJZJeP). Escrito el 23/12/2026 contra las bases de datos de producción de ese día, y rehecho ese mismo día con los comentarios de Laureano. **Publicado el §2 (fase 1) en la v0.24.0; construido el §4 (fase 2), sin publicar. Lo que cambió al hacerlo está en [`tasks.md`](tasks.md).** Las cifras de «avisos» cuentan lo que ve quien los recibe: uno por proceso y día.
 
 ## 1. La idea en cinco líneas
 1. Un solo **veredicto** por proceso, calculado una vez al día. Lo leen el chat, los recordatorios y el panel.
@@ -48,7 +48,7 @@ Se mira por orden y manda la primera que se cumple.
 | | Fecha anterior, o fuente que no la da | la he visto por primera vez |
 | | Página ya avisada | ha cambiado su web |
 | **Ahora** | Puede, y he leído las bases | pídela en la web del Ayuntamiento y paga la tasa: 31,10 €. Si no se sabe en qué web: apúntate y paga la tasa |
-| | Puede, y no he podido abrirlas | lee las bases antes de pagar: están en una web que no puedo abrir |
+| | Puede, y no he podido abrirlas | lee las bases antes de apuntarte: están en una web que no puedo abrir |
 | | No se sabe | ábrelo tú: si hay plazo, sigue abierto |
 | | No es para ella, seguro | nada: era solo para quien ya trabaja allí |
 | | Depende de si está en el proceso | solo si estás entre los aprobados: tienes hasta el 28 de diciembre |
@@ -58,21 +58,23 @@ Se mira por orden y manda la primera que se cumple.
 - Los motivos propios van en el perfil de cada bot: patrón, frase y desde cuándo se busca. Solo las excepciones; el resto sale solo con las palabras halladas.
 
 ## 4. Las bases
-Dónde están las de este año, mirado una a una:
+Construido el 24/12. Dónde están las de los anuncios del BOE y del BOCM de este año, miradas una a una y leídas con la IA real:
 
-| Dónde | Enfermería (8) | Docencia (24) | Se leen |
+| Dónde | Enfermería (8) | Docencia (11) | Se leen |
 |---|---|---|---|
-| Dentro del propio anuncio | 4 | 3 | Ya están leídas |
+| Dentro del propio anuncio | 4 | 4 | Sí |
+| En la convocatoria que el anuncio corrige | — | 1, Melilla | Sí |
+| En la ficha oficial de la subvención que cita | — | 3 | Sí, el documento de la convocatoria |
 | En Convoca, un portal que comparten varios ayuntamientos | 1, San Fernando | — | Sí: listado público, sin usuario, con cada documento y su fecha |
-| En otro boletín, citado por número y fecha | 3: Donostia, Getafe y Ceuta | — | Cada boletín se abre de una forma: se empieza por el BOCM y el de Gipuzkoa, y del resto se dice cuál, número y fecha. Donostia sí. Getafe, solo un extracto: las completas están en su sede, que una petición simple no abre. Ceuta, sin probar |
-| En una web enlazada desde el anuncio | — | 9 | Sin probar |
-| No dice dónde | — | 12 | No. Se avisa |
+| En otro boletín, citado por número y fecha | 3: Donostia, Getafe y Ceuta | 1, Generalitat Valenciana | Donostia sí. Getafe solo publica un extracto: las completas están en su sede, que una petición simple no abre. De los demás se dice cuál, número y fecha: cada boletín se abre de una forma |
+| En una web enlazada desde el anuncio | — | 1, Navarra | No abre. Se dice, con el enlace |
+| No dice dónde | — | 1 | No. Se avisa |
 
-1. **Qué se abre**: lo que escriba el propio anuncio, los boletines que cite y Convoca. Solo https y direcciones públicas, 5 MB y 10 segundos como mucho, sin entrar con usuario. Si una web lo rechaza, no se insiste.
+1. **Qué se abre**: lo que escriba el propio anuncio, los boletines que cite, la ficha de su subvención y Convoca. Solo https y direcciones públicas, 5 MB y 10 segundos como mucho (30 con el BOE y el BOCM, que tardan más), sin entrar con usuario. Si una web lo rechaza, no se insiste; si no contesta, se repite al día siguiente, hasta cinco.
 2. **Que sean esas**: tienen que coincidir la plaza, el régimen (funcionario o laboral) y la fecha del anuncio. Con dos candidatas, ninguna.
-3. **Solo las cláusulas que importan**: objeto, publicidad, requisitos, solicitudes, admitidos, ejercicios y calificación. En San Fernando son 26.100 letras de 60.900 y caben en lo que el bot ya sabe leer (30.000). Fuera, el tribunal, la protección de datos y el temario.
-4. **La IA señala, el programa comprueba.** Devuelve cada dato con su frase; si la frase no está tal cual en su cláusula, el dato no se usa.
-5. **Una vez por proceso**, y se guarda. Coste estimado, sin haberlo medido con saldo: 8.000 tokens de entrada y 800 de salida, 3,6 céntimos de dólar cada una con el modelo actual (3 $ y 15 $ por millón). Este año habrían sido 32: 1,15 $.
+3. **Solo las cláusulas que importan**: objeto, publicidad, requisitos, solicitudes, admitidos, ejercicios y calificación. Fuera, el tribunal, la protección de datos y el temario. El tope son 40.000 letras: las de EGOA ocupan 36.800.
+4. **La IA señala, el programa comprueba.** Devuelve cada dato con su frase. La frase tiene que estar tal cual en su cláusula; el dato, no decir nada que no diga ella ni callar otra opción que dé. Si falla lo primero, no se usa; si falla lo segundo, se enseña la frase y no el dato.
+5. **Una vez por anuncio**, y se guarda. Coste medido: 6.700 tokens de entrada y 730 de salida por convocatoria en enfermería, 3,1 céntimos de dólar (3 $ y 15 $ por millón); en docencia, con Haiku 5.5, 0,3 céntimos.
 
 ## 5. La prueba
 1. Se busca **en el texto que se leyó ese día**, justo después de la IA y antes de exportar: después ya no existe (solo se guarda el de las páginas vigiladas).
@@ -87,10 +89,10 @@ Dónde están las de este año, mirado una a una:
 | Pieza | Qué cambia |
 |---|---|
 | `vigia/porque.py` (nuevo) | `veredicto()`, `frases()` y `citas()`. Funciones puras: entran avisos y fecha, salen datos |
-| `vigia/bases.py` (nuevo) | Encontrarlas, abrirlas, quedarse con las cláusulas y comprobar cada frase. Los PDF, con `sources/_pdf.py`, que ya los lee: los de San Fernando, en 4 segundos |
-| `vigia/enricher.py` | `_precargar` apunta si hubo texto del anuncio, no solo respuesta de la web. Contar el plazo (`_corregir_plazo`) sale del camino de la IA. Una petición más, solo con las bases |
+| `vigia/bases.py`, `clausulas.py` y `leer_bases.py` (nuevos) | Encontrarlas y abrirlas; quedarse con las cláusulas y comprobar cada frase; preguntar a la IA y guardar. Los PDF, con `sources/_pdf.py`: los de San Fernando, en 4 segundos |
+| `vigia/enricher.py` | `_precargar` apunta si hubo texto del anuncio, no solo respuesta de la web. Contar el plazo (`_corregir_plazo`) sale del camino de la IA |
 | `vigia/main.py` | Tras la IA y antes de `export_all`: calcular y guardar. Tras exportar, rellenar `mensaje_claro.RESPUESTAS`, igual que ya se hace con `EN_PANEL` |
-| `vigia/storage.py` | Una tabla nueva, `porques (id_hash, datos)`. Nada de lo que hay cambia |
+| `vigia/storage.py` | Dos tablas nuevas, `porques` y `bases`, las dos `(id_hash, datos)`. Nada de lo que hay cambia |
 | `vigia/procesos.py` | `montar` añade el veredicto con su calendario; la opinión de la IA deja de borrar el plazo |
 | `vigia/mensaje_claro.py` · `notifier.py` | Primera línea, cita desplegable, línea final de «ya cerradas», recordatorios que dicen para quién son, y `_plain` |
 | `vigia/panel/panel.js` · `.css` | «No lo sé» como estado, lo leído en las bases, botón «¿Por qué me llega?» y la escena en `#p/<id>/porque` |
@@ -194,8 +196,7 @@ Hecha intentando romper el plan y las maquetas con los datos reales.
 ### Lo que no he podido comprobar
 - Que la fecha contada sea la oficial. En profesorado visitante sale el 24/12 y la base de subvenciones pone el 28: peca de temprana, que es el lado bueno, pero hay que decir «(calculado)» y esperar una semana antes del «ya no» (fila 6b).
 - Nada de esto en un teléfono ni en Telegram de verdad. La B, menos: el bloque se ha probado en un navegador que lo imita. En especial, si la burbuja encoge sin saltos.
-- Lo que acierta la IA señalando frases en unas bases, y lo que cuesta de verdad: no he gastado saldo.
-- Las bases de Ceuta y las 9 enlazadas de docencia.
+- ~~Lo que acierta la IA señalando frases en unas bases, lo que cuesta de verdad, y las bases de Ceuta y de docencia.~~ Medido el 24/12: [`tasks.md`](tasks.md), §2.
 - Que «No me cuadra» deje el mensaje escrito en todas las versiones de Telegram.
 
 ## 10. Fases
