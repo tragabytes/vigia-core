@@ -24,7 +24,8 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from vigia import (
-    dashboard, diff_summarizer, enricher, fichas, maintenance, mensaje_claro, porque,
+    dashboard, diff_summarizer, enricher, fichas, leer_bases, maintenance, mensaje_claro,
+    porque,
 )
 from vigia.config import SOURCES_ENABLED
 from vigia.extractor import extract
@@ -245,6 +246,7 @@ def main() -> None:
     if args.panel:
         storage = Storage()
         enricher.contar_plazos(storage)
+        leer_bases.completar(storage, limite=40)
         fichas.completar(storage, limite=400)
         dashboard.export_all(storage, Path(DASHBOARD_OUT_DIR))
         storage.close()
@@ -441,6 +443,11 @@ def main() -> None:
         enricher.contar_plazos(storage)
     except Exception as exc:
         logger.warning("No se pudieron contar los plazos: %s", exc)
+    # Qué piden las bases de lo que se puede pedir. Una vez por anuncio.
+    try:
+        leer_bases.completar(storage)
+    except Exception as exc:
+        logger.warning("No se pudieron leer las bases: %s", exc)
 
     # --- Fase 3.6: Export del dashboard ---
     # Se vuelca la BD a JSON antes de notificar. Sin probe_results: el step

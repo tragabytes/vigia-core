@@ -19,6 +19,7 @@ from typing import Optional
 from urllib.parse import urlsplit
 
 from vigia import porque
+from vigia.bases import NO_DICE
 from vigia.config import normalize
 from vigia.profile import get_active_profile
 from vigia.storage import Item, Storage
@@ -218,6 +219,46 @@ def _mas(dia: str, dias: int) -> str:
     return (date.fromisoformat(dia) + timedelta(days=dias)).isoformat()
 
 
+def _con_el_plazo_de_las_bases(pide: Optional[str], calculada: bool, comprobada: bool,
+                               cierre: str) -> tuple:
+    """`(plazo, si está contado, qué decir si no coinciden)`. Con dos plazos distintos,
+    el que antes acaba. Pero una fecha escrita vale más que contar los días: un festivo
+    de allí los alarga, y los profesores visitantes habrían vuelto del 28 al 24."""
+    if not pide or (calculada and not comprobada):  # contó la IA
+        return cierre, True, None
+    dias = abs((date.fromisoformat(pide) - date.fromisoformat(cierre)).days)
+    if not dias or (not calculada and dias <= porque.DIAS_FESTIVOS):
+        return pide, calculada, None
+    aviso = (f"El anuncio pone hasta el {porque.dia_y_mes(pide)} y las bases, hasta el "
+             f"{porque.dia_y_mes(cierre)}: cuenta con la fecha más temprana.")
+    return (pide, calculada, aviso) if pide < cierre else (cierre, True, aviso)
+
+
+# Lo que piden sin poder decirlo en corto. «puesto» va detrás de «solo si ya eres».
+_SIN_NOMBRE = {"carne": "el carné que piden", "idioma": "el idioma que piden",
+               "experiencia": "la experiencia que piden", "titulo": "otra titulación que piden",
+               "puesto": "personal de la Administración"}
+
+
+def _se_da_por_hecho(x: dict) -> bool:
+    dato = f"{x['c']}: {normalize(x.get('t') or ' '.join(x['f']))}"
+    return any(re.search(p, dato) for p in get_active_profile().se_da_por_hecho)
+
+
+def _condiciones(exige: list) -> tuple:
+    """`(solo si ya eres…, (si tienes…,))` para la primera línea. Lo que piden solo en
+    algunas plazas no se nombra: quien quiera otra no lo necesita."""
+    todas = [x for x in exige if "s" not in x]
+    ya_eres = next((x.get("t", _SIN_NOMBRE["puesto"]) for x in todas if x["c"] == "puesto"), "")
+    piden = [x for x in todas if x["c"] != "puesto" and not _se_da_por_hecho(x)]
+    tienes = [x.get("t") or _SIN_NOMBRE[x["c"]] for x in piden if "t" in x or x["c"] != "otro"]
+    if len(todas) < len(exige):
+        tienes.append("lo que pide cada plaza")
+    elif len(tienes) < len(piden):
+        tienes.append("lo demás que piden" if tienes else "lo que piden")
+    return ya_eres, tuple(dict.fromkeys(tienes))
+
+
 def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
     """El proceso tal como lo lee el panel. None = no se enseña."""
     from vigia.mensaje_claro import titulo_corto
@@ -261,6 +302,14 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
     # Si el último trámite es de hace mucho, no dice nada.
     if f_tramite and f_tramite < movido:
         f_tramite = None
+    vistas = {porque.marcas_de(pide).get("pide")} if pide else set()  # por el programa
+    leido, ojo = next((i.extra["bases"] for i in grupo if "bases" in (i.extra or {})), {}), None
+    datos = leido.get("datos") or {}
+    if leido.get("cierre") and fase in ("convocatoria", "otro"):
+        f_pide, c_pide, ojo = _con_el_plazo_de_las_bases(
+            f_pide, c_pide, f_pide in vistas, leido["cierre"])
+        vistas.add(leido["cierre"])
+    ya_eres, exige = _condiciones(datos.get("exige", ()))
     # La IA ve también el plazo calculado y a veces lo copia: esa no es escrita.
     calculadas = {_iso(i.deadline_inscripcion) for i in grupo if i.deadline_estimated}
     escrita = _iso(ficha.get("fecha_limite"))
@@ -301,13 +350,14 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
             fase=next((i.fase for i in reversed(grupo) if i.fase not in (None, "otro")),
                       next((i.fase for i in grupo if i.fase), None)),
             pide=f_pide, calculada=c_pide,
-            comprobada=bool(f_pide and pide and porque.marcas_de(pide).get("pide") == f_pide),
+            comprobada=bool(f_pide and f_pide in vistas),
             tramite=f_tramite, tramite_calculado=c_tramite,
             leido=any(porque.leido(i) for i in grupo),
             sin_leer=not (ultimo_dicho.enriched_version or ultimo_dicho.fase
                           or porque.marcas_de(ultimo_dicho).get("pide")),
             la_ia_dice_no=ficha.get("se_puede_pedir") is False or bool(ficha.get("caducado")),
             interna=any(porque.es_interna(i) for i in grupo),
+            ya_eres=ya_eres, exige=exige,
             cerrada=cerrada, siempre=sin_cierre, espera=espera,
         ))
     except Exception as exc:  # no saberlo no puede ser quitarla del panel
@@ -330,7 +380,12 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
     paginas = Counter(_pagina(i.url) for i in grupo)
     tope = max(paginas.values())
     url = next(i.url for i in reversed(grupo) if paginas[_pagina(i.url)] == tope)
-    bases = next((_http(i.url_bases) for i in reversed(grupo) if _http(i.url_bases)), None)
+    bases = _http(leido.get("url")) or next(
+        (_http(i.url_bases) for i in reversed(grupo) if _http(i.url_bases)), None)
+    sin_leer = {"t": leido.get("motivo"), "u": _http(leido.get("url"))}
+    # La IA vio una dirección, y no es la del anuncio que ya se ha leído.
+    if sin_leer["t"] == NO_DICE and bases and bases not in {i.url for i in grupo}:
+        sin_leer = {"t": "puede que estén aquí", "u": bases}
     inscripcion = next(
         (_http(i.url_inscripcion) for i in reversed(grupo) if _http(i.url_inscripcion)), None)
     requisitos = next((i.requisitos_clave for i in reversed(grupo) if i.requisitos_clave), [])
@@ -338,9 +393,12 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
     fechas = {t["f"] for t in dice if "f" in t}
     accion = next((i.next_action for i in reversed(grupo) if i.next_action
                    and porque.cuadra(i.next_action, fechas, movido)), None)
+    if leido:
+        accion = porque.sin_las_bases(accion)
     for t in dice:
-        if accion and "a" in t and ("f" in t or t["e"] == "sinfecha"):
-            t["m"] = porque.para_quien(t["a"], accion)
+        manda = porque.donde_se_pide(datos, t["k"]) or accion
+        if manda and "a" in t and ("f" in t or t["e"] == "sinfecha"):
+            t["m"] = porque.para_quien(t["a"], manda)
     p = {
         "id": grupo[0].id_hash[:10],
         "ids": sorted({i.id_hash[:10] for i in grupo}),
@@ -358,8 +416,13 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
         "movido": movido,
         "visto": visto.isoformat(timespec="seconds") + "Z",
         "plazas": _mas_comun([i.plazas for i in grupo]),
-        "tasa": next((i.tasas_eur for i in reversed(grupo) if i.tasas_eur is not None), None),
+        "tasa": datos["tasa"]["e"] if "tasa" in datos else next(
+            (i.tasas_eur for i in reversed(grupo) if i.tasas_eur is not None), None),
         "requisitos": [r for r in requisitos if r][:5],
+        "leido": datos,
+        "sin_leer": sin_leer["t"] and {k: v for k, v in sin_leer.items() if v},
+        "generales": leido.get("generales"),
+        "ojo": ojo,
         "resumen": ficha["detalle"] if "detalle" in ficha else (ultimo.summary or None),
         "sigue": SIGUIENTE.get(fase) if tipo_ia == "oposicion" and not oep else None,
         "url": _http(url),
@@ -367,7 +430,13 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
         "inscripcion": inscripcion if inscripcion not in (url, bases) else None,
         "pasos": [{k: v for k, v in x.items() if v} for x in reversed(pasos)],
     }
-    return {k: v for k, v in p.items() if v not in (None, [], "", False)}
+    return {k: v for k, v in p.items() if v not in (None, [], {}, "", False)}
+
+
+def anuncio_de(grupo: list) -> Optional[Item]:
+    """El último del BOE o del BOCM que habla de apuntarse: el que trae o cita las bases."""
+    return next((i for i in reversed(grupo) if i.source in ("boe", "bocm")
+                 and (i.fase in (None, "convocatoria") or porque.marcas_de(i).get("pide"))), None)
 
 
 def _cuenta(item: Item, grupo: list) -> bool:
@@ -385,13 +454,19 @@ def estado(p: dict, hoy: date) -> str:
 
 def cargar(storage: Storage) -> list:
     """Grupos de avisos relevantes, del más antiguo al más nuevo, cada uno con lo que
-    el programa ha comprobado en su texto."""
+    el programa ha comprobado en su texto y lo que se ha leído en sus bases."""
     items = [i for i in storage.iter_full_items() if i.is_relevant is not False]
     vistos = storage.get_porques()
     for i in items:
         # De las páginas vigiladas se guarda el texto: se puede mirar ahora.
         i.extra["porque"] = vistos.get(i.id_hash) or porque.marcas(i, i.raw_text or "")
-    return juntar(items)
+    grupos, bases = juntar(items), storage.get_bases()
+    for grupo in grupos:
+        anuncio, leido = anuncio_de(grupo), bases.get(grupo[0].id_hash)
+        # Lo de otro anuncio no vale para este: sería otro plazo y quizá otra plaza.
+        if anuncio and leido and leido["de"] == anuncio.id_hash:
+            anuncio.extra["bases"] = leido
+    return grupos
 
 
 def procesos(storage: Storage, hoy: date) -> tuple:

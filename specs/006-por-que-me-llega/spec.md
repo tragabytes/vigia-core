@@ -1,6 +1,6 @@
 # Especificación: ¿Por qué me llega este aviso?
 
-**Carpeta**: `specs/006-por-que-me-llega/` · **Fecha**: 2026-12-23 · **Estado**: aprobada por Laureano el 23/12/2026 («A, luego B»). Historia 1 validada y publicada ese mismo día (v0.24.0).
+**Carpeta**: `specs/006-por-que-me-llega/` · **Fecha**: 2026-12-23 · **Estado**: aprobada por Laureano el 23/12/2026 («A, luego B»). Historia 1 validada y publicada ese mismo día (v0.24.0). Historia 2, validada y publicada el 24/12 (v0.25.0).
 
 **Lo que se pidió**: «Muchas veces mi mujer recibe los avisos y no sabe por qué los recibe. Ella tiene que poder interactuar vía Telegram o entrando en el panel (en el aviso en concreto) o en ambos sitios y preguntar ¿Por qué recibo este aviso? A veces recibe cosas como hoy uno de Las Rozas que me dice que caducó el año pasado el plazo para inscribirse. […] Diseño excelente, elegante e inteligente basado en la estética de Matrix y tipo hacker, […] efectos suaves y lentos y efecto WOW. […] Haz dos propuestas arriesgando en una de ellas.»
 
@@ -71,8 +71,8 @@ Qué piden, cuánto cuesta, dónde se pide, cómo es el examen y dónde saldrá 
 
 1. **Dado** San Fernando, **cuando** llega el aviso, **entonces** dice «Puedes apuntarte, si tienes carné de conducir B, hasta el 11 de enero (calculado)», cuánto cuesta (31,10 €) y dónde se pide.
 2. **Dado** que piden algo que no todo el mundo tiene (un idioma, un carné, años de experiencia), **cuando** llega el aviso, **entonces** eso va en la primera línea.
-3. **Dado** que no ha podido abrir las bases, **cuando** llega el aviso, **entonces** lo dice, con el motivo y el enlace: «Lee las bases antes de pagar: están en una web que no puedo abrir». Nunca hace como que las ha leído.
-4. **Dado** que las bases y el anuncio no dicen lo mismo, **cuando** llega el aviso, **entonces** da la fecha más temprana y avisa de que no coinciden.
+3. **Dado** que no ha podido abrir las bases, **cuando** llega el aviso, **entonces** lo dice, con el motivo y el enlace: «Lee las bases antes de apuntarte: están en una web que no puedo abrir». Nunca hace como que las ha leído. *(Decía «antes de pagar»: si no se han leído, no se sabe si hay tasa.)*
+4. **Dado** que las bases y el anuncio no dicen lo mismo, **cuando** llega el aviso, **entonces** da la fecha más temprana y avisa de que no coinciden. *(Matiz del 24/12: si se llevan una semana o menos y la del anuncio está escrita, vale la escrita: un festivo de allí alarga la contada.)*
 5. **Dado** un proceso con las bases leídas, **cuando** abre su ficha, **entonces** ve todo eso, y cada dato enseña su frase.
 
 ### H3 — «¿Por qué me llega?», en el aviso y en el panel (P3) · propuesta A
@@ -129,7 +129,7 @@ Tres frases, siempre las mismas y en el mismo orden: **Porque…**, **Hoy…**, 
 - **R-009**: Los efectos NUNCA DEBEN retrasar la lectura ni tapar un botón. Con «reducir movimiento», todo quieto y completo.
 - **R-010**: Lo que ella elige NUNCA DEBE verse en el panel, que es público.
 - **R-011**: Un dato de las bases solo DEBE decirse si su frase está en ellas. Si no se han leído, DEBE decirse, con el enlace.
-- **R-012**: Vigía solo DEBE abrir las páginas que escriba el propio anuncio oficial, los boletines que cite y el portal de convocatorias que comparten varios ayuntamientos. Si una web lo rechaza, no se fuerza.
+- **R-012**: Vigía solo DEBE abrir las páginas que escriba el propio anuncio oficial, los boletines que cite, la ficha oficial de la subvención que nombre y el portal de convocatorias que comparten varios ayuntamientos. Si una web lo rechaza, no se fuerza.
 - **R-013**: Cada pastilla DEBE decir lo que hace antes de pulsarla.
 
 ## Qué invariantes toca
@@ -157,16 +157,16 @@ Tres frases, siempre las mismas y en el mismo orden: **Porque…**, **Hoy…**, 
 ## Decisiones
 
 1. **Qué se construye**: H1, H2 y la A, y la B después a prueba. *Laureano, 23/12/2026: «A, luego B».*
-2. **Lo que ya estaba cerrado la primera vez que se ve** (Las Rozas): una línea al final, lo recomendado. *Sin respuesta de Laureano: es un supuesto y se cambia en un solo sitio.* Las otras dos opciones eran un aviso normal en gris, como en las maquetas, o no mandarlo.
+2. **Lo que ya estaba cerrado la primera vez que se ve** (Las Rozas): una línea al final, lo recomendado. *Laureano, 23/12/2026: «Publícala», con los avisos delante.* Las otras dos opciones eran un aviso normal en gris, como en las maquetas, o no mandarlo.
 
 ## Supuestos
 
-- Leer las bases entra se elija lo que se elija. Cuesta unos 3 céntimos de IA por convocatoria: alrededor de un euro al año, al ritmo de este.
+- Leer las bases entra se elija lo que se elija. Cuesta 3 céntimos de IA por convocatoria en enfermería y 0,3 en docencia: leer las 14 de este año ha costado 0,21 $ (medido el 24/12).
 - El título de la profesión no se repite como requisito. Lo demás que pidan de especial, sí, aunque ella lo tenga: Vigía no sabe qué tiene, y guardarlo lo haría público.
 - En la A no hay pastillas: la ficha dice dónde saldrá lo siguiente, pero lo mira ella.
 - Habla Vigía, en primera persona y sin nombrar a nadie.
 - Los pasos de una oposición que ya se sigue se mandan, como decidiste. Ahora dicen para quién son.
 - Los requisitos corrientes y el resumen largo salen del mensaje y se leen en el panel. Si se dejaran, docencia pasaría de 43 mensajes a 56.
 - El aviso llama a cada convocatoria igual que el panel: «Enfermero/a DUE, promoción interna», no el título oficial.
-- Docencia se queda con la A aunque se elija la B: hay días con 26 avisos. De sus 24 convocatorias, 3 traen las bases dentro y 9 las enlazan; en las otras 12 dirá que no las tiene.
+- Docencia se queda con la A aunque se elija la B: hay días con 26 avisos. De sus 11 anuncios del BOE y del BOCM se leen las bases de 8, y en los otros 3 dice que no y dónde están (medido el 24/12). Las ofertas de los portales no tienen bases.
 - No entra escribirle preguntas libres al bot: haría falta alguien escuchando todo el día y una IA que podría inventar.

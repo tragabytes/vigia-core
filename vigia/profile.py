@@ -83,6 +83,12 @@ class Profile:
     #   dirección ya normalizados) de lo que no tiene fecha de cierre.
     panel: dict = field(default_factory=dict)
 
+    # --- Lo que piden las bases y no hace falta decir (spec 006) ---
+    # Patrones sobre «tipo: dato», con el dato normalizado («titulo: especialidad en
+    # enfermeria del trabajo»). Lo que casa no va en la primera línea del aviso; en la
+    # ficha del panel sí. Vacío = se dice todo lo que piden.
+    se_da_por_hecho: tuple[str, ...] = ()
+
     # --- Matching: criterio amplio (spec 004, a prueba) ---
     # False = como siempre. True = (1) un falso positivo que solo sale en el
     # CUERPO no tumba un anuncio con una coincidencia fuerte: las convocatorias

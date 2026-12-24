@@ -331,6 +331,14 @@ class Storage:
                 datos   TEXT NOT NULL
             )
         """)
+        # Tabla bases: lo leído en las bases de cada proceso (`vigia/leer_bases.py`),
+        # con la frase de donde sale cada dato, o por qué no se han podido leer.
+        self._conn.execute("""
+            CREATE TABLE IF NOT EXISTS bases (
+                id_hash TEXT PRIMARY KEY,
+                datos   TEXT NOT NULL
+            )
+        """)
         self._conn.commit()
 
     def is_new(self, item: Item) -> bool:
@@ -940,6 +948,18 @@ class Storage:
                 "WHERE id_hash = ?",
                 (datos["pide"], int(bool(datos.get("calculada"))), id_hash),
             )
+        self._conn.commit()
+
+    def get_bases(self) -> dict[str, dict]:
+        """`{id_hash del primer aviso: lo leído en sus bases}`."""
+        return {r[0]: json.loads(r[1])
+                for r in self._conn.execute("SELECT id_hash, datos FROM bases")}
+
+    def guardar_bases(self, id_hash: str, datos: dict) -> None:
+        self._conn.execute(
+            "INSERT OR REPLACE INTO bases (id_hash, datos) VALUES (?, ?)",
+            (id_hash, json.dumps(datos, ensure_ascii=False)),
+        )
         self._conn.commit()
 
     def get_pending_messages(self) -> list[tuple[str, str, str]]:

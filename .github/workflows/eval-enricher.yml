@@ -18,7 +18,7 @@ on:
         required: false
         default: "main"
       perfiles:
-        description: "ambos, enfermeria, docencia, o «fichas» (los textos del panel con las bases de producción)"
+        description: "ambos, enfermeria, docencia, o con los datos de producción: «fichas» (los textos del panel) o «bases» (lo leído en las bases de cada convocatoria, con el modelo de cada bot)"
         required: false
         default: "ambos"
       solo:
@@ -61,6 +61,13 @@ jobs:
           PERFILES: ${{ github.event.inputs.perfiles }}
           SOLO: ${{ github.event.inputs.solo }}
         run: |
+          if [ "$PERFILES" = bases ]; then
+            for bot in enfermeria docencia; do
+              git clone -q --depth 1 -b state "https://github.com/tragabytes/vigia-$bot" "_estado_$bot"
+              PYTHONPATH=_docencia python evals/bases/ver.py "$bot" "_estado_$bot/state/seen.db" $SOLO | tee -a resultados.jsonl
+            done
+            exit 0
+          fi
           if [ "$PERFILES" = fichas ]; then
             for bot in enfermeria docencia; do
               git clone -q --depth 1 -b state "https://github.com/tragabytes/vigia-$bot" "_estado_$bot"
