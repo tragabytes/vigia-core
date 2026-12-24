@@ -44,6 +44,7 @@ const hace = (f) => { const n = -faltan(f); return n <= 0 ? 'hoy' : n === 1 ? 'a
 let LLAVE = 'vigia';
 const guarda = (k, v) => { try { localStorage.setItem(`${LLAVE}.${k}`, JSON.stringify(v)); } catch (e) { /* modo privado */ } };
 const recuerda = (k, d) => { try { return JSON.parse(localStorage.getItem(`${LLAVE}.${k}`)) ?? d; } catch (e) { return d; } };
+const yaEntro = () => { try { return sessionStorage.getItem(LLAVE); } catch (e) { return null; } };
 
 /* ---------- datos ---------- */
 let CFG = {}, VIVOS = [], CERRADOS = null, fijos = [], mios = [], desde = null;
@@ -125,7 +126,7 @@ addEventListener('pointerdown', () => [...escribiendo.values()].forEach((x) => {
 function firma() {
   const e = $('marca'), { nombre, errata, queda } = CFG, F = [];
   e.replaceChildren(h('span', { class: 'sr' }, nombre), h('span', { 'aria-hidden': 'true' }, nombre));
-  if (QUIETO || sessionStorage.getItem(LLAVE)) return;
+  if (QUIETO || yaEntro()) return;
   let t = ''; const v = e.lastChild; v.className = 'tec'; v.textContent = '';
   for (const c of errata) F.push([t += c, 60]);
   F[F.length - 1][1] = 450;
@@ -737,7 +738,7 @@ async function empieza() {
   sel = nuevos.find((p) => p.estado === 'abierta') || nuevos[0] || plazo[0] || GRUPO('nolose')[0] || movido || GRUPO('abierta')[0] || GRUPO('venir')[0] || null;
   filtro = sel ? grupo(sel) : 'abierta';
   $('busca').placeholder = VIVOS[0] ? `Ej.: ${(plazo[0] || VIVOS[0]).corto}` : '';
-  const primera = !sessionStorage.getItem(LLAVE);
+  const primera = !yaEntro();
   firma(); lluvia(); dedoEnRadar(); avisaDeLecturas(); pintaFiltros(); pintaFicha();
   $('app').classList.add('listo');
   const T = titular(), n = nuevos.length;

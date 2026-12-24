@@ -560,6 +560,13 @@ def test_lo_que_no_se_ha_leido_se_dice(tmp_path):
         "El anuncio: no guardé su texto", ""]
 
 
+def test_si_no_se_puede_guardar_nada_el_panel_se_abre_igual():
+    """En un navegador que no deja guardar, o dentro del marco de otra aplicación, solo leer
+    `sessionStorage` ya falla: sin protegerlo, el panel se quedaba en negro."""
+    js = re.sub(r"try \{[^\n]*?\} catch", "", JS.read_text(encoding="utf-8"))
+    assert not re.findall(r"^.*(?:local|session)Storage.*$", js, re.M)
+
+
 ESPERA = """async (veces, publicado) => {
   const reloj = [], pedidos = [], avisos = []; let n = -1, abierta = null;
   Object.assign(globalThis, { CFG: {}, VIVOS: [], CERRADOS: null, sel: null, esperando: 0,

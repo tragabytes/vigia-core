@@ -59,6 +59,7 @@ Construida el 24/12, **sin publicar hasta que Laureano la vea**. Lo decidido, D1
 - Las citas son de 75 letras: con más, la hoja no cabía en el teléfono sin desplazarla.
 - El rótulo dice «Las bases» sin la página del PDF: no se guarda en cuál estaba cada frase.
 - **Tres fallos al releer las respuestas de verdad**, los tres con test: una página vacía o de error se daba por leída para siempre; la que nace ya cerrada (3 de 432 en docencia) no se encontraba al tocar su aviso; y a una vista en mayo se le decía que era por la regla del 22 de diciembre.
+- **Donde no dejan guardar nada, el panel se quedaba en negro**, desde la v0.22.0: un navegador que lo prohíbe, o el marco de otra aplicación. Arreglado, con test, y visto en Edge dentro de un marco aislado.
 
 ## 4 · El porqué en el chat (H3, propuesta A)
 - [ ] Cita desplegable y enlace a la prueba; `_plain` la limpia (R16); en los reenvíos, «Ese día» (R15)
