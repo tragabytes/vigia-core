@@ -188,13 +188,21 @@ def _bien_escrito(texto):
     assert not lector.abiertas, texto[-80:]
 
 
+def _formatos(texto):
+    """Los que gasta de los 100 de Telegram: las etiquetas y los enlaces que pone él solo en
+    cada dirección suelta (6, en el mensaje de prueba del 24/12/2026)."""
+    return len(re.findall(r"<[a-z]", texto)) + len(
+        re.findall(r"\w\.\w+(?=[/, ]|$)", _se_lee(texto), re.M))
+
+
 def _un_dia_cargado(cuantas=32):
     """Como el 23/12/2026 en docencia, con las direcciones largas de verdad."""
     larga = "https://sede.unauniversidadcualquiera.example.org/empleo/convocatorias/detalle.aspx?id="
     return [_abierta(f"Plaza {n} de Enfermero/a del Trabajo", f"{larga}{n}", source="codem",
                      organismo="Academia <Madrid> & Asociados", url_bases=f"{larga}{n}&doc=bases",
                      url_inscripcion=f"{larga}{n}&doc=inscripcion", process_type="oposicion",
-                     next_action=f"Enviar la solicitud {n} por internet antes del 10/01/2027.")
+                     next_action=f"Enviar la solicitud {n} por jobs.example.org/{n}, con copia a "
+                                 f"centro{n}.example.org, antes del 10/01/2027.")
             for n in range(cuantas)]
 
 
@@ -208,20 +216,24 @@ def test_un_dia_cargado_no_trae_mas_mensajes_ni_rompe_ninguno(panel):
     assert len(trozos) <= 6  # los que salían sin la cita
     for t in trozos:
         _bien_escrito(t)
-        # Telegram: 4.096 letras a la vista, y los emojis cuentan doble; 100 formatos.
-        assert len(_se_lee(t).encode("utf-16-le")) // 2 <= 4096
-        assert len(re.findall(r"<[a-z]", t)) + _se_lee(t).count("https://") < 100
+        # Telegram: 4.096 letras a la vista, y los emojis cuentan doble.
+        assert len(_se_lee(t).encode("utf-16-le")) // 2 <= 4096 and _formatos(t) <= 100
     juntos = "\n".join(trozos)
     assert all(f"Enviar la solicitud {n} por" in juntos for n in range(32))
     assert juntos.count("<blockquote expandable>") == 32
 
 
 def test_muchos_formatos_tambien_parten_el_mensaje(panel):
-    """Pasado de cien, Telegram deja de pintar los enlaces o no admite el mensaje."""
-    cortas = [_abierta(f"DUE {n}", f"https://x.es/{n}", source="codem") for n in range(60)]
+    """Pasado de cien, Telegram deja de pintar los enlaces. Con avisos cortos se acaban
+    antes los formatos que las letras."""
+    cortas = [_abierta(f"Enfermero/a del Trabajo {n}", f"https://x.es/{n}", source="codem",
+                       url_bases=f"https://x.es/{n}/bases", url_inscripcion=f"https://x.es/{n}/pide",
+                       next_action="Pídela en a.example.org/x o en b.example.org.")
+              for n in range(60)]
     panel(cortas)
     trozos = notifier._split(notifier._build_message(cortas, [], HOY))
-    assert max(len(re.findall(r"<[a-z]", t)) for t in trozos) < 100
+    assert "\n".join(trozos).count("🎯 Pídela en a.example.org/x") == 60
+    assert max(map(_formatos, trozos)) <= 100
 
 
 def test_un_aviso_que_no_cabe_se_parte_sin_partir_la_cita(panel):

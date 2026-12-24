@@ -51,7 +51,7 @@ logger = logging.getLogger(__name__)
 
 TELEGRAM_API = "https://api.telegram.org/bot{token}/sendMessage"
 MAX_MESSAGE_LEN = 4096  # límite de Telegram
-MAX_FORMATOS = 90  # de 100; el resto, para los que pone él solo en las direcciones sueltas
+MAX_FORMATOS = 75  # de 100: Telegram gasta más, que enlaza él solo cada dirección suelta
 
 # Segundos de espera entre intentos de un mismo envío (3 intentos en total).
 # El 4/12, el 16/12 y el 18/12/2026 Telegram tardó más de 15 s en responder y
