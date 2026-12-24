@@ -50,7 +50,7 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R39): [`plan.md`]
 - [x] Probado a 320, 360, 390, 430 y 1280 px, en los dos bots: las 335 convocatorias, una a una, caben
 - [x] **Parar y validar**: visto bueno de Laureano el 24/12
 
-**Medido**: las cuatro respuestas de las maquetas salen con sus palabras (E-003). Los datos pasan de 8 a 9 KB en enfermería y de 38 a 41 en docencia. Dibujar la escena cuesta menos de 1 ms de cada 33. **Sin probar**: un teléfono de verdad y «No me cuadra» en Telegram.
+**Medido**: las cuatro respuestas de las maquetas salen con sus palabras (E-003). Los datos pasan de 8 a 9 KB en enfermería y de 38 a 41 en docencia. Dibujar la escena cuesta menos de 1 ms de cada 33. **Sin probar**: un teléfono de verdad. «No me cuadra» llega bien a la página de Telegram, con el enlace y el texto; falta mandarlo desde un móvil.
 
 **Lo que no estaba previsto:**
 - **Las citas tienen tabla propia** (`citas`), y no van en `porques`: esa se reescribe al volver a contar un plazo, y las habría borrado.
