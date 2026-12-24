@@ -52,7 +52,7 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R39): [`plan.md`]
 - **Donde no dejan guardar nada, el panel se quedaba en negro**, desde la v0.22.0: un navegador que lo prohíbe, o el marco de otra aplicación. Arreglado, con test, y visto en Edge dentro de un marco aislado.
 
 ## 4 · El porqué en el chat (H3, propuesta A)
-**Construida el 24/12 y sin publicar** ([#99](https://github.com/tragabytes/vigia-core/pull/99)). Lo decidido, D145-D149. Cómo llegaría cada día, con los avisos reales: [El porqué en el chat](https://claude.ai/artifact/LPh1iu6MbcRjbYDk5MZy7r).
+**Sale el 24/12 por la noche en la v0.27.0**, con el visto bueno de Laureano («Publícalo en los dos bots»): [#99](https://github.com/tragabytes/vigia-core/pull/99). Lo decidido, D145-D149. Cómo llegaría cada día, con los avisos reales: [El porqué en el chat](https://claude.ai/artifact/LPh1iu6MbcRjbYDk5MZy7r).
 - [x] Cita desplegable y enlace a la prueba; el texto plano la limpia (R16); en los reenvíos, «Ese día» (R15)
 - [x] Un mensaje de prueba, solo a Laureano: el 24/12 a las 18:53, con cuatro avisos de verdad y una línea final
 - [x] Contar los mensajes de docencia: no más que ahora (R7). Desde el 20/11, 32 en vez de 34; enfermería, 24 y 24 desde el 1/9

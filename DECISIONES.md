@@ -357,7 +357,7 @@ La propuesta A, publicada con el visto bueno de Laureano («Publícalo todo en l
 
 ## 24/12: «¿Por qué me llega?», en el chat (spec 006, fase 4)
 
-Construida y sin publicar: falta el visto bueno de Laureano. Lo medido y lo no previsto, en [`tasks.md`](specs/006-por-que-me-llega/tasks.md).
+La propuesta A en los avisos de Telegram, con el visto bueno de Laureano («Publícalo en los dos bots»). Lo medido y lo no previsto, en [`tasks.md`](specs/006-por-que-me-llega/tasks.md).
 
 | # | Qué | Por qué | Cómo se deshace |
 |---|---|---|---|
