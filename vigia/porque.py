@@ -335,6 +335,14 @@ def donde_se_pide(leido: dict, clase: str) -> Optional[str]:
     return None
 
 
+def sin_las_bases(accion: Optional[str]) -> Optional[str]:
+    """Lo que hay que hacer, sin «Consultar bases en BOCCE nº 6623»: si se han leído, sobra,
+    y si no, ya se dice dónde están."""
+    quedan = [x for x in re.split(r"(?<=[.;])\s+", accion or "") if "solicitud" in normalize(x)
+              or not re.match(r"(?:consult|revis|lee)\w* (?:las )?bases\b", normalize(x))]
+    return re.sub(r";$", ".", " ".join(quedan)) or None
+
+
 def para_quien(prefijo: str, accion: str) -> str:
     """«Presentar documentación» → «Si estás entre los aprobados: presentar…»."""
     if not prefijo or accion.startswith("Si "):

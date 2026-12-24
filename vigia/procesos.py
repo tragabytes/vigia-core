@@ -392,6 +392,8 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
     fechas = {t["f"] for t in dice if "f" in t}
     accion = next((i.next_action for i in reversed(grupo) if i.next_action
                    and porque.cuadra(i.next_action, fechas, movido)), None)
+    if leido:
+        accion = porque.sin_las_bases(accion)
     for t in dice:
         manda = porque.donde_se_pide(datos, t["k"]) or accion
         if manda and "a" in t and ("f" in t or t["e"] == "sinfecha"):

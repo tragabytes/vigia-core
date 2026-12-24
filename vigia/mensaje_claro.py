@@ -245,9 +245,10 @@ def _aviso(p: dict, t: dict, grupo: list[Item], today: date, nuevo: bool) -> lis
     if p.get("ojo") and t["k"] == "si":
         out.append(f"⚠️ {e(p['ojo'])}")
     fechas = {t["f"]} if "f" in t else set()
-    accion = porque.donde_se_pide(leido, t["k"]) or next(
-        (i.next_action for i in grupo if i.next_action
-         and porque.cuadra(i.next_action, fechas, today.isoformat())), None)
+    accion = next((i.next_action for i in grupo if i.next_action
+                   and porque.cuadra(i.next_action, fechas, today.isoformat())), None)
+    if leido or p.get("sin_leer"):
+        accion = porque.donde_se_pide(leido, t["k"]) or porque.sin_las_bases(accion)
     if accion and "a" in t:
         out.append(f"🎯 {e(porque.para_quien(t['a'], accion))}")
     elif t["k"] in ("info", "nolose") and item.summary and porque.leido(item):

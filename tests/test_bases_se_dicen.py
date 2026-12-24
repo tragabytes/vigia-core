@@ -187,6 +187,23 @@ def test_si_el_anuncio_no_dice_donde_estan_pero_la_ia_vio_una_direccion(proceso,
     assert p["sin_leer"].get("u") == vio
 
 
+@pytest.mark.parametrize("accion, queda", [
+    ("Presentar solicitud en 20 días hábiles. Consultar bases en BOCCE nº 6623.",
+     "Presentar solicitud en 20 días hábiles."),
+    ("Presentar solicitud; consultar bases en BOCM nº 252 para tasas y temario.",
+     "Presentar solicitud."),
+    ("Revisar las bases en BDNS (convocatoria 945687) y presentar solicitud.",) * 2,
+    ("Consultar las bases en la sede.", None),
+])
+def test_no_se_manda_dos_veces_a_las_bases(proceso, accion, queda):
+    """Ya lo dice la línea 📄, y con el boletín escrito con todas sus letras."""
+    # Si nadie las ha buscado, como siempre.
+    for leido, dice in ((None, accion), ({"motivo": "están en el Boletín de Ceuta"}, queda)):
+        p, item = proceso(leido, CALCULADO, next_action=accion)
+        assert [s for s in _aviso(item) if s.startswith("🎯")] == [f"🎯 {dice}"] * bool(dice)
+        assert porque.tramo(p["dice"], HOY).get("m") == dice
+
+
 def test_de_lo_que_ya_no_se_puede_pedir_no_se_manda_leer_nada(proceso):
     _, item = proceso({"motivo": "el anuncio no dice dónde están"}, {"pide": "2026-12-23"})
     assert not any("Lee las bases" in s for b in mensaje_claro.bloques([item], HOY) for s in b)
