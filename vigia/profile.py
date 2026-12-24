@@ -15,6 +15,16 @@ exactamente igual sin cambios.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import NamedTuple
+
+
+class Motivo(NamedTuple):
+    """Por qué llega algo, cuando no basta con enseñar sus palabras (spec 006)."""
+    frase: str          # detrás de «Porque»; con `desde`, detrás de «dice «…»:»
+    patron: str = ""    # sobre el título y la dirección, ya normalizados
+    fuente: str = ""
+    desde: str = ""     # AAAA-MM-DD en que se empezó a buscar: solo para lo de antes
+    prueba: str = ""    # patrón de lo que hay que enseñar además, dentro del anuncio
 
 
 @dataclass(frozen=True)
@@ -88,6 +98,10 @@ class Profile:
     # enfermeria del trabajo»). Lo que casa no va en la primera línea del aviso; en la
     # ficha del panel sí. Vacío = se dice todo lo que piden.
     se_da_por_hecho: tuple[str, ...] = ()
+
+    # --- «¿Por qué me llega?» (spec 006) ---
+    # Casi siempre basta con «dice «…»»: aquí, solo las excepciones.
+    motivos: tuple[Motivo, ...] = ()
 
     # --- Matching: criterio amplio (spec 004, a prueba) ---
     # False = como siempre. True = (1) un falso positivo que solo sale en el

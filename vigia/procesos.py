@@ -18,7 +18,7 @@ from datetime import date, datetime, timedelta
 from typing import Optional
 from urllib.parse import urlsplit
 
-from vigia import porque
+from vigia import motivos, porque
 from vigia.bases import NO_DICE
 from vigia.config import normalize
 from vigia.profile import get_active_profile
@@ -343,7 +343,8 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
     vive = max(filter(None, (vive, f_tramite)))
     # Los cambios que no cuentan nada no cuentan tampoco como «lo último».
     ultimo_dicho = next((i for i in reversed(grupo) if i.change_substantive is not False), ultimo)
-    visto = max(_visto(i) for i in grupo if _cuenta(i, grupo))
+    nuevos = [i for i in grupo if _cuenta(i, grupo)]
+    visto, interna = max(map(_visto, nuevos)), any(porque.es_interna(i) for i in grupo)
     try:
         dice = porque.calendario(porque.Hechos(
             movido=movido, vive=vive, visto=visto.date().isoformat(), publico=publico,
@@ -356,7 +357,7 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
             sin_leer=not (ultimo_dicho.enriched_version or ultimo_dicho.fase
                           or porque.marcas_de(ultimo_dicho).get("pide")),
             la_ia_dice_no=ficha.get("se_puede_pedir") is False or bool(ficha.get("caducado")),
-            interna=any(porque.es_interna(i) for i in grupo),
+            interna=interna,
             ya_eres=ya_eres, exige=exige,
             cerrada=cerrada, siempre=sin_cierre, espera=espera,
         ))
@@ -383,9 +384,10 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
     bases = _http(leido.get("url")) or next(
         (_http(i.url_bases) for i in reversed(grupo) if _http(i.url_bases)), None)
     sin_leer = {"t": leido.get("motivo"), "u": _http(leido.get("url"))}
+    por_que_no = sin_leer["t"]
     # La IA vio una dirección, y no es la del anuncio que ya se ha leído.
     if sin_leer["t"] == NO_DICE and bases and bases not in {i.url for i in grupo}:
-        sin_leer = {"t": "puede que estén aquí", "u": bases}
+        sin_leer, por_que_no = {"t": "puede que estén aquí", "u": bases}, ""
     inscripcion = next(
         (_http(i.url_inscripcion) for i in reversed(grupo) if _http(i.url_inscripcion)), None)
     requisitos = next((i.requisitos_clave for i in reversed(grupo) if i.requisitos_clave), [])
@@ -399,6 +401,15 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
         manda = porque.donde_se_pide(datos, t["k"]) or accion
         if manda and "a" in t and ("f" in t or t["e"] == "sinfecha"):
             t["m"] = porque.para_quien(t["a"], manda)
+    explica = None
+    try:
+        explica = motivos.explica(grupo, nuevos, tipo_ia, {f_pide, f_tramite}, datos)
+        solo = ("quien ya trabaja allí" if interna else f"quien ya es {ya_eres}" if ya_eres else "")
+        if dice is not porque.FALLO:
+            for t in dice:
+                t["n"] = motivos.ahora(t, publico, datos, por_que_no or "", solo)
+    except Exception as exc:  # tampoco: se queda sin explicación, no sin convocatoria
+        logger.error("panel: sin el porqué de %s: %s", ultimo.url, exc)
     p = {
         "id": grupo[0].id_hash[:10],
         "ids": sorted({i.id_hash[:10] for i in grupo}),
@@ -409,6 +420,7 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
         "tipo": conf.get("tipos", {}).get(tipo_ia, conf.get("tipo_defecto", "")),
         "encaje": ficha.get("encaje") or [],
         "dice": dice,
+        "porque": explica,
         "pide": f_pide,
         "tramite": f_tramite,
         "calculado": c_pide if f_pide else bool(f_tramite and c_tramite),
@@ -456,10 +468,11 @@ def cargar(storage: Storage) -> list:
     """Grupos de avisos relevantes, del más antiguo al más nuevo, cada uno con lo que
     el programa ha comprobado en su texto y lo que se ha leído en sus bases."""
     items = [i for i in storage.iter_full_items() if i.is_relevant is not False]
-    vistos = storage.get_porques()
+    vistos, citas = storage.get_porques(), storage.get_citas()
     for i in items:
         # De las páginas vigiladas se guarda el texto: se puede mirar ahora.
         i.extra["porque"] = vistos.get(i.id_hash) or porque.marcas(i, i.raw_text or "")
+        i.extra["citas"] = citas.get(i.id_hash)
     grupos, bases = juntar(items), storage.get_bases()
     for grupo in grupos:
         anuncio, leido = anuncio_de(grupo), bases.get(grupo[0].id_hash)

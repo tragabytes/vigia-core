@@ -250,6 +250,7 @@ def main() -> None:
     if args.panel:
         storage = Storage()
         enricher.contar_plazos(storage)
+        leer_bases.anuncios(storage, limite=40)
         leer_bases.completar(storage, limite=40)
         fichas.completar(storage, limite=400)
         dashboard.export_all(storage, Path(DASHBOARD_OUT_DIR))
@@ -454,10 +455,16 @@ def main() -> None:
         for item in matched:
             if porque.marcas_de(item):
                 storage.guardar_porque(item.id_hash, porque.marcas_de(item))
+            if (item.extra or {}).get("citas"):
+                storage.guardar_citas(item.id_hash, item.extra["citas"])
         enricher.contar_plazos(storage)
     except Exception as exc:
         logger.warning("No se pudieron contar los plazos: %s", exc)
-    # Qué piden las bases de lo que se puede pedir. Una vez por anuncio.
+    # Qué ponen los anuncios y qué piden sus bases. Una vez cada uno.
+    try:
+        leer_bases.anuncios(storage)
+    except Exception as exc:
+        logger.warning("No se pudieron leer los anuncios: %s", exc)
     try:
         leer_bases.completar(storage)
     except Exception as exc:

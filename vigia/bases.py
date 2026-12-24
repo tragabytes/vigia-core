@@ -163,6 +163,11 @@ def _texto(contenido: bytes) -> str:
     return "\n".join(s.strip() for s in raiz.get_text().split("\n") if s.strip())
 
 
+def anuncio(item) -> str:
+    """El texto de un anuncio del BOE o del BOCM."""
+    return _texto(abrir(item.url))
+
+
 def _anuncio(titulo: str, url: str, fecha: date, citado: bool = False) -> Anuncio:
     contenido = abrir(url)
     texto = _texto(contenido)

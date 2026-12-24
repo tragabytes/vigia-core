@@ -16,7 +16,7 @@ import re
 from datetime import date
 from typing import Optional
 
-from vigia import bases, enricher, porque, procesos
+from vigia import bases, enricher, motivos, porque, procesos
 from vigia.clausulas import (
     apartados, cita, cuadra, deja_fuera, hay_turno_libre, objeto, para_leer, ya_lo_es,
 )
@@ -259,6 +259,35 @@ def leer(cliente, modelo: str, item, uso: dict) -> dict:
         logger.warning("bases: sin leer las de %s: %s", item.url, str(exc)[:200])
         return {**out, "motivo": HOY_NO, "falta": True}
     return out
+
+
+def anuncios(storage: Storage, hoy: Optional[date] = None, limite: int = 20) -> int:
+    """Apunta lo que se puede enseñar de cada anuncio del BOE y del BOCM que siga vivo:
+    las palabras que lo han traído, su plazo y para quién es. Se abre una vez cada uno,
+    también los de antes de esto. Si un boletín no contesta, queda para la próxima."""
+    hoy, tiene, faltan = hoy or date.today(), storage.get_citas(), []
+    for grupo in procesos.cargar(storage):
+        p = procesos.montar(grupo)
+        if p and procesos.estado(p, hoy) != "cerrada":
+            faltan += [i for i in grupo if i.source in motivos.BOLETINES and not i.raw_text
+                       and i.id_hash not in tiene]
+    mudos, leidos = set(), 0
+    for item in sorted(faltan, key=lambda i: i.fecha, reverse=True)[:limite]:
+        if item.source in mudos:
+            continue
+        try:
+            citas = motivos.citas(item, bases.anuncio(item))
+        except bases.Rechazo:  # ya no está, y mañana tampoco
+            citas = motivos.citas(item)
+        except OSError as exc:
+            logger.info("anuncios: el %s no contesta: %s", item.source.upper(), exc)
+            mudos.add(item.source)
+            continue
+        storage.guardar_citas(item.id_hash, citas)
+        leidos += 1
+    if faltan:
+        logger.info("anuncios: %d leídos de %d que faltaban", leidos, len(faltan))
+    return leidos
 
 
 def _con_lo_de_antes(datos: dict, antes: dict) -> dict:

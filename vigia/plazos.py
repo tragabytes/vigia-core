@@ -38,6 +38,10 @@ _DIAS_RE = re.compile(
     r"(?:\s+(?:\d{1,2}|cinco|siete|diez|quince|veinte|treinta))?"
     r"\s+dias\s+(habiles|naturales)\b"
 )
+# Lo mismo en el original, para enseñarlo: «veinte (20) días naturales».
+_UNO = r"(?:\d{1,2}|cinco|siete|diez|quince|veinte|treinta)\b"
+_DIAS_ESCRITOS_RE = re.compile(
+    rf"\b{_UNO}(?:\W{{1,3}}{_UNO}\W?)?\s+d[ií]as\s+(?:h[aá]biles|naturales)", re.I)
 _ES_SOLICITUD_RE = re.compile(r"\b(?:solicitud|solicitudes|instancias?|inscripcion)\b")
 # Otros plazos que salen en las mismas bases.
 _OTRO_PLAZO_RE = re.compile(
@@ -91,21 +95,26 @@ def sumar_plazo(publicado: date, dias: int, habiles: bool) -> date:
     return d
 
 
-def fecha_escrita(fecha: object, texto: str) -> Optional[str]:
-    """La fecha, solo si está escrita tal cual en el texto."""
+def donde_pone_la_fecha(fecha: object, texto: str) -> list:
+    """`[(dónde empieza, dónde acaba)]` cada vez que está escrita tal cual."""
     try:
         d = date.fromisoformat(str(fecha))
     except ValueError:
-        return None
+        return []
     formas = (rf"\b0?{d.day} de {MESES[d.month - 1]}(?: de {d.year})?\b",
               rf"\b0?{d.day}[/-]0?{d.month}[/-](?:{d.year}|{d.year % 100})\b",
               rf"\b{d.isoformat()}\b")
-    return d.isoformat() if any(re.search(f, texto, re.I) for f in formas) else None
+    return [m.span() for f in formas for m in re.finditer(f, texto, re.I)]
+
+
+def fecha_escrita(fecha: object, texto: str) -> Optional[str]:
+    """La fecha, solo si está escrita tal cual en el texto."""
+    return str(fecha) if donde_pone_la_fecha(fecha, texto) else None
 
 
 def _plazos_de_solicitud(texto: str):
-    """`(lo que hay alrededor, días, si son hábiles)` de cada plazo en días para
-    apuntarse que cuente desde una publicación."""
+    """`(lo que hay alrededor, días, si son hábiles, su frase)` de cada plazo en días
+    para apuntarse que cuente desde una publicación."""
     for frase in re.split(r"\.\s", texto):
         n = normalize(frase)
         m = _DIAS_RE.search(n)
@@ -120,22 +129,37 @@ def _plazos_de_solicitud(texto: str):
         ):
             continue
         dias = int(m.group(1)) if m.group(1) else _NUMEROS[m.group(2)]
-        yield cerca, dias, m.group(3) == "habiles"
+        yield cerca, dias, m.group(3) == "habiles", frase
+
+
+def _cierre(texto: str, fuente: str, publicado: date) -> tuple:
+    """`(fecha de cierre, la frase que lo dice)`."""
+    if not texto or fuente not in _BOLETIN:
+        return None, None
+    plazos = {
+        (dias, habiles): frase for cerca, dias, habiles, frase in _plazos_de_solicitud(texto)
+        if [f for f, boletin in _BOLETIN.items() if boletin in cerca] == [fuente]
+    }
+    if len(plazos) != 1:
+        return None, None
+    ((dias, habiles), frase), = plazos.items()
+    return (sumar_plazo(publicado, dias, habiles), frase) if dias >= 5 else (None, None)
 
 
 def cierre_segun_texto(texto: str, fuente: str, publicado: date) -> Optional[date]:
     """Fecha de cierre si las bases dan UN plazo de solicitudes en días contado
     desde la publicación en el boletín de `fuente`; None si no está claro."""
-    if not texto or fuente not in _BOLETIN:
-        return None
-    plazos = {
-        (dias, habiles) for cerca, dias, habiles in _plazos_de_solicitud(texto)
-        if [f for f, boletin in _BOLETIN.items() if boletin in cerca] == [fuente]
-    }
-    if len(plazos) != 1:
-        return None
-    dias, habiles = plazos.pop()
-    return sumar_plazo(publicado, dias, habiles) if dias >= 5 else None
+    return _cierre(texto, fuente, publicado)[0]
+
+
+def donde_pone_el_plazo(texto: str, fuente: str, publicado: date) -> tuple:
+    """`(fecha de cierre, (dónde empieza, dónde acaba))` de «veinte días hábiles»."""
+    cierre, frase = _cierre(texto, fuente, publicado)
+    m = _DIAS_ESCRITOS_RE.search(frase) if cierre else None
+    if not m:
+        return None, None
+    desde = texto.find(frase)
+    return cierre.isoformat(), (desde + m.start(), desde + m.end())
 
 
 def espera_segun_texto(texto: str, fuente: str) -> Optional[str]:
@@ -145,7 +169,7 @@ def espera_segun_texto(texto: str, fuente: str) -> Optional[str]:
     if not texto or fuente != "bocm":
         return None
     citan = [[f for f, boletin in _BOLETIN.items() if boletin in cerca]
-             for cerca, _, _ in _plazos_de_solicitud(texto)]
+             for cerca, *_ in _plazos_de_solicitud(texto)]
     if citan:
         return "boe" if all(c == ["boe"] for c in citan) else None
     frases = [normalize(f) for f in re.split(r"\.\s", texto)]

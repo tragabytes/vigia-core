@@ -346,6 +346,14 @@ class Storage:
                 datos   TEXT NOT NULL
             )
         """)
+        # Tabla citas: los trozos de cada anuncio que se enseñan para decir por qué ha
+        # llegado (`vigia/motivos.py`). [] = se ha leído y no hay nada que enseñar.
+        self._conn.execute("""
+            CREATE TABLE IF NOT EXISTS citas (
+                id_hash TEXT PRIMARY KEY,
+                datos   TEXT NOT NULL
+            )
+        """)
         # Tabla bases: lo leído en las bases de cada proceso (`vigia/leer_bases.py`),
         # con la frase de donde sale cada dato, o por qué no se han podido leer.
         self._conn.execute("""
@@ -1005,6 +1013,17 @@ class Storage:
                 "WHERE id_hash = ?",
                 (datos["pide"], int(bool(datos.get("calculada"))), id_hash),
             )
+        self._conn.commit()
+
+    def get_citas(self) -> dict[str, list]:
+        return {r[0]: json.loads(r[1])
+                for r in self._conn.execute("SELECT id_hash, datos FROM citas")}
+
+    def guardar_citas(self, id_hash: str, citas: list) -> None:
+        self._conn.execute(
+            "INSERT OR REPLACE INTO citas (id_hash, datos) VALUES (?, ?)",
+            (id_hash, json.dumps(citas, ensure_ascii=False)),
+        )
         self._conn.commit()
 
     def get_bases(self) -> dict[str, dict]:
