@@ -17,7 +17,9 @@ from datetime import date
 from typing import Optional
 
 from vigia import bases, enricher, porque, procesos
-from vigia.clausulas import apartados, cita, cuadra, hay_turno_libre, objeto, para_leer
+from vigia.clausulas import (
+    apartados, cita, cuadra, deja_fuera, hay_turno_libre, objeto, para_leer,
+)
 from vigia.config import normalize
 from vigia.plazos import cierre_segun_texto
 from vigia.profile import get_active_profile
@@ -55,8 +57,9 @@ profesión no tiene. Está en el apartado de requisitos. No pongas lo corriente 
 edad, la titulación de la profesión, capacidad para el puesto, no estar inhabilitado, el \
 certificado de delitos sexuales, pagar la tasa), ni los papeles que hay que presentar, ni lo \
 que solo da puntos, ni lo que se pide solo a extranjeros, a quien va por promoción interna o \
-por el cupo de discapacidad. "dato", en menos de 70 letras y sin verbo, es lo que iría detrás \
-de «si tienes». "tipo" es uno de estos:
+por el cupo de discapacidad, o a quien le falta otro requisito. "dato", en menos de 70 letras y \
+sin verbo, es lo que iría detrás de «si tienes». Si vale una cosa u otra, las dos: «inglés o \
+francés B2». "tipo" es uno de estos:
   "carne": «carné de conducir B»
   "idioma": el idioma y su nivel, «inglés B2»
   "experiencia": «dos años de experiencia en hospitales»
@@ -83,42 +86,61 @@ _CABE = {
     "siguiente": r"en |por |a traves |mediante ",
     "exige": r"(?!(?:tener|estar|acreditar|haber|poseer|ser|pertenecer|disponer|contar|no|en) )",
 }
+# De qué tiene que hablar su frase: la de Donostia que dice «se hará público en el Boletín»
+# es sobre ampliar las plazas.
+_HABLA_DE = {
+    "donde": r"solicitud|instancia|inscri|particip",
+    "siguiente": r"\blistas?\b|relacion|admitid|anuncio|resolucion|\bactos\b|comunicacion|"
+                 r"notificacion|calificacion|resultado|llamamiento",
+}
 _EUROS_RE = re.compile(r"(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?\s*(?:euros?\b|€)", re.I)
 
 
-def _con_frases(d: object, texto: str) -> tuple:
+def _con_frases(d: object, texto: str, entera: bool = False, habla_de: str = "") -> tuple:
     """`(el dato, sus frases)` con las que de verdad están en ese texto."""
     if not isinstance(d, dict):
         return None, []
     frases = d.get("frases")
     frases = frases if isinstance(frases, list) else [frases]
-    return d.get("dato"), [c for c in (cita(f, texto) for f in frases[:3]) if c]
+    return d.get("dato"), [c for c in (cita(f, texto, entera, habla_de) for f in frases[:3]) if c]
 
 
-def _formas(dato: object, recortar: bool):
+def _formas(dato: object, requisito: bool):
     """El dato y, por si algo no está en sus frases, sin lo que va entre paréntesis y,
-    si se puede, sin lo que va detrás de cada coma."""
+    si no es un requisito, sin lo que va detrás de cada coma."""
     if not isinstance(dato, str):
         return
     dato = re.sub(r"\b([ABC][12])\1\b", r"\1", " ".join(dato.split()))  # «C1C1», en euskera
     yield dato
     dato = re.sub(r"\s*\((?!o )[^)]*\)", "", dato)  # «inglés B2 (o francés)» no es «inglés B2»
     yield dato
-    while recortar and "," in dato:
+    while not requisito and "," in dato:
         dato = dato.rsplit(",", 1)[0]
         yield dato
 
 
-def _dicho(d: object, texto: str, tope: int, cabe: str = "", recortar: bool = True
+def _con_preposicion(t: str, que: str) -> str:
+    """Si solo le falta eso para caber en su frase: «[en la] sede electrónica del MEFD»."""
+    if que == "puesto":
+        return re.sub(r"^(?:pertenecer al )?(?=cuerpo )", "del ", t, flags=re.I)
+    if que in ("donde", "siguiente"):
+        t = re.sub(r"^(?=(?:sede|p[aá]gina|web|aplicaci[oó]n|plataforma)\b)", "en la ", t, flags=re.I)
+        t = re.sub(r"^(?=(?:registro|portal|punto|bolet[ií]n|tabl[oó]n)\b)", "en el ", t, flags=re.I)
+    return t
+
+
+def _dicho(d: object, texto: str, tope: int, que: str = "", requisito: bool = False
            ) -> Optional[dict]:
     """`{t: el dato, f: sus frases}`. Sin `t` si las frases están pero el dato no cuadra
-    con ellas o no se entendería en el aviso: entonces se enseñan ellas."""
-    dato, frases = _con_frases(d, texto)
+    con ellas o no se entendería en el aviso: entonces se enseñan ellas. Un requisito
+    tampoco puede callarse otra opción que den."""
+    dato, frases = _con_frases(d, texto, requisito, _HABLA_DE.get(que, ""))
     if not frases:
         return None
-    for t in _formas(dato, recortar):
-        t = t.strip(" .,;«»")
-        if t and len(t) <= tope and cuadra(t, frases) and re.match(cabe, normalize(t)):
+    for t in _formas(dato, requisito):
+        t = _con_preposicion(t.strip(" .,;«»"), que)
+        if (t and len(t) <= tope and cuadra(t, frases) and re.match(_CABE.get(que, ""), normalize(t))
+                and not (requisito and deja_fuera(t, frases))):
             if t[1:2].islower():  # va en mitad de una frase
                 t = t[0].lower() + t[1:]
             return {"t": t, "f": frases}
@@ -148,7 +170,7 @@ def _exige(lista: list, partes: list) -> list:
             continue
         # «…entre personal funcionario de carrera»: para quién es, también lo dice el objeto.
         texto = f"{requisitos}\n{objeto(partes)}" if tipo == "puesto" else requisitos
-        d = _dicho(x, texto, 90, _CABE.get(tipo, _CABE["exige"]), recortar=False)
+        d = _dicho(x, texto, 90, "puesto" if tipo == "puesto" else "exige", requisito=True)
         if not d:
             continue
         d = {"c": tipo, **d}
@@ -169,7 +191,7 @@ def comprobar(dicho: dict, partes: list) -> dict:
         "exige": _exige(listas.get("exige", []), partes),
         "examen": [d for d in (_dicho(x, todo, 120) for x in listas.get("examen", [])[:5]) if d],
         "tasa": _euros(dicho.get("tasa"), todo),
-        **{k: _dicho(dicho.get(k), todo, 120, _CABE[k]) for k in ("donde", "siguiente")},
+        **{k: _dicho(dicho.get(k), todo, 120, k) for k in ("donde", "siguiente")},
     }
     return {k: v for k, v in out.items() if v}
 

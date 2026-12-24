@@ -402,12 +402,12 @@ function conEnlaces(t) {
   return t.split(/(https?:\/\/[^\s)]+[^\s).,;]|[\w.+-]+@[\w-]+\.[\w.-]*\w)/).map((x, i) => (i % 2 ? h('a', x.includes('@') && !/^http/.test(x) ? { href: `mailto:${x}` } : { href: x, target: '_blank', rel: 'noopener' }, x) : x));
 }
 // Lo leído en las bases: cada dato se abre y enseña la frase de donde sale. Si no se ha
-// podido decir en corto, la frase sola.
+// podido decir en corto, el principio de la frase.
 const sinHttp = (t) => t.replace(/https?:\/\//g, '').replace(/\/(?=[\s).,;]|$)/g, '');
 function leido(d, t) {
-  const frases = d.f.map((x) => h('q', null, ...conEnlaces(x))), dice = t || d.t;
-  if (!dice) return h('div', null, d.s && h('i', null, `${d.s}: `), ...frases);
-  return h('details', null, h('summary', null, h('span', null, sinHttp(dice), d.s && h('i', null, ` · ${d.s}`))), ...frases);
+  const dice = t || d.t || `«${d.f[0].length > 70 ? `${d.f[0].slice(0, 60).replace(/\s+\S*$/, '')}…` : d.f[0]}»`;
+  return h('details', null, h('summary', null, h('span', null, sinHttp(dice), d.s && h('i', null, ` · ${d.s}`))),
+    ...d.f.map((x) => h('q', null, ...conEnlaces(x))));
 }
 function pintaDetalle(p) {
   const D = $('detalle'), otro = visto !== p;

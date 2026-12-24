@@ -14,7 +14,9 @@ from pathlib import Path
 import pytest
 
 from vigia import clausulas
-from vigia.clausulas import apartados, cita, cuadra, objeto, para_leer, son_bases
+from vigia.clausulas import (
+    apartados, cita, cuadra, deja_fuera, objeto, para_leer, son_bases,
+)
 from vigia.sources._pdf import leer_documento
 
 DATOS = Path(__file__).parent / "datos"
@@ -116,6 +118,9 @@ def test_una_frase_vale_si_esta_tal_cual():
      "cuestionario de ochenta preguntas tipo test, en noventa minutos", False),
     ("2 años de experiencia", "acreditar 2.5 años de experiencia", False),
     ("por internet, en sede.ayto.es", "de forma telemática en https://sede.ayto.es/", True),
+    ("de forma telemática", "exclusivamente por medios electrónicos", True),
+    ("de forma electrónica", "se presentarán telemáticamente", True),
+    ("de forma telemática", "en el registro general", False),
     ("en el registro del ayuntamiento", "de forma telemática en https://sede.ayto.es/", False),
     ("por internet, en otra.es", "de forma telemática en https://sede.ayto.es/", False),
     ("por internet, en https://sede.ayto.es/mala", "de forma telemática en https://sede.ayto.es/",
@@ -132,6 +137,55 @@ def test_una_frase_vale_si_esta_tal_cual():
 ])
 def test_el_dato_no_dice_nada_que_no_diga_su_frase(dato, frase, vale):
     assert cuadra(dato, [frase]) is vale
+
+
+EOI = "Escuelas Oficiales de Idiomas"
+C1C1 = ("Acreditación del perfil lingüístico C1C1 de euskera, bien a través de las pruebas, bien "
+        "mediante la documentación acreditativa o convalidada conforme a la normativa")
+
+
+@pytest.mark.parametrize("dato, frase, falta", [
+    # Los tres que dijo la IA el 24/12/2026: cada uno echaba a quien sí puede.
+    (f"Cuerpo de Profesores de {EOI}",
+     f"Pertenecer al Cuerpo de Catedráticos de {EOI} o al Cuerpo de Profesores de {EOI}", True),
+    ("estudiante universitario de segundo curso", "Haber obtenido una titulación universitaria "
+     "o ser estudiante universitario, como mínimo de segundo curso, al cierre.", True),
+    ("nivel B1 o superior de competencia digital", "Acreditar un nivel B1 o superior de competencia "
+     "digital o, en su defecto, declarar un nivel medio de competencia digital.", True),
+    ("inglés B2", "Acreditar un nivel B2 de inglés, o bien de francés", True),
+    ("máster", "Tener un máster oficial en prevención o ser especialista", True),
+    ("carné de conducir B", "Permiso de conducir de la clase B, C u otra", True),
+    ("chino o inglés B2", "Acreditar un nivel B2 de chino o inglés.", False),
+    ("destino definitivo o provisional", "Tener destino definitivo o provisional en Ceuta", False),
+    # No es otra opción.
+    ("euskera C1", C1C1, False),
+    ("carné de conducir B", "o) Permiso de conducir de la clase B o superior", False),
+    ("especialista en Enfermería del Trabajo",
+     "Título de especialista en Enfermería del Trabajo, o equivalente", False),
+    ("máster", "Estar en posesión de un máster o en condiciones de obtenerlo", False),
+    ("tres años como funcionario", "Tres años como funcionario o funcionaria de carrera", False),
+    ("del Cuerpo de Maestros", "Ser del Cuerpo de Maestros, en la especialidad o "
+     "especialidades de participación, y/o de su escala", False),
+    ("dos años de experiencia a jornada completa", "Dos años de experiencia a jornada completa en "
+     "enseñanza reglada o en enseñanzas equivalentes", False),
+    ("inglés B2", "Acreditar inglés B2 para las plazas de Alberta o de Ontario", False),
+])
+def test_un_dato_no_se_come_la_otra_opcion(dato, frase, falta):
+    assert deja_fuera(dato, [frase]) is falta
+
+
+@pytest.mark.parametrize("sigue, entera", [
+    (" o, en su defecto, francés B2. Se valorará el alemán.", " o, en su defecto, francés B2."),
+    ("; o bien francés B2; y carné B.", "; o bien francés B2"),
+    (", según el art. 5 de la Ley. Otra cosa.", ", según el art. 5 de la Ley."),
+    (". Otra cosa.", "."), (" c) Carné de conducir B.", ""), (" • Carné de conducir B.", ""),
+    (". 3ª Solicitudes.", "."), (". 2.2.2. Para Canadá.", "."), (" 3. Solicitudes.", ""),
+    (" y" + " nada" * 90 + ".", ""), ("", "")])
+def test_la_frase_de_un_requisito_llega_hasta_su_final(sigue, entera):
+    """La IA cortó una justo antes de «o, en su defecto, …»."""
+    frase = "b) Acreditar un nivel B2 de inglés"
+    assert cita(frase, f"a) Ser español. {frase}{sigue}", entera=True) == frase + entera
+    assert cita(frase, f"a) Ser español. {frase}{sigue}") == frase + "." * sigue.startswith(".")
 
 
 def test_un_pdf_sin_sellos_ni_cabeceras_repetidas(monkeypatch):

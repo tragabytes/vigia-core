@@ -9,6 +9,8 @@ from __future__ import annotations
 import dataclasses
 import json
 import re
+import shutil
+import subprocess
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -356,3 +358,41 @@ def test_el_recordatorio_dice_tambien_la_condicion(proceso):
     assert mensaje_claro.recordatorio(rem, p, date(2027, 1, 10))
     assert " ".join(rem.veredicto) == ("🟢 Puedes apuntarte, si tienes carné de conducir B, hasta "
                                        "mañana, 11 de enero (calculado).")
+
+
+# ---------------------------------------------------------------------------
+# La ficha del panel
+# ---------------------------------------------------------------------------
+
+LARGA = ("Acreditar una antigüedad mínima de ocho años en el cuerpo desde el que se participa, "
+         "según consta en https://a.es/bases/.")
+
+
+@pytest.mark.parametrize("dato, texto, dice", [
+    (CARNE, None, "carné de conducir B"),
+    ({"e": 31.1, "f": ["es de 31,10 euros."]}, "31,10 €", "31,10 €"),
+    ({"t": "por internet, en https://a.es/bases/", "f": [LARGA]}, None,
+     "por internet, en a.es/bases"),
+    (_x("idioma", "alemán B2", "plazas en Alemania"), None, "alemán B2 · plazas en Alemania"),
+    # Sin poder decirlo en corto, el principio de la frase.
+    (_x("otro", frase=LARGA), None,
+     "«Acreditar una antigüedad mínima de ocho años en el cuerpo…»"),
+    (_x("otro", frase="Tener destino en Ceuta."), None, "«Tener destino en Ceuta.»"),
+])
+def test_en_la_ficha_cada_dato_ensena_su_frase(dato, texto, dice, tmp_path):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("sin node no se puede ejecutar el panel")
+    js = (Path(procesos.__file__).parent / "panel" / "panel.js").read_text(encoding="utf-8")
+    (enlaces,) = re.findall(r"^function conEnlaces.*?^}", js, re.M | re.S)
+    (leido,) = re.findall(r"^const sinHttp.*?^}", js, re.M | re.S)
+    guion = tmp_path / "ficha.js"
+    guion.write_text(f"""
+const h = (tag, at, ...hijos) => ({{ tag, at, hijos: hijos.flat().filter(Boolean) }});
+const texto = (n) => (typeof n === 'string' ? n : n.hijos.map(texto).join(''));
+{enlaces}
+{leido}
+const n = leido({json.dumps(dato)}, {json.dumps(texto)});
+console.log(JSON.stringify([n.tag, ...n.hijos.map((x) => [x.tag, texto(x)])]));""", "utf-8")
+    salida = subprocess.run([node, str(guion)], capture_output=True, check=True).stdout
+    assert json.loads(salida) == ["details", ["summary", dice], *(["q", f] for f in dato["f"])]

@@ -69,6 +69,27 @@ def test_un_dato_cuya_frase_no_esta_no_sale():
     assert _comprobado(inventado) == {}
 
 
+def test_una_frase_que_habla_de_otra_cosa_no_vale():
+    """La IA dijo que lo siguiente de Donostia saldrá en el boletín, por una frase sobre
+    ampliar las plazas: sus bases lo dejan a las generales."""
+    otra = "se hará público en el Boletín Oficial de Gipuzkoa, y en la página web del Ayuntamiento."
+    suya = ("La publicación de la convocatoria, así como las comunicaciones y notificaciones "
+            "derivadas de la misma, se realizarán conforme a lo dispuesto para cada caso en las "
+            "bases generales")
+    dato = "en el Boletín Oficial de Gipuzkoa y en la página web del Ayuntamiento"
+    d = _comprobado({"siguiente": {"dato": dato, "frases": [otra, suya]}}, "donostia")
+    assert d == {"siguiente": {"f": [suya]}}
+    assert _comprobado({"siguiente": {"dato": dato, "frases": [otra]}}, "donostia") == {}
+    # De qué habla lo dice la frase entera, no el trozo que ha copiado la IA.
+    texto = ("Los recursos se presentarán en el registro. La lista de admitidos, con sus "
+             "causas, se publicará en la web municipal. Las solicitudes, en la sede electrónica.")
+    for k, trozo, vale in (("siguiente", "se publicará en la web municipal", True),
+                           ("donde", "se presentarán en el registro", False),
+                           ("donde", ", en la sede electrónica", True)):
+        d = leer_bases._dicho({"dato": trozo[trozo.index("en "):], "frases": [trozo]}, texto, 120, k)
+        assert bool(d) is vale, trozo
+
+
 def test_un_merito_no_es_un_requisito():
     """Las de Donostia exigen el C1 de euskera; el inglés da puntos."""
     d = _comprobado({"exige": [
@@ -104,14 +125,14 @@ def test_a_un_requisito_no_se_le_quita_nada_detras_de_una_coma():
     """«inglés B2, o francés B2» no es «inglés B2»."""
     frase = "Acreditar un nivel B2 de inglés, o bien del otro idioma de la convocatoria."
     x = {"dato": "inglés B2, o francés B2", "frases": [frase]}
-    assert "t" not in leer_bases._dicho(x, frase, 90, recortar=False)
+    assert "t" not in leer_bases._dicho(x, frase, 90, requisito=True)
 
 
 @pytest.mark.parametrize("tipo, dato, cabe", [
     ("puesto", "funcionario de carrera", True),
     ("puesto", "del Cuerpo de Maestros", True),
-    ("puesto", "Cuerpo de Maestros", False),            # «solo si ya eres Cuerpo de…»
-    ("puesto", "pertenecer al Cuerpo de Maestros", False),
+    ("puesto", "Cuerpo de Maestros", "del Cuerpo de Maestros"),
+    ("puesto", "Pertenecer al Cuerpo de Maestros", "del Cuerpo de Maestros"),
     ("puesto", "en servicio activo", False),
     ("otro", "destino en Ceuta", True),
     ("otro", "tener destino en Ceuta", False),          # «si tienes tener destino…»
@@ -126,19 +147,43 @@ def test_lo_que_no_cabe_en_la_primera_linea_no_se_dice(tipo, dato, cabe):
         "4ª Méritos. Los del anexo."]))
     d = leer_bases.comprobar({"exige": [{"tipo": tipo, "dato": dato, "frases": [frase]}]}, partes)
     (x,) = d["exige"]
-    assert x["f"] == [frase] and ("t" in x) is cabe
+    assert x["f"] == [frase] and x.get("t") == {True: dato, False: None}.get(cabe, cabe)
 
 
 @pytest.mark.parametrize("dato, cabe", [
     ("en la sede electrónica", True), ("telemáticamente en la sede", True),
-    ("De forma telemática, en la sede electrónica", True), ("sede electrónica", False)])
+    ("De forma telemática, en la sede electrónica", True), ("solicitudes en la sede", False)])
 def test_donde_se_pide_tambien_tiene_que_caber(dato, cabe):
-    frase = "Las solicitudes se presentarán de forma telemática en la sede electrónica."
-    partes = apartados("\n".join(["1ª Objeto. Una plaza.", "2ª Requisitos. Los de ley.",
-                                  "3ª Solicitudes. " + frase, "4ª Méritos. Los del anexo."]))
-    for k in ("donde", "siguiente"):
+    for k, que in (("donde", "solicitudes"), ("siguiente", "listas")):
+        frase = f"Las {que} se presentarán de forma telemática en la sede electrónica."
+        partes = apartados("\n".join(["1ª Objeto. Una plaza.", "2ª Requisitos. Los de ley.",
+                                      "3ª Solicitudes. " + frase, "4ª Méritos. Los del anexo."]))
         d = leer_bases.comprobar({k: {"dato": dato, "frases": [frase]}}, partes)[k]
         assert ("t" in d) is (cabe and (k == "donde" or dato.startswith("en")))
+
+
+def test_lo_que_solo_le_falta_la_preposicion_se_la_pone_el_programa():
+    """Haiku contesta tres de cada cuatro veces «sede electrónica del MEFD, …»."""
+    frase = ("Las solicitudes, en la sede electrónica del MEFD, aplicación Profex 2, o en el "
+             "Registro General, y las listas, en su página web")
+    for dato, k, sale in (
+            ("sede electrónica del MEFD, aplicación Profex 2", "donde",
+             "en la sede electrónica del MEFD, aplicación Profex 2"),
+            ("Registro General", "donde", "en el Registro General"),
+            ("página web", "siguiente", "en la página web")):
+        assert leer_bases._dicho({"dato": dato, "frases": [frase]}, frase, 120, k)["t"] == sale
+
+
+def test_si_hay_otra_opcion_se_ensena_la_frase_entera():
+    """Decir «solo si ya eres del Cuerpo de Profesores» echaría a los catedráticos."""
+    una = "Ser del Cuerpo de Profesores"
+    entera = una + " o, en su defecto, del Cuerpo de Catedráticos."
+    partes = apartados("\n".join(["1ª Objeto. Un concurso.", "2ª Requisitos. " + entera,
+                                  "3ª Solicitudes. En la sede.", "4ª Méritos. Los del anexo."]))
+    for dato, t in (("del Cuerpo de Profesores", None), (
+            "del Cuerpo de Profesores o del Cuerpo de Catedráticos",) * 2):
+        d = leer_bases.comprobar({"exige": [{"tipo": "puesto", "dato": dato, "frases": [una]}]}, partes)
+        assert d["exige"] == [{"c": "puesto", **({"t": t} if t else {}), "f": [entera]}]
 
 
 VISITANTES = [

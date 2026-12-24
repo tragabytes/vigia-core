@@ -202,8 +202,17 @@ def _llano(texto: str) -> str:
     return texto.translate(_IGUALES).lower()
 
 
-def cita(frase: object, texto: str) -> Optional[str]:
-    """La frase tal como está en el texto, o None si no está."""
+# Donde acaba una frase: un punto y otra detrás, o lo siguiente de la lista («b)», «3.»,
+# «4ª»). «Según el art. 5 de la Ley» sigue.
+_PUNTO = r"(?:[a-zñ]\)|\d{1,2}(?:\.\d{1,2})*[ªº.)]+(?=\s)|[•·▪●])"
+_FIN_RE = re.compile(rf"\.(?=\s*$|\s+(?:[\"«(]?[A-ZÁÉÍÓÚÑ–—-]|{_PUNTO}))"
+                     rf"|;(?!\s+[ou]\b(?!\)))|(?=\s{_PUNTO})")
+
+
+def cita(frase: object, texto: str, entera: bool = False, habla_de: str = "") -> Optional[str]:
+    """La frase tal como está en el texto, o None si no está. `entera`: hasta su final,
+    aunque la IA la haya cortado justo antes de «o, en su defecto, …». `habla_de`: lo que
+    tiene que nombrar, aunque sea en la parte que la IA no ha copiado."""
     if not isinstance(frase, str):
         return None
     buscada = _llano(_en_una_linea(frase)).strip(" \"'-.…")
@@ -215,6 +224,15 @@ def cita(frase: object, texto: str) -> Optional[str]:
     if donde < 0:
         return None
     fin = donde + len(buscada)
+    acaba = _FIN_RE.search(una, fin)
+    acaba = acaba.start() if acaba and acaba.start() - fin <= 300 else fin
+    if habla_de:
+        desde = max(0, donde - 600)
+        empieza = max((m.end() for m in _FIN_RE.finditer(una, desde, donde)), default=desde)
+        if not re.search(habla_de, normalize(una[empieza:acaba])):
+            return None
+    if entera:
+        fin = acaba
     return una[donde:fin + (una[fin:fin + 1] == ".")]
 
 
@@ -238,7 +256,7 @@ def _en_letra(n: int) -> str:
 # Lo mismo con otras palabras: en las bases, «permiso de conducir», «de forma telemática»
 # y «respuestas alternativas».
 _OTRA_FORMA = {"carne": "permiso de conduc", "inter": r"telematic|electronic|https?\b|\bwww\b",
-               "opcio": "alternativ"}
+               "telem": "electronic", "elect": "telematic", "opcio": "alternativ"}
 _SIGLAS = {"BOE": "boletin oficial del estado", "BOCM": "boletin oficial de la comunidad de madrid"}
 _ENLAZAN = set("sobre segun hasta mediante durante traves forma medios".split())
 _DIRECCION_RE = re.compile(r"(?:[\w-]+\.)+[a-z]{2,}\b[^\s,;()«»\"]*", re.I)
@@ -264,3 +282,35 @@ def cuadra(dato: str, citas: list) -> bool:
     return all(p[:5] in plano or (p[:5] in _OTRA_FORMA and re.search(_OTRA_FORMA[p[:5]], plano))
                for p in palabras if len(p) >= 5 and p.isalpha() and p not in _ENLAZAN
                and p not in _LETRA)
+
+
+# Una «o» que no da otra opción: «B1 o superior», «o equivalente», «dos o más», «o en
+# condiciones de obtenerlo», «funcionario o funcionaria», «y/o».
+_NO_ES_OPCION_RE = re.compile(
+    r"\by o\b|\b[ou] (?:superior|mas|vari[oa]s|(?:su |titulo |certificado )?equivalente|homologad\w*"
+    r"|(?:estar |reunir |cumplir )?(?:en |las )?condiciones)\b|\b(\w{4})\w* [ou] (?:\w{2,3} )?\1")
+# A partir de aquí ya no se dice qué piden, sino cómo se demuestra o para qué.
+_COMO_RE = re.compile(
+    r"\b(?:bien|mediante|conforme|segun|siempre|salvo|excepto|cuando|expedid\w*|a traves|de acuerdo"
+    r"|de conformidad|al cierre|a la fecha|antes de|para (?:el|la|los|las))\b.*")
+
+
+def _opciones(plano: str) -> int:
+    return len(re.findall(r"(?<= )[ou] ", _NO_ES_OPCION_RE.sub(" ", plano)))
+
+
+def deja_fuera(dato: str, citas: list) -> bool:
+    """¿Da alguna frase otra opción que el dato calla? «Del Cuerpo de Profesores» no vale
+    si pone «de Catedráticos o de Profesores»: echaría a quien sí puede. Ante la duda, sí:
+    entonces no se dice en corto y se enseña la frase."""
+    suyas = {p[:5] for p in _plano(dato).split() if len(p) > 3 or re.fullmatch(r"[a-d]\d?", p)}
+    for c in citas:
+        palabras = _plano(re.sub(r"(?:^|\s)[a-zñ]\)\s", " ", c)).split()
+        n = max((i for i, p in enumerate(palabras) if p[:5] in suyas), default=-1) + 1
+        cola = _COMO_RE.sub("", " ".join(palabras[n:]))
+        # «…en enseñanza reglada o en otras equivalentes»: opciones de dentro del dato.
+        if palabras[n:] and palabras[n] in ("en", "de", "del", "con", "por", "para"):
+            cola = re.sub(rf"\b[ou] {palabras[n]}\b", palabras[n], cola)
+        if _opciones(f" {' '.join(palabras[:n])} {cola} ") > _opciones(_plano(dato)):
+            return True
+    return False
