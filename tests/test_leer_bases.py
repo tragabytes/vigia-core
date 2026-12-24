@@ -400,6 +400,22 @@ def test_si_la_web_del_anuncio_no_contesta_se_dice_cual_es_y_se_repite(base, ia)
     assert d["url"] == "https://sede.es/empleo" and d["motivo"] == bases.NO_ABRE
 
 
+def test_unas_bases_raras_no_cortan_las_demas(base, ia, monkeypatch):
+    """Se leen de la más nueva a la más vieja: la que fallara dejaría sin leer, cada día,
+    todas las de detrás."""
+    bien = leer_bases.cierre_segun_texto
+
+    def cierre(texto, fuente, dia):
+        return bien(texto, fuente, dia) if dia.day != 23 else date(2026, 2, 31)
+    monkeypatch.setattr(leer_bases, "cierre_segun_texto", cierre)
+    base.save(_plaza(1))
+    base.save(_plaza(2, 23, organismo="Ayuntamiento de Getafe",
+                     titulo="Getafe. Proceso selectivo para una plaza de Enfermero/a"))
+    assert leer_bases.completar(base, HOY) == 1
+    assert {d["del"][-2:]: d.get("motivo") for d in base.get_bases().values()} == {
+        "22": None, "23": leer_bases.HOY_NO}
+
+
 def test_otro_anuncio_de_lo_mismo_se_lee_y_si_no_lleva_a_ninguna_vale_lo_leido(base, ia):
     base.save(_plaza(1, 1))
     leer_bases.completar(base, HOY)

@@ -224,31 +224,27 @@ def leer(cliente, modelo: str, item, uso: dict) -> dict:
     out: dict = {"de": item.id_hash, "del": item.fecha.isoformat()}
     try:
         b = bases.buscar(item)
+        if b.url:
+            out["url"] = b.url
+        if not b.texto:
+            return {**out, "motivo": b.motivo, **({"falta": True} if b.falta else {})}
+        partes = apartados(b.texto)
+        texto = para_leer(partes)
+        # Un anuncio que solo corrige otro: su plazo, si abre uno nuevo, manda.
+        pide = porque.marcas_de(item).get("pide") or item.deadline_inscripcion
+        if not (b.corrige and pide):
+            cierre = cierre_segun_texto(" ".join(texto.split()), item.source,
+                                        b.corrige or item.fecha)
+            if cierre:
+                out["cierre"] = cierre.isoformat()
+        otras = bases.generales(b.texto[:b.texto.find(partes[-1].texto[-40:])])
+        if otras:
+            out["generales"] = otras
+        out["datos"] = comprobar(_preguntar(cliente, modelo, texto, uso), partes)
     except bases.Rechazo as exc:
         logger.info("bases: %s", exc)
         return {**out, "motivo": bases.NO_ABRE}
-    except Exception as exc:  # la red, o una web que ha cambiado
-        logger.warning("bases: sin buscar las de %s: %s", item.url, str(exc)[:200])
-        return {**out, "motivo": HOY_NO, "falta": True}
-    if b.url:
-        out["url"] = b.url
-    if not b.texto:
-        return {**out, "motivo": b.motivo, **({"falta": True} if b.falta else {})}
-    partes = apartados(b.texto)
-    texto = para_leer(partes)
-    # Un anuncio que solo corrige otro: su plazo, si abre uno nuevo, manda.
-    pide = porque.marcas_de(item).get("pide") or item.deadline_inscripcion
-    if not (b.corrige and pide):
-        cierre = cierre_segun_texto(" ".join(texto.split()), item.source,
-                                    b.corrige or item.fecha)
-        if cierre:
-            out["cierre"] = cierre.isoformat()
-    otras = bases.generales(b.texto[:b.texto.find(partes[-1].texto[-40:])])
-    if otras:
-        out["generales"] = otras
-    try:
-        out["datos"] = comprobar(_preguntar(cliente, modelo, texto, uso), partes)
-    except Exception as exc:
+    except Exception as exc:  # la red, la IA, o una web que ha cambiado
         logger.warning("bases: sin leer las de %s: %s", item.url, str(exc)[:200])
         return {**out, "motivo": HOY_NO, "falta": True}
     return out
