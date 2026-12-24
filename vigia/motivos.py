@@ -202,11 +202,12 @@ def _dicho(cita: dict) -> str:
 
 def _motivo(item, cita: Optional[dict], nueva: bool = False):
     """El que declara el perfil: para esas palabras o, si no las hay, para su fuente. Con
-    `nueva`, el de una regla más nueva que el anuncio."""
+    `nueva`, el de una regla más nueva que el anuncio y que ya estaba cuando se vio."""
     dice = _dicho(cita) if cita else ""
     es_de = min(item.fecha.isoformat(), porque.marcas_de(item).get("pide") or "9999")
     for m in get_active_profile().motivos:
-        if bool(m.desde) == nueva and (not nueva or es_de < m.desde) and (
+        if bool(m.desde) == nueva and (
+                not nueva or es_de < m.desde <= item.first_seen_at.date().isoformat()) and (
                 re.search(m.patron, normalize(dice)) if m.patron
                 else m.fuente == item.source and not (dice and palabras(dice))):
             return m

@@ -158,6 +158,7 @@ Tres frases, siempre las mismas y en el mismo orden: **Porque…**, **Hoy…**, 
 
 1. **Qué se construye**: H1, H2 y la A, y la B después a prueba. *Laureano, 23/12/2026: «A, luego B».*
 2. **Lo que ya estaba cerrado la primera vez que se ve** (Las Rozas): una línea al final, lo recomendado. *Laureano, 23/12/2026: «Publícala», con los avisos delante.* Las otras dos opciones eran un aviso normal en gris, como en las maquetas, o no mandarlo.
+3. **El clic más en las webs de los ayuntamientos** (R-012): medido el 24/12 y no construido. De 54 anuncios, serviría en 3, y no habría mejorado ninguno de los avisos que ha recibido ella. *Lo decide Laureano (D132).*
 
 ## Supuestos
 

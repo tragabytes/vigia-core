@@ -327,11 +327,12 @@ def test_un_portal_de_un_solo_tema_se_explica_por_el_portal(con_perfil):
 
 
 def test_la_regla_nueva_solo_explica_lo_que_ya_estaba():
-    """«Desde el 22 de diciembre miro también sin especialidad», en algo publicado ese día o
-    que sí nombra la especialidad, no explica nada."""
+    """«Desde el 22 de diciembre miro también sin especialidad», en algo publicado ese día,
+    que sí nombra la especialidad o que ya se había visto en mayo (la UAM), no explica nada."""
     frase = "desde el 22 de diciembre miro también sin especialidad"
     assert frase in _por_que(_item(dia="2026-06-01", visto="2026-12-23"))["p"]
     assert frase not in _por_que(_item(dia="2026-12-22"))["p"]
+    assert frase not in _por_que(_item(dia="2026-05-24"))["p"]
     assert frase not in _por_que(_item("Una plaza de Enfermero/a de Empresa", dia="2026-06-01"))["p"]
 
 

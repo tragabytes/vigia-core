@@ -20,46 +20,45 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R39): [`plan.md`]
 - **Al publicar**, unos 10 minutos (la caché de GitHub Pages) un panel abierto de antes puede enseñar datos viejos. Se arregla al recargar.
 
 ## 2 · Las bases (H2)
-**Publicada el 24/12 en la v0.25.0**, después de que Laureano la revisara («Adelante con todo»). Lo decidido, D131-D140.
-- [x] Guardar como prueba las bases de San Fernando, Donostia y EGOA
-- [x] La fecha exacta de las subvenciones: **publicada en la v0.24.2** (D130)
-- [x] Test: qué direcciones se pueden abrir y cuáles no; ante un rechazo, no se insiste (R35)
-- [x] Test: con las dos plazas de San Fernando delante, elige la de relevo; si dudara, ninguna (R30)
-- [x] `vigia/bases.py`: encontrarlas en el anuncio, en la dirección que escribe, en Convoca, en la ficha de la subvención y en el boletín citado (BOCM y Gipuzkoa, y el BOE si corrige una convocatoria suya; del resto, decir cuál, número y fecha). `vigia/clausulas.py`: quedarse con sus cláusulas
-- [x] `vigia/leer_bases.py`: la IA señala, el programa comprueba. Test: un dato cuya frase no está, o está fuera de requisitos, no sale (R33, R34)
-- [x] Primera línea con la condición; tasa, dónde se pide, examen y dónde saldrá lo siguiente, en la ficha, cada dato con su frase
-- [x] Si no se han podido leer, lo dice con el motivo y el enlace; también si remiten a otras bases (R39)
-- [x] Medir el coste real: 3,1 céntimos de dólar por convocatoria en enfermería y 0,3 en docencia
-- [x] Probar las bases de Ceuta y las de docencia
-- [x] **Parar y validar**: Laureano revisa los datos de las 8, [cada uno al lado de su frase](https://claude.ai/artifact/Mt8Zp9A16XqL93H3Mqo4MJ). La ficha, en la [copia del panel](https://claude.ai/artifact/7mgJPAvkUbG44RZjPB9emu), ya con las bases
+**Publicada el 24/12 en la v0.25.0**, después de que Laureano revisara [cada dato al lado de su frase](https://claude.ai/artifact/Mt8Zp9A16XqL93H3Mqo4MJ) («Adelante con todo»). Sus 12 tareas, cerradas (R30, R33-R35, R39). Lo decidido, D131-D140.
 
 **Medido** el 24/12 con la IA real y los datos de producción, cinco ensayos:
 - **Enfermería, 6 leídas de 8** (E-002 pedía 6). Getafe solo publica un extracto en el BOCM y su sede no abre; las de Ceuta salen en su boletín. Las dos dicen dónde están. **Docencia, 8 de 11**: faltan Navarra (no abre), la Generalitat Valenciana (su boletín) y Castilla y León (no dice dónde).
+- **Coste**: 3,1 céntimos de dólar por convocatoria en enfermería y 0,3 en docencia.
 - **Cuatro avisos cambian de color**, los cuatro de verde a gris: la Orden 585 de Sanidad, el acceso a catedráticos de Madrid, el panel de expertos de las Escuelas de Idiomas y el de Melilla del 24/12 eran solo para funcionarios. Donostia dice el euskera y San Fernando el carné. Cádiz cerraba el 31 de julio, no el 1 de agosto.
-- 1175 pruebas en verde en Python 3.9 y 3.12, sin tocar las que había antes de esta fase, y las de los dos bots.
 
 **Lo que no estaba previsto:**
 - **La IA copia bien las frases y falla en el dato**: calla una opción («… o de Catedráticos»), toma por requisito lo que libra de otro (un máster, en China) o clasifica lo mismo de dos formas en dos ensayos. Lo que no cuadra con su frase no se dice en corto: se enseña la frase (D133, D134).
-- **Casi ningún ayuntamiento publica las bases en el BOCM**: el anuncio manda a su web, a la portada de empleo. Llegar a ellas es un clic más que el R-012 no permite. Lo decide Laureano (D132).
+- **Casi ningún ayuntamiento publica las bases en el BOCM**: el anuncio manda a la portada de empleo de su web. El clic más está medido y no construido (D132).
 - **El BOCM no contesta muchos días desde GitHub**: entonces se dice en qué boletín están y se repite al día siguiente, hasta cinco (D137).
-- Los PDF traen sellos girados, números de página en mitad de las frases y direcciones cortadas con «...».
 
 **Visto de paso, sin hacer:**
 - Si una convocatoria cambia su plazo, los recordatorios ya enviados con el de antes tapan los del nuevo. Con las subvenciones ya está resuelto (D130); en lo demás, no.
 - En docencia, los concursos de traslados de Madrid y de Castilla y León se juntan en uno (cerrados en noviembre).
-- ~~El BOCM puede pasar días sin leerse y el panel decir que sí.~~ Hecho (D141).
+- ~~El BOCM puede pasar días sin leerse y el panel decir que sí.~~ Hecho (D141), sin publicar.
 
 ## 3 · El porqué en el panel (H3, propuesta A)
-- [ ] Las tres frases, con los motivos del perfil leídos al usarlos (R14, R18, R21). Test con los dos perfiles
-- [ ] Las citas. Test: todo lo entrecomillado está en el original. Test: página con varias convocatorias, sin cita (R4)
-- [ ] Las frases en la tabla `porques` (ya existe, de la fase 1) y su salida en `procesos.json`. Test: nada de quien recibe los avisos (R24)
-- [ ] La escena: la luz, las palabras encendidas, lo no leído en ámbar; un toque la completa
-- [ ] Lector de pantalla y «reducir movimiento»
-- [ ] «No me cuadra», con el mensaje escrito
-- [ ] «Acaba de salir, la estoy trayendo», con reintento (R6)
-- [ ] En un ordenador sale una barra de desplazamiento bajo el radar: la aguja se sale de su cuadro (viene de la spec 005)
-- [ ] Probarlo a 320, 360, 390, 430 y 1280 px, en los dos bots
+Construida el 24/12, **sin publicar hasta que Laureano la vea**. Lo decidido, D142-D144.
+- [x] Las tres frases, con los motivos del perfil leídos al usarlos (R14, R18, R21). Test con los dos perfiles
+- [x] Las citas. Tests: todo lo entrecomillado está en el original; de una página con varias convocatorias, nada (R4)
+- [x] Las citas, guardadas; las frases, en `procesos.json`. Test: nada de quien recibe los avisos (R24)
+- [x] La escena: la luz, las palabras encendidas, lo no leído en ámbar; un toque la completa
+- [x] Lector de pantalla y «reducir movimiento»
+- [x] «No me cuadra», con el mensaje escrito
+- [x] Una convocatoria que acaba de salir se abre sola en cuanto llega, con reintento durante tres minutos (R6)
+- [x] La barra de desplazamiento bajo el radar (viene de la spec 005)
+- [x] Probado a 320, 360, 390, 430 y 1280 px, en los dos bots: las 335 convocatorias, una a una, caben
 - [ ] **Parar y validar**: Laureano lo mira en su teléfono
+
+**Medido**: las cuatro respuestas de las maquetas salen con sus palabras (E-003). Los datos pasan de 8 a 9 KB en enfermería y de 38 a 41 en docencia. Dibujar la escena cuesta menos de 1 ms de cada 33. **Sin probar**: un teléfono de verdad y «No me cuadra» en Telegram.
+
+**Lo que no estaba previsto:**
+- **Las citas tienen tabla propia** (`citas`), y no van en `porques`: esa se reescribe al volver a contar un plazo, y las habría borrado.
+- **El texto de un anuncio no se guardaba**: los del BOE y el BOCM que siguen vivos se abren una vez más (D143). Las Rozas da sus citas al leer su tabla.
+- **La escena lleva encima de qué convocatoria es**: en la maqueta no estaba, y desde un enlace no se sabía.
+- Las citas son de 75 letras: con más, la hoja no cabía en el teléfono sin desplazarla.
+- El rótulo dice «Las bases» sin la página del PDF: no se guarda en cuál estaba cada frase.
+- **Tres fallos al releer las respuestas de verdad**, los tres con test: una página vacía o de error se daba por leída para siempre; la que nace ya cerrada (3 de 432 en docencia) no se encontraba al tocar su aviso; y a una vista en mayo se le decía que era por la regla del 22 de diciembre.
 
 ## 4 · El porqué en el chat (H3, propuesta A)
 - [ ] Cita desplegable y enlace a la prueba; `_plain` la limpia (R16); en los reenvíos, «Ese día» (R15)
