@@ -55,7 +55,7 @@ _GENERICO_RE = re.compile(
     r"^(?:(?:Excmo\. )?Ayuntamiento|Universidad|Comunidad(?: Autónoma)?|Ciudad Autónoma|"
     r"Conseller?[ií]a|Ministerio|Departamento|Dirección General|Secretaría de Estado|"
     r"Department)(?: de la| de los| del| de| of)? ")
-_OFERTAS = ("ele", "privada", "temporal")
+OFERTAS = ("ele", "privada", "temporal")
 
 
 def _plano(texto: Optional[str]) -> str:
@@ -271,7 +271,7 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
         return None
     ultimo = grupo[-1]
     tipo_ia = _mas_comun([i.process_type for i in grupo]) or "otro"
-    publico = tipo_ia not in _OFERTAS
+    publico = tipo_ia not in OFERTAS
     cerrada = next((porque.marcas_de(i) for i in reversed(grupo) if porque.marcas_de(i)),
                    {}).get("cerrada", False)
     # Solo las ofertas de empresas y colegios. Un proceso público sigue vivo con
@@ -390,6 +390,8 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
         sin_leer, por_que_no = {"t": "puede que estén aquí", "u": bases}, ""
     inscripcion = next(
         (_http(i.url_inscripcion) for i in reversed(grupo) if _http(i.url_inscripcion)), None)
+    # En una oferta no hay bases: si es la misma dirección, es la de apuntarse.
+    repetida = inscripcion == url or (publico and inscripcion == bases)
     requisitos = next((i.requisitos_clave for i in reversed(grupo) if i.requisitos_clave), [])
     # Qué hacer, con para quién es, en los días en que se puede hacer.
     fechas = {t["f"] for t in dice if "f" in t}
@@ -441,7 +443,7 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
         "sigue": SIGUIENTE.get(fase) if tipo_ia == "oposicion" and not oep else None,
         "url": _http(url),
         "bases": bases if bases != url else None,
-        "inscripcion": inscripcion if inscripcion not in (url, bases) else None,
+        "inscripcion": None if repetida else inscripcion,
         "pasos": [{k: v for k, v in x.items() if v} for x in reversed(pasos)],
     }
     return {k: v for k, v in p.items() if v not in (None, [], {}, "", False)}

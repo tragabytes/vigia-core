@@ -108,3 +108,12 @@ def test_el_primer_cambio_de_una_pagina_conocida_no_parece_nuevo(mensaje):
     m = mensaje(_item("boe", "Plaza [snapshot 798aa39c13]", "https://www.boe.es/1",
                       extra={"detected_by": "detail_watcher"}))
     assert "🟡" in m and "ha cambiado" in m and "🟢" not in m
+
+
+@pytest.mark.parametrize("tipo, texto", [("ele", "Inscripción"), ("oposicion", "Bases")])
+def test_en_una_oferta_el_enlace_repetido_es_el_de_inscripcion(mensaje, tipo, texto):
+    """Lo mismo que en el panel (`test_procesos.py`)."""
+    web = "https://x.es/empleo"
+    m = mensaje(_item("boe", "Profesor/a de español", "https://www.boe.es/1", process_type=tipo,
+                      url_inscripcion=web, url_bases=web))
+    assert f'<a href="{web}">{texto}</a>' in m and m.count(web) == 1

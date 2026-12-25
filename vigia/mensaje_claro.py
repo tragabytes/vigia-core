@@ -25,6 +25,7 @@ from typing import Optional
 from vigia import motivos
 from vigia import notifier as n
 from vigia import porque
+from vigia import procesos
 from vigia.config import normalize
 from vigia.profile import get_active_profile
 from vigia.storage import Item
@@ -173,6 +174,8 @@ def bloque(nombre: Optional[str], grupo: list[Item], today: date) -> list[str]:
 
 def _enlaces(grupo: list[Item], bases: Optional[str]) -> str:
     e, item = n._escape, grupo[0]
+    if item.process_type in procesos.OFERTAS and bases == item.url_inscripcion:
+        bases = None  # como en el panel: es la dirección para apuntarse
     enlaces: dict = {item.url: _fuente(item)}
     # Bases e inscripción, solo las del principal: las demás del grupo pueden ser
     # de otra administración.
