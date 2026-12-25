@@ -291,3 +291,21 @@ def test_cada_ficha_se_escribe_una_vez_y_un_fallo_no_para_las_demas(tmp_path, mo
     vivos, _ = procesos.procesos(s, HOY)
     assert {p["titulo"] for p in vivos} == {"Corta", "Mala"}
     s.close()
+
+
+# --- enlaces --------------------------------------------------------------
+
+@pytest.mark.parametrize("tipo, bases, sale", [
+    ("ele", "https://x.es/empleo", ("https://x.es/empleo", "https://x.es/empleo")),
+    ("privada", "https://x.es/empleo", ("https://x.es/empleo", "https://x.es/empleo")),
+    ("ele", "https://x.es/bases", ("https://x.es/empleo", "https://x.es/bases")),
+    ("oposicion", "https://x.es/empleo", (None, "https://x.es/empleo")),
+])
+def test_en_una_oferta_el_enlace_repetido_es_el_de_apuntarse(tipo, bases, sale):
+    """El 25/12/2026, en ocho ofertas abiertas de TodoELE la dirección para apuntarse salía
+    como «Bases», y su ficha no tenía «Inscribirme». Con las dos, el panel solo enseña esa.
+    En una convocatoria oficial sí son las bases: la de la Generalitat Valenciana lleva a un
+    índice de seis procesos."""
+    p = procesos.montar([_item("Profesor/a de español", "https://todoele.net/1", process_type=tipo,
+                               url_inscripcion="https://x.es/empleo", url_bases=bases)])
+    assert (p.get("inscripcion"), p.get("bases")) == sale
