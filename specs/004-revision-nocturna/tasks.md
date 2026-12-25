@@ -16,7 +16,7 @@ Spec: [`spec.md`](spec.md).
 
 ## F · Averías largas (v0.19.0)
 - [x] Racha de días sin leer por fuente, en la base y en el dashboard; issue asignada a los 3 días
-- [ ] Primera avería real: llega el correo de GitHub
+- [ ] Primera avería real: llega el correo de GitHub. El 25/12 se abrió la [#76 de enfermería](https://github.com/tragabytes/vigia-enfermeria/issues/76) (el ISCIII, tres días), asignada a Laureano, y GitHub se la notificó; falta saber si le llegó el correo
 - [x] La issue de salud, solo a los 3 días seguidos y sin contar el probe si ese día se leyó algo (v0.21.0, D99)
 - [x] Primer daily con v0.21.0: las issues #58 (enfermería) y #64 (docencia) se cierran solas (22/12, a las 15:39 y 15:23 UTC)
 
@@ -37,4 +37,4 @@ Spec: [`spec.md`](spec.md).
 - [x] v0.20.0 (D93-D98): núcleo #79, docencia #65 y enfermería #64 fusionados
 - [x] v0.21.0 (D99-D108): publicada en el núcleo y en los dos bots el 22/12, sin esperar a los dailies
 - [x] Leer los dailies del 23/12 (runs 51281687293 y 51282529570, los dos bien; resultado en `RELEVO.md`)
-- [ ] Daily del 24/12 con la v0.23.0: las 18 ofertas de TES, con su plazo en el panel (D121, D122)
+- [x] Daily del 24/12 con la v0.23.0: las 18 ofertas de TES, con su plazo en el panel (D121, D122). Comprobadas las 18 el 25/12
