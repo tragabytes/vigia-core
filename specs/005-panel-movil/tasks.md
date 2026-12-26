@@ -32,7 +32,7 @@ Spec: [`spec.md`](spec.md) · Plan, pérdidas y revisión: [`plan.md`](plan.md).
 - [x] Direcciones por pantalla y botón «atrás» (R13); desplazamiento sobre el radar (R14); de 320 px a escritorio (R15)
 - [x] Teléfonos bajos (Safari con sus barras): tarjeta y botón a la vista (v0.22.1)
 - [x] Texto tecleado en 1,2 s como mucho (R16)
-- [ ] Pruebas automáticas en el CI del núcleo: cinco anchos, tres días tipo, «reducir movimiento»
+- [x] Pruebas automáticas en el CI del núcleo: cinco anchos, tres días tipo, «reducir movimiento» (26/12, D154-D155)
 - [x] Las mismas pruebas, a mano, con el navegador emulando el teléfono
 - [ ] Probado en un teléfono real
 
