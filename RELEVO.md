@@ -17,9 +17,12 @@ Lee, por este orden:
 - **Jueves 31/12**: una semana de «¿Por qué me llega?». ¿Ha tenido que preguntar por algún aviso? Con esa respuesta se decide la fase 5 de la [spec 006](specs/006-por-que-me-llega/tasks.md).
 - **Hacia el miércoles 30/12** cierra la plaza de enfermería de [Alcobendas](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-25140). El bot no la avisa: es anterior al cambio del 22/12.
 - **Esperan a Laureano**: la clave de InfoJobs, y probar el panel en su teléfono.
-- **Propuesto el 26/12 y sin contestar**, por si quiere seguir por ahí:
-  - Las pruebas automáticas del panel en el CI (en la [spec 005](specs/005-panel-movil/tasks.md)). El panel se quedó en negro en algunos navegadores del 22 al 24/12 sin que nada avisara.
-  - Que el correo de una avería diga en el asunto qué fuente es («El ISCIII lleva 3 días sin leerse»). Hoy dice «Fuentes averiadas (1)» y dentro solo «Assigned #76»: es el título de la incidencia, `_TITLE` en `health_alert.py`.
+- **La próxima vez que una fuente se averíe** (o el mismo lunes, si el ISCIII sigue sin leerse): que el título de la incidencia diga cuál es. Con los datos del 25/12, el ensayo da «🔴 ISCIII lleva 3 días sin leerse».
+
+**Publicado el 26/12: v0.27.3** (D154-D157), en los dos bots, pedido por Laureano («Ve hasta el final con todo ello»): núcleo [#108](https://github.com/tragabytes/vigia-core/pull/108), [docencia #83](https://github.com/tragabytes/vigia-docencia/pull/83) y [enfermería #78](https://github.com/tragabytes/vigia-enfermeria/pull/78). Ni el panel ni los avisos cambian.
+- **El núcleo ya tiene pruebas automáticas en cada PR** (`tests.yml`, unos dos minutos): la suite en Python 3.9 y el panel abierto en un navegador de verdad. Vuelto a poner a propósito el fallo del 22/12, lo detectan. No cubren Safari ni un teléfono real.
+- **El correo de una avería dice en el asunto qué fuente es.**
+- **Los tests ya no salen a internet**: algunos pedían páginas de verdad, y desde GitHub se quedaban colgados.
 
 **Dailies de respaldo del 25/12 por la tarde, leídos el 26/12: bien los dos** (docencia [51805670716](https://github.com/tragabytes/vigia-docencia/actions/runs/51805670716), enfermería [51806940681](https://github.com/tragabytes/vigia-enfermeria/actions/runs/51806940681)).
 - **Docencia**: dos ofertas nuevas de TodoELE, Casablanca (13/1) y Texas (15/1), las primeras desde la v0.27.1. **Sus enlaces para apuntarse están enteros y abren**, aunque TodoELE los escribe recortados. Las diez fuentes, sin errores.
