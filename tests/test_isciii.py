@@ -173,3 +173,14 @@ def test_fetch_sin_fecha_extraible_cae_a_today(monkeypatch):
     with patch("vigia.sources.isciii.requests.get", return_value=_resp(html)):
         items = src.fetch(_date(2026, 1, 1))
     assert items[0].date == _date(2026, 4, 28)
+
+
+def test_isciii_esta_registrada_pero_no_activa():
+    """Desde el 23/12/2026 su web rechaza a GitHub, desde donde lee el bot, y
+    Laureano la desactivó (26/12). Reactivarla sin mirarlo antes vuelve a abrir una
+    avería que no se puede arreglar. El lector se queda, por si vuelve a dejar entrar;
+    lo que publique en el BOE lo cubre `test_organism_coverage.py`."""
+    from vigia._default_profile import DEFAULT
+
+    assert "isciii" not in DEFAULT.sources_enabled
+    assert "isciii" in DEFAULT.extra_sources
