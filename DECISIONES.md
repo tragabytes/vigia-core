@@ -388,3 +388,12 @@ Laureano: «Sí, empieza por las pruebas del panel y el correo de avería. Ve ha
 | D155 | **Las pruebas del panel abren un solo navegador, Chromium** | Es el motor de Chrome y Edge, y con él se reproduce el fallo del 22/12: vuelto a poner a propósito, las pruebas lo detectan. Safari no queda cubierto | Añadir otro en `navegador`, en `test_panel_en_navegador.py`, y en `tests.yml` |
 | D156 | **El asunto del correo dice qué fuente es**: «ISCIII lleva 3 días sin leerse». Si son varias, «Aena e ISCIII llevan días fallando», y desde la cuarta, cuántas más. Si faltan boletines sueltos, «BOCM: 2 boletines sin leer» | Sin «el» delante, como ya lo dice el panel: con «Ficha de la Comunidad» o «Universidad» no cuadraría. En el BOCM, «sin leerse» sería mentira: se lee, y falta un número | `_titulo` en `health_alert.py` |
 | D157 | **Los tests no salen a internet**: la red va cortada en todos | Ocho ficheros de pruebas pedían de verdad páginas del BOE, el BOCM y cuatro universidades, y llamaban a la API de Claude con una clave falsa. Aquí contestaban y no se notaba; desde GitHub, el CI se quedó colgado más de diez minutos. Cortada, pasan los mismos | `_sin_internet` en `tests/conftest.py` |
+
+## 26/12: el ISCIII, desactivado en enfermería (v0.27.4)
+
+Laureano: «Desactívalo». Su web rechaza a GitHub desde el 23/12 por la tarde, y desde un ordenador normal abre. No se fuerza.
+
+| # | Qué | Por qué | Cómo se deshace |
+|---|---|---|---|
+| D158 | **El ISCIII sale de las fuentes activas, y su lector se queda** (como Workday, D63) | Desde abril no ha dado ningún aviso, y lo que publica en el BOE llega por el BOE. **Lo que se pierde**: si abre una bolsa y solo la anuncia en su web, el bot no se entera | Volver a poner `"isciii"` en `_SOURCES_ENABLED` de `_default_profile.py`, y quitar su test |
+| D159 | **Docencia se queda en la v0.27.3** | Tiene su propia lista de fuentes y no lee el ISCIII: no le cambia nada | Subir su `requirements.txt` |

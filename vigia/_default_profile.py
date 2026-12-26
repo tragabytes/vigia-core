@@ -279,7 +279,7 @@ _WATCHLIST_ORGS = [
      "desc": "Sociedad Estatal Loterías y Apuestas — cobertura indirecta BOE/BOCM (Akamai bloquea parser directo)",
      "patterns": ["loterias y apuestas", "selae"]},
     {"id": "T-38", "name": "ISCIII",
-     "desc": "Instituto de Salud Carlos III — Servicio de Prevención (parser hash-watcher de proceso-selectivo + cobertura BOE/BOCM)",
+     "desc": "Instituto de Salud Carlos III — Servicio de Prevención — cobertura indirecta BOE/BOCM (su web rechaza a GitHub)",
      "patterns": ["isciii", "instituto de salud carlos iii"]},
     {"id": "T-39", "name": "EGOA Sanidad y Consumo",
      "desc": "Escala de Gestión de Organismos Autónomos, esp. Sanidad y Consumo (Min. Sanidad) — incluye Área de Enfermería abierta a Diplomatura/Grado en Enfermería",
@@ -314,7 +314,6 @@ _SOURCES_ENABLED = [
     "canal_isabel_ii_calendario",
     "codem",
     "datos_madrid",
-    "isciii",
     "rtve",
     "universidades_madrid",
     "sap_successfactors",
@@ -332,6 +331,8 @@ _SOURCES_ENABLED = [
     # convocatorias reales se cubren igualmente vía BOE (ver
     # tests/test_organism_coverage.py). Las clases siguen en el registry por si
     # se reactivan en el futuro.
+    # "isciii" también fuera (Laureano, 26/12/2026): su web rechaza a GitHub desde
+    # el 23/12, y en ocho meses no dio ningún aviso. Lo suyo llega por el BOE.
 ]
 
 # ---------------------------------------------------------------------------
