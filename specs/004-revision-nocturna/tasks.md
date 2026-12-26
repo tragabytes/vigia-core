@@ -16,7 +16,7 @@ Spec: [`spec.md`](spec.md).
 
 ## F · Averías largas (v0.19.0)
 - [x] Racha de días sin leer por fuente, en la base y en el dashboard; issue asignada a los 3 días
-- [ ] Primera avería real: llega el correo de GitHub. El 25/12 se abrió la [#76 de enfermería](https://github.com/tragabytes/vigia-enfermeria/issues/76) (el ISCIII, tres días), asignada a Laureano, y GitHub se la notificó; falta saber si le llegó el correo
+- [x] Primera avería real: llega el correo de GitHub. El 25/12 se abrió la [#76 de enfermería](https://github.com/tragabytes/vigia-enfermeria/issues/76) (el ISCIII, tres días), asignada a Laureano, y el correo llegó (comprobado el 26/12). Ni el asunto, «Fuentes averiadas (1)», ni el texto dicen qué fuente es
 - [x] La issue de salud, solo a los 3 días seguidos y sin contar el probe si ese día se leyó algo (v0.21.0, D99)
 - [x] Primer daily con v0.21.0: las issues #58 (enfermería) y #64 (docencia) se cierran solas (22/12, a las 15:39 y 15:23 UTC)
 

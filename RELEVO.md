@@ -12,10 +12,16 @@ Lee, por este orden:
 3. El `RELEVO.md` del bot que toque (`vigia-enfermeria`, `vigia-docencia`): ahí están sus pendientes.
 4. `MANTENIMIENTO.md`, según lo que toque.
 
-**Al cerrar la sesión del 25/12 no queda nada a medias.** Lo siguiente, con fecha:
-- **Lunes 28/12, al leer los dailies**: el primer aviso nuevo de TodoELE, con el enlace de la oferta y entero; «Cierra HOY» de los profesores visitantes; y que TES, AENA y el ISCIII se vuelven a leer. Ese día toca también comprobar E-001 a E-004 y cerrar la [spec 003](specs/003-fijo-y-empresa-final/tasks.md).
+**El 26/12 (sábado, sin lectura) no queda nada a medias.** Lo siguiente, con fecha:
+- **Lunes 28/12, al leer los dailies**: «Cierra HOY» de los profesores visitantes y «Cierra mañana» de Secundaria en la Generalitat Valenciana; y que TES, AENA y el ISCIII se vuelven a leer (el 26/12 el ISCIII ya respondía; al leerlo se cierra sola la [#76](https://github.com/tragabytes/vigia-enfermeria/issues/76)). Ese día toca también comprobar E-001 a E-004 (el 26/12 iban bien; de E-004 aún no hay ningún caso: nada se ha descartado por temporal) y cerrar la [spec 003](specs/003-fijo-y-empresa-final/tasks.md).
 - **Jueves 31/12**: una semana de «¿Por qué me llega?». ¿Ha tenido que preguntar por algún aviso? Con esa respuesta se decide la fase 5 de la [spec 006](specs/006-por-que-me-llega/tasks.md).
-- **Esperan a Laureano**: D132 ❓, la clave de InfoJobs, y si le llegó el correo de GitHub por la avería del ISCIII.
+- **Hacia el miércoles 30/12** cierra la plaza de enfermería de [Alcobendas](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-25140). El bot no la avisa: es anterior al cambio del 22/12.
+- **Esperan a Laureano**: la clave de InfoJobs, y probar el panel en su teléfono.
+
+**Dailies de respaldo del 25/12 por la tarde, leídos el 26/12: bien los dos** (docencia [51805670716](https://github.com/tragabytes/vigia-docencia/actions/runs/51805670716), enfermería [51806940681](https://github.com/tragabytes/vigia-enfermeria/actions/runs/51806940681)).
+- **Docencia**: dos ofertas nuevas de TodoELE, Casablanca (13/1) y Texas (15/1), las primeras desde la v0.27.1. **Sus enlaces para apuntarse están enteros y abren**, aunque TodoELE los escribe recortados. Las diez fuentes, sin errores.
+- **Enfermería**: sin novedades. No se leyeron el ISCIII, AENA (en mantenimiento, también el 26/12) ni el mismo PDF del BOCM del 23/12, el de Griñón.
+- **Cerrada la D132**: no se lee sedelectronica.es.
 
 **Publicado el 25/12 por la mañana: v0.27.2** (D153), en el núcleo y en docencia, con el visto bueno de Laureano («Adelante»): núcleo [#104](https://github.com/tragabytes/vigia-core/pull/104) y [docencia #80](https://github.com/tragabytes/vigia-docencia/pull/80). Si una oferta da la misma dirección para las bases y para apuntarse, sale como «Inscribirme» en el panel y como «Inscripción» en el mensaje. Son 8 ofertas abiertas de TodoELE; en pantalla no cambia nada más. El panel se rehízo sin avisar a nadie ([51755275472](https://github.com/tragabytes/vigia-docencia/actions/runs/51755275472)). Enfermería sigue en la v0.27.1: no tiene ninguna oferta así.
 
