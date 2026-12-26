@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   suite:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # la 26.04 ya no tiene Python 3.9
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
