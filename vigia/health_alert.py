@@ -27,6 +27,8 @@ from typing import Optional
 
 import requests
 
+from vigia.profile import get_active_profile
+
 logger = logging.getLogger(__name__)
 
 GITHUB_API = "https://api.github.com"
@@ -35,7 +37,6 @@ GITHUB_API = "https://api.github.com"
 # para detectar cambios sin comentar en cada probe.
 _MARKER = "<!-- vigia-health -->"
 _SET_RE = re.compile(r"<!-- set:(.*?) -->")
-_TITLE = "🔴 Fuentes averiadas"
 _TIMEOUT = 20
 # Días distintos seguidos fallando para darla por avería. Medido en 45 dailies de
 # cada bot (oct-dic 2026): 6 avisos, 4 de ellos averías largas de verdad.
@@ -106,6 +107,7 @@ def _read_failing_sources(status_path: Path) -> Optional[list[dict]]:
             # Si faltan boletines, cuáles; el probe solo dice si contesta la portada.
             "detail": e.get("ultimo_error" if e.get("faltan") else "detail") or "",
             "url": e.get("url", "") or "",
+            "faltan": e.get("faltan") or [],
             "dias": e.get("dias_fallando") or 0,
             "desde": e.get("fallando_desde") or "",
         }
@@ -145,6 +147,22 @@ def _asignado(failing: list[dict]) -> dict:
     """Asignar la issue al dueño del repo es lo que hace que GitHub le escriba."""
     owner = os.environ.get("GITHUB_REPOSITORY_OWNER")
     return {"assignees": [owner]} if owner and _averias(failing) else {}
+
+
+def _titulo(failing: list[dict]) -> str:
+    """El título es el asunto del correo de GitHub: dice qué fuente es sin abrirlo."""
+    nombres = get_active_profile().nombres_fuente
+    quien = [nombres.get(e["name"], e["name"].replace("_", " ").title()) for e in failing]
+    if len(quien) == 1:
+        (e,), (n,) = failing, quien
+        if e["faltan"]:
+            k = len(e["faltan"])
+            return f"🔴 {n}: {k} {'boletín' if k == 1 else 'boletines'} sin leer"
+        return f"🔴 {n} lleva {e['dias']} días sin leerse" if e["dias"] else f"🔴 {n} no se puede leer"
+    if len(quien) > 3:  # GitHub no admite más de 256 letras
+        quien = quien[:3] + [f"{len(quien) - 3} más"]
+    y = "e" if quien[-1].startswith("I") else "y"
+    return f"🔴 {', '.join(quien[:-1])} {y} {quien[-1]} llevan días fallando"
 
 
 def _render_body(failing: list[dict]) -> str:
@@ -188,7 +206,7 @@ def _find_open_issue(session: requests.Session, repo: str) -> Optional[dict]:
 def _create_issue(session: requests.Session, repo: str, failing: list[dict]) -> None:
     session.post(
         f"{GITHUB_API}/repos/{repo}/issues",
-        json={"title": f"{_TITLE} ({len(failing)})", "body": _render_body(failing),
+        json={"title": _titulo(failing), "body": _render_body(failing),
               **_asignado(failing)},
         timeout=_TIMEOUT,
     ).raise_for_status()
@@ -204,7 +222,7 @@ def _update_issue(
     # Refresca siempre el body (códigos/detalles pueden variar) y el título.
     session.patch(
         f"{GITHUB_API}/repos/{repo}/issues/{number}",
-        json={"title": f"{_TITLE} ({len(failing)})", "body": _render_body(failing),
+        json={"title": _titulo(failing), "body": _render_body(failing),
               **(_asignado(failing) if changed else {})},
         timeout=_TIMEOUT,
     ).raise_for_status()

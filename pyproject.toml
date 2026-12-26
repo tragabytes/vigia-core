@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vigia-core"
-version = "0.27.2"
+version = "0.27.3"
 description = "Núcleo reutilizable de vigilancia de empleo (pipeline fetch→extract→enrich→notify) para bots de Telegram por perfil profesional."
 requires-python = ">=3.9"
 dependencies = [
@@ -17,6 +17,7 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest>=8.0"]
+navegador = ["playwright>=1.45"]
 
 [tool.setuptools]
 packages = ["vigia", "vigia.sources", "vigia.watchers"]

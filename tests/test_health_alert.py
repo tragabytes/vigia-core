@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from vigia import health_alert
 
 
@@ -149,3 +151,40 @@ def test_ignora_pull_requests_al_buscar(monkeypatch, tmp_path):
     health_alert.run_health_issue(p)
     # La "existing" era una PR → se ignora → se crea una issue nueva.
     assert any(c[0] == "POST" and c[1].endswith("/issues") for c in fake.calls)
+
+
+# --- el título es el asunto del correo que manda GitHub ---------------------
+# «Fuentes averiadas (1)» no decía cuál: había que abrir la issue (#76 de enfermería).
+
+def _fallo(nombre, dias, **mas):
+    return {"name": nombre, "status": "error", "detail": "x", "dias_fallando": dias,
+            "fallando_desde": "2026-12-23", **mas}
+
+
+@pytest.mark.parametrize("fuentes,titulo", [
+    ([_fallo("isciii", 3)], "🔴 ISCIII lleva 3 días sin leerse"),
+    ([_fallo("bocm", 4, faltan=["2026-12-23"])], "🔴 BOCM: 1 boletín sin leer"),
+    ([_fallo("bocm", 4, faltan=["2026-12-22", "2026-12-23"])], "🔴 BOCM: 2 boletines sin leer"),
+    ([_fallo("isciii", 5), _fallo("aena", 3)], "🔴 Aena e ISCIII llevan días fallando"),
+    ([_fallo("boe", 3), _fallo("rtve", 3), _fallo("iac", 3)],
+     "🔴 BOE, IAC y RTVE llevan días fallando"),
+    ([_fallo(n, 3) for n in ("aena", "boe", "bocm", "iac", "rtve")],
+     "🔴 Aena, BOCM, BOE y 2 más llevan días fallando"),
+    ([_fallo("una_nueva", 3)], "🔴 Una Nueva lleva 3 días sin leerse"),  # sin nombre en el perfil
+    ([{"name": "isciii", "status": "error"}], "🔴 ISCIII no se puede leer"),  # sin la cuenta de días
+])
+def test_el_titulo_dice_que_fuente_es(monkeypatch, tmp_path, fuentes, titulo):
+    fake = _install(monkeypatch, open_issues=[])
+    health_alert.run_health_issue(_write_status(tmp_path, fuentes))
+    (creada,) = [c for c in fake.calls if c[0] == "POST"]
+    assert creada[2]["title"] == titulo
+
+
+def test_el_titulo_se_pone_al_dia_y_la_de_antes_se_reconoce(monkeypatch, tmp_path):
+    """La #76 se abrió con el título viejo: se actualiza, no se abre otra."""
+    fake = _install(monkeypatch, [{"number": 76, "title": "🔴 Fuentes averiadas (1)",
+                                   "body": health_alert._MARKER + "\n<!-- set:isciii! -->"}])
+    health_alert.run_health_issue(_write_status(tmp_path, [_fallo("isciii", 4)]))
+    (cambio,) = [c for c in fake.calls if c[0] != "GET"]  # ni issue nueva ni comentario
+    assert cambio[0] == "PATCH" and cambio[1].endswith("/issues/76")
+    assert cambio[2]["title"] == "🔴 ISCIII lleva 4 días sin leerse"

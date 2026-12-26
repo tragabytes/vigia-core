@@ -8,7 +8,9 @@ Procedimientos paso a paso. Las reglas (el porqué) están en `CLAUDE.md`; aquí
 PYTHONIOENCODING=utf-8 python -m pytest tests -q --capture=no
 ```
 
-- Resultado esperado a v0.22.3: **807 passed, 2 skipped**.
+- Resultado esperado a v0.27.3: **1360 passed, 3 skipped**, y 22 más si están las del panel (abajo); sin ellas, un `skipped` más.
+- **Las del panel** (`tests/test_panel_en_navegador.py`) lo abren en un navegador de verdad: cinco anchos, tres días tipo, «reducir movimiento», sin dejar guardar nada, los enlaces de Telegram y sin datos. Hace falta `pip install -e ".[test,navegador]"` y `playwright install chromium`; sin eso se saltan. Tardan minuto y medio.
+- **En cada PR las pasa el CI** (`tests.yml`): la suite en Python 3.9 y, aparte, el panel, que ahí no puede saltarse (D154).
 - En las sesiones en la nube de Claude, el script de arranque del entorno deja un `python3.9` con el núcleo y pytest instalados (D65): `python3.9 -m pytest tests -q`.
 - Sin `PYTHONIOENCODING=utf-8`, en Windows falla `test_probe.py::test_exit_code_1_si_alguna_fuente_falla`: la consola cp1252 no sabe escribir el `→`. Lo mismo les pasa a `--probe` y `--dry-run`.
 - `--capture=no` hace falta en las consolas que rompen la captura de pytest.
@@ -41,7 +43,7 @@ gh run view <id> -R tragabytes/<bot> --log | grep -E "WARNING|errores|DetailWatc
 
 Síntoma típico de pérdida silenciosa: `<fuente> 2 raw items, 1 errores` con el probe en verde. En el BOE y el BOCM ya no es silenciosa: el boletín que falta sale en el panel («¿Se ha leído todo?»), se vuelve a pedir en cada lectura hasta diez días y, al tercero, abre la issue (D141, tabla `boletines`). Si a los diez días sigue sin leerse, se da por perdido: hay que hacer un backfill de ese día (§4).
 
-**Issue «Fuentes averiadas»**: se abre cuando una fuente lleva 3 días seguidos fallando y se cierra sola cuando no queda ninguna así. Un fallo suelto solo se ve en el panel (D99).
+**Issue de averías** («🔴 ISCIII lleva 3 días sin leerse»; su título es el asunto del correo, `_titulo` en `health_alert.py`): se abre cuando una fuente lleva 3 días seguidos fallando y se cierra sola cuando no queda ninguna así. Un fallo suelto solo se ve en el panel (D99).
 
 `bloqueada por el anti-robots de Cloudflare (HTTP 429)` (o 403), en el log, en el probe o en la issue de salud: la web contesta con su comprobación anti-robots en vez de con el contenido. No es un límite de peticiones ni un parser roto, así que esperar o reintentar no lo arregla. No se fuerza (nada de cambiar el User-Agent, proxies ni navegadores): se mira desde cuándo pasa y Laureano decide si se desactiva la fuente, como Colejobs y Workday en docencia (D63). Desde otro sitio puede responder bien: Cloudflare decide por cliente y por origen, no por la URL.
 
