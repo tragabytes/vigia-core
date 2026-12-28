@@ -12,12 +12,18 @@ Lee, por este orden:
 3. El `RELEVO.md` del bot que toque (`vigia-enfermeria`, `vigia-docencia`): ahí están sus pendientes.
 4. `MANTENIMIENTO.md`, según lo que toque.
 
-**El 26/12 (sábado, sin lectura) no queda nada a medias.** Lo siguiente, con fecha:
-- **Lunes 28/12, al leer los dailies**: «Cierra HOY» de los profesores visitantes y «Cierra mañana» de Secundaria en la Generalitat Valenciana; y que TES y AENA se vuelven a leer. Ese día toca también comprobar E-001 a E-004 (el 26/12 iban bien; de E-004 aún no hay ningún caso: nada se ha descartado por temporal) y cerrar la [spec 003](specs/003-fijo-y-empresa-final/tasks.md).
+**El 28/12 (lunes) no queda nada a medias.** Lo siguiente, con fecha:
 - **Jueves 31/12**: una semana de «¿Por qué me llega?». ¿Ha tenido que preguntar por algún aviso? Con esa respuesta se decide la fase 5 de la [spec 006](specs/006-por-que-me-llega/tasks.md).
 - **Hacia el miércoles 30/12** cierra la plaza de enfermería de [Alcobendas](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-25140). El bot no la avisa: es anterior al cambio del 22/12.
+- **Hacia el lunes 18/1/2027**: mirar E-002 y E-004 de la [spec 003](specs/003-fijo-y-empresa-final/tasks.md), ya cerrada.
 - **Esperan a Laureano**: la clave de InfoJobs, y probar el panel en su teléfono.
 - **La próxima vez que una fuente se averíe**: que el título de la incidencia diga cuál es. Con los datos del 25/12, el ensayo da «🔴 ISCIII lleva 3 días sin leerse».
+
+**Dailies del 28/12, leídos: bien los dos** (docencia [52253310651](https://github.com/tragabytes/vigia-docencia/actions/runs/52253310651), enfermería [52252615575](https://github.com/tragabytes/vigia-enfermeria/actions/runs/52252615575)).
+- **Docencia**: seis ofertas nuevas de español en el extranjero y los dos recordatorios esperados: los profesores visitantes, que cierran hoy, y Secundaria en la Generalitat Valenciana, mañana. TES se vuelve a leer (27 ofertas), y las cuatro que se han probado abren.
+- **BOCM**: docencia no pudo leer el del 26/12 y lo volverá a pedir. Enfermería sí lo leyó. Su sumario, mirado a mano, no trae nada de profesorado.
+- **Enfermería**: sin novedades. AENA contesta otra vez. Salió el recordatorio de la oposición de la Comunidad, que acaba hoy: es solo para aprobados, y así lo dice, como pide la spec 006.
+- **Cerrada la [spec 003](specs/003-fijo-y-empresa-final/tasks.md)** (Laureano, 28/12).
 
 **Publicado el 26/12 por la tarde: v0.27.4** (D158-D159), solo en enfermería: **el ISCIII, desactivado** («Desactívalo», Laureano). Núcleo [#111](https://github.com/tragabytes/vigia-core/pull/111) y [enfermería #79](https://github.com/tragabytes/vigia-enfermeria/pull/79). Docencia sigue en la v0.27.3: no lo leía.
 - **Por qué**: desde el 23/12 por la tarde su web rechaza a GitHub, con «Error al acceder al recurso» en todas las páginas, y desde un ordenador normal abre. No es el lector, y no se fuerza.
@@ -131,7 +137,7 @@ Lee, por este orden:
   - ~~PR #65 del núcleo choca con lo actual (su D40 ya la usa la spec 003): cerrarlo o rehacerlo.~~ Cerrado el 21/12.
 
 **Estado (18/12).**
-- **Spec 003 en curso** ([`specs/003-fijo-y-empresa-final/`](specs/003-fijo-y-empresa-final/tasks.md)): a la mujer de Laureano le llegaban decenas de avisos de SPMAS, todos temporales y casi todos repetidos. v0.17.0 corta las repeticiones de ePreselec, quita los contratos temporales sueltos (las bolsas e interinidades públicas siguen), deja de leer Fraternidad-Muprespa y de SPMAS solo lee «Empresa cliente» (D40-D47). Su `tasks.md` dice qué comprobar en el primer daily.
+- **Spec 003, cerrada el 28/12** ([`specs/003-fijo-y-empresa-final/`](specs/003-fijo-y-empresa-final/tasks.md)): a la mujer de Laureano le llegaban decenas de avisos de SPMAS, todos temporales y casi todos repetidos. v0.17.0 corta las repeticiones de ePreselec, quita los contratos temporales sueltos (las bolsas e interinidades públicas siguen), deja de leer Fraternidad-Muprespa y de SPMAS solo lee «Empresa cliente» (D40-D47). Su `tasks.md` dice qué comprobar en el primer daily.
 - **Spec 002 aparcada** (Laureano, 18/12) con 6 tareas abiertas en su [`tasks.md`](specs/002-uso-api-anthropic/tasks.md), entre ellas decidir la prueba de Haiku en docencia (acababa el 30/10).
 
 **Estado (19/10).**

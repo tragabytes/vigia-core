@@ -26,7 +26,15 @@ Spec: [`spec.md`](spec.md). Preguntas respondidas por Laureano el 18/12/2026 («
 - [x] PR del núcleo con CI en verde → **«sigue» de Laureano** → fusionar y etiqueta v0.17.0
 - [x] vigia-enfermeria a v0.17.0: PR con CI en verde (instala la etiqueta, smoke y dry-run) → **«sigue»** → fusionar (luego v0.17.1 y v0.17.2)
 - [x] Primer daily real: ninguna línea `DetailWatcher snapshot` de ePreselec; `ePreselec: … (2 empresas)`; ningún aviso temporal (comprobado el 21/12 en los dailies del 19/12 y el 21/12; el 19/12 SPMAS dio un anti-robots de un día)
-- [ ] Una semana después (hacia el 28/12): comprobar E-001 a E-004 en la base de producción y cerrar la spec
+- [x] Una semana después (hacia el 28/12): comprobar E-001 a E-004 en la base de producción y cerrar la spec. **Cerrada el 28/12**, con el visto bueno de Laureano y dos cosas por mirar. Mirado en la base tras el [daily del 28/12](https://github.com/tragabytes/vigia-enfermeria/actions/runs/52252615575):
+  - **E-001, cumplido**: el último aviso de ePreselec es del 18/12, de antes de publicarlo. Tampoco ha habido ofertas «Empresa cliente», así que ese filtro no se ha visto con un caso real
+  - **E-002, bien hasta hoy**: ningún contrato temporal suelto desde entonces. Su plazo es de un mes
+  - **E-003, nada perdido**: la oposición no tiene novedades desde el 15/12, y su ficha se lee sin errores. Su recordatorio de cierre llegó el 28/12, y una bolsa de la Comunidad, el 22/12
+  - **E-004, sin ningún caso**: aún no se ha descartado nada por temporal
+
+## Por mirar hacia el 18/1/2027 (no reabre la spec)
+- [ ] E-002: un mes sin avisos de contratos temporales sueltos
+- [ ] E-004: si se ha descartado algo por temporal, que el panel lo enseñe con su motivo. Si sigue sin haber casos, decirlo y dejarlo
 
 ## Aprendido
 - **Simulación con la base de producción** (avisos del 1/11 al 18/12): de 62 quedarían 9, todos actos de la oposición pública (Comunidad de Madrid, Getafe, Donostia). Se van los 53 de SPMAS: 48 repeticiones del vigilante y 5 ofertas, temporales o de su propia red.

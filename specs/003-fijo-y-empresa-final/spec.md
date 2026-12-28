@@ -1,6 +1,6 @@
 # Especificación: solo trabajo fijo y, en lo privado, solo empresa final
 
-**Carpeta**: `specs/003-fijo-y-empresa-final/` · **Fecha**: 2026-12-18 · **Estado**: en construcción (preguntas respondidas el 18/12, al final)
+**Carpeta**: `specs/003-fijo-y-empresa-final/` · **Fecha**: 2026-12-18 · **Estado**: cerrada el 28/12/2026, con E-002 y E-004 por mirar hacia el 18/1/2027 ([`tasks.md`](tasks.md))
 
 **Lo que se pidió** (Laureano, 18/12/2026): «A mi mujer le llegan muchos avisos de trabajo de enfermera en mutuas y servicios de prevención y encima trabajo temporal. A ver, no quiere ni oír hablar de trabajo temporal, y además el trabajo que le llegue del mundo privado que sea exclusivamente de empresa final, es decir de cliente, no de servicios de prevención externos como quirón por ejemplo.»
 
