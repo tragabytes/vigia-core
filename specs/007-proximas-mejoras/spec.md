@@ -1,6 +1,8 @@
 # 007 · Próximas mejoras: investigación previa
 
-**Carpeta**: `specs/007-proximas-mejoras/` · **Fecha**: 2026-12-28 · **Estado**: pendiente de analizar con Laureano. **Nada decidido ni construido.**
+**Carpeta**: `specs/007-proximas-mejoras/` · **Fecha**: 2026-12-28 · **Estado**: utilidad medida el 28/12 en [`resultados.md`](resultados.md); falta que Laureano elija. **Nada construido.**
+
+> **Si algo no cuadra, mandan los resultados.** Esto es la investigación previa, y la medida corrige dos cosas: la EMT no compensa y a TES no hace falta abrirle ofertas a mano.
 
 **Lo que se pidió** (Laureano, 28/12/2026): «Apúntalo todo como pendiente para que lo analicemos más adelante. Haz una pequeña investigación funcional y técnica y guárdalo».
 
@@ -83,7 +85,7 @@
 | Extremadura | El DOE abre y tiene RSS por secciones |
 | Andalucía | El BOJA no contestó a la prueba |
 
-**Primero, la pregunta**: ¿trabajaría de interino fuera de Madrid? Si no, se descarta sin gastar más. Si sí, contar a mano un año de una sola comunidad y construir solo si salen al menos dos convocatorias útiles.
+**Primero, la pregunta**: ¿trabajaría de interino fuera de Madrid? **Sí** (Laureano, 28/12). Queda contar a mano un año de una sola comunidad y construir solo si salen al menos dos convocatorias útiles.
 
 ## 4 · Enfermería: organismos sin fuente propia
 
