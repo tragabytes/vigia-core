@@ -15,6 +15,8 @@ Lee, por este orden:
 **El 28/12 (lunes) no queda nada a medias.** Lo siguiente, con fecha:
 - **Jueves 31/12**: una semana de «¿Por qué me llega?». ¿Ha tenido que preguntar por algún aviso? Con esa respuesta se decide la fase 5 de la [spec 006](specs/006-por-que-me-llega/tasks.md).
 - **Hacia el miércoles 30/12** cierra la plaza de enfermería de [Alcobendas](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-25140). El bot no la avisa: es anterior al cambio del 22/12.
+- **Pendiente de analizar con Laureano**: ocho mejoras posibles, investigadas el 28/12 y sin decidir, en la [spec 007](specs/007-proximas-mejoras/spec.md).
+- **Antes del viernes 8/1/2027**: decidir si TES se queda en docencia (spec 007, apartado 8).
 - **Hacia el lunes 18/1/2027**: mirar E-002 y E-004 de la [spec 003](specs/003-fijo-y-empresa-final/tasks.md), ya cerrada.
 - **Esperan a Laureano**: la clave de InfoJobs, y probar el panel en su teléfono.
 - **La próxima vez que una fuente se averíe**: que el título de la incidencia diga cuál es. Con los datos del 25/12, el ensayo da «🔴 ISCIII lleva 3 días sin leerse».
