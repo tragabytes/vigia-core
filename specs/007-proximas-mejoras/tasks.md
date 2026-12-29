@@ -8,10 +8,10 @@ Investigación: [`spec.md`](spec.md) · Utilidad, medida en seis meses: [`result
 
 ## Preguntas abiertas
 - [x] 6 · Enfermería: la oposición de la Comunidad se sigue avisando (29/12). Queda la [spec 008](../008-callar-un-proceso/tasks.md), aparcada
-- [x] 2 · Docencia: preguntas contestadas (29/12). Sigue en la [spec 010](../010-lo-que-no-encaja/tasks.md). **Las respuestas no se escriben en el repo: es público**
+- [x] 2 · Docencia: preguntas contestadas (29/12). Publicado (29/12): [spec 010](../010-lo-que-no-encaja/tasks.md). **Las respuestas no se escriben en el repo: es público**
 - [x] 3 · Docencia: ¿interino fuera de Madrid? Sí (28/12)
 - [ ] 5 · InfoJobs, solo para docencia: sacar la clave y leer las condiciones
-- [ ] 7 · Docencia: el calendario sigue en la [spec 009](../009-calendario/tasks.md)
+- [x] 7 · Docencia: el calendario, publicado (29/12). Ver la [spec 009](../009-calendario/tasks.md)
 - [ ] 1 · Enfermería: ¿la Universidad Europea publica sus ofertas en un portal propio?
 
 ## Con fecha

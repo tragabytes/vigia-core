@@ -42,7 +42,7 @@ FASE_LABEL = {
 
 import requests
 
-from vigia import motivos
+from vigia import calendario, motivos, no_encaja
 from vigia.config import TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, USER_AGENT
 from vigia.profile import get_active_profile
 from vigia.storage import DeadlineReminder, Item
@@ -81,6 +81,7 @@ def send(
     errors: list[tuple[str, str]],
     run_date: Optional[date] = None,
     reminders: Optional[list[DeadlineReminder]] = None,
+    citas: Optional[list] = None,
 ) -> None:
     """
     Envía el resumen del día a Telegram.
@@ -90,19 +91,22 @@ def send(
     :param run_date:  Fecha de la ejecución; si None, usa hoy.
     :param reminders: Recordatorios de cierre de plazo a incluir en una sección
                       aparte ("Cierran pronto"). None/[] = sin recordatorios.
+    :param citas:     Lo del calendario del perfil que toca hoy (spec 009).
     """
     if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
         logger.warning("Credenciales Telegram no configuradas — notificación omitida")
         return
 
     today = run_date or date.today()
-    message = _build_message(items, errors, today, reminders or [])
-    silencio = not reminders and _no_merece_sonar(items, today)
+    message = _build_message(items, errors, today, reminders or [], citas or [])
+    silencio = not reminders and not citas and _no_merece_sonar(items, today)
 
     pending: list[tuple[str, str, str]] = []
     for chunk in _split(message):
         for chat_id in _send_chunk(chunk, silencio=silencio):
-            pending.append((_destination(chat_id), chunk, today.isoformat()))
+            # La base es pública: se guarda sin decir qué no encaja (spec 010).
+            pending.append((_destination(chat_id), no_encaja.en_publico(chunk),
+                            today.isoformat()))
     if pending:
         raise TelegramUnavailable(pending)
 
@@ -166,6 +170,7 @@ def _build_message(
     errors: list[tuple[str, str]],
     today: date,
     reminders: Optional[list[DeadlineReminder]] = None,
+    citas: Optional[list] = None,
 ) -> str:
     profile = get_active_profile()
     reminders = reminders or []
@@ -182,7 +187,7 @@ def _build_message(
         for item in items:
             lines.extend(_safe_block(_format_item, item, today))
             lines.append("")
-    elif not reminders:
+    elif not reminders and not citas:
         # Sólo "sin novedades" si tampoco hay recordatorios que mostrar.
         lines.append("Sin novedades hoy.\n")
 
@@ -191,6 +196,10 @@ def _build_message(
         for rem in reminders:
             lines.extend(_safe_block(_format_reminder, rem))
             lines.append("")
+
+    for cita in citas or []:
+        lines.extend(calendario.bloque(cita))
+        lines.append("")
 
     # `errors` se sigue recibiendo (firma estable para llamadores y mocks de
     # tests), pero por decisión de producto NO se renderiza al usuario: los

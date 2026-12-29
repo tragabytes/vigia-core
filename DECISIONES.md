@@ -405,3 +405,15 @@ Laureano: «Ok». Cierra la prueba de dos semanas que acababa el 8/1 (D56-D59).
 | # | Qué | Por qué | Cómo se deshace |
 |---|---|---|---|
 | D160 | **TES sigue activa, sin mirar a mano la muestra de 15 ofertas** | Con el texto entero, la IA dio por buenas 61 de 71 (86 %), y el listón era la mitad. Sus fichas ya no se dejan leer. **Lo que no se ha medido**: el acierto de ahora, solo con el título | Quitar `"tes"` de `sources_enabled` en docencia |
+
+## 29/12: lo que no encaja y el calendario (v0.28.0)
+
+Laureano: «construye las dos mejoras hasta el final». Specs [010](specs/010-lo-que-no-encaja/spec.md) y [009](specs/009-calendario/spec.md). A buscar puestos de Historia enteramente en inglés, **no**.
+
+| # | Qué | Por qué | Cómo se deshace |
+|---|---|---|---|
+| D161 | **Qué no encaja se decide con reglas en código, no con la IA** | Los requisitos ya vienen sacados, no cuesta dinero y se puede ensayar con lo ya recibido. **Lo que no cubre**: un requisito escrito de una forma nueva sale entero, como hoy | Borrar el secreto `VIGIA_NO_ENCAJA` |
+| D162 | **Un título que pide dos idiomas cuenta aunque no haya requisitos** («Teacher of French and Spanish»). La spec decía que sin requisitos salía entera | En TES solo se conoce el título, y ahí lo dice. Si pone «o», o es un auxiliar, sale entera | El final de `_pide_idioma` en `no_encaja.py` |
+| D163 | **Si Telegram falla, en la base se guarda el aviso entero**, y así llega al día siguiente | La base es pública y guardaría el motivo | `en_publico` en `notifier.send` |
+| D164 | **El calendario lleva solo Fulbright** | PADI y Talento ECM, del catálogo, no abren en una fecha | Añadir una `Cita` al perfil |
+| D165 | **Enfermería se queda en la v0.27.4** | No usa ninguna de las dos | Subir su `requirements.txt` |

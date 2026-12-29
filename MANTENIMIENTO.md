@@ -87,6 +87,7 @@ El núcleo no sabe de perfiles. Un bot nuevo es un repo fino que instala `vigia-
 | Enricher / diff (LLM) | `enricher_system_prompt`, `enricher_snippet_keywords_high/low`, `enricher_allowed_fetch_hosts`, `diff_system_prompt` |
 | Fuentes | `sources_enabled`, `extra_sources`, `source_params` |
 | Panel | `panel` (nombre, tipos, pregunta, portales…; las claves, en el comentario de `profile.py`) |
+| Calendario | `calendario`: avisos de una vez al año, para lo que ninguna fuente trae ([spec 009](specs/009-calendario/spec.md)). Lo que no encaja con quien los recibe no va en el perfil, que es público, sino en el secreto `VIGIA_NO_ENCAJA` ([spec 010](specs/010-lo-que-no-encaja/spec.md)) |
 | Saneado LLM | `valid_process_types` (6 genéricos por defecto; cada bot puede ampliarlos) |
 
 Se quedan en el núcleo: `normalize()`, esquema SQLite, credenciales de Telegram, `USER_AGENT`, fases de proceso.

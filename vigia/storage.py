@@ -266,6 +266,15 @@ class Storage:
                 PRIMARY KEY (id_hash, threshold)
             )
         """)
+        # Tabla calendario_avisado: lo del calendario del perfil, una vez al año.
+        self._conn.execute("""
+            CREATE TABLE IF NOT EXISTS calendario_avisado (
+                clave   TEXT NOT NULL,
+                anio    INTEGER NOT NULL,
+                sent_at TEXT NOT NULL,
+                PRIMARY KEY (clave, anio)
+            )
+        """)
         # Tabla pending_messages: mensajes que Telegram no aceptó (no respondió
         # ni tras reintentar). Se reenvían en el siguiente run. `destination`
         # es una huella del chat_id, no el id: esta BD vive en una rama pública.
@@ -879,6 +888,15 @@ class Storage:
             """,
             (id_hash, threshold, sent_at),
         )
+        self._conn.commit()
+
+    def get_calendario_avisado(self) -> set:
+        """{(clave, año)} de lo del calendario que ya se ha avisado."""
+        return set(self._conn.execute("SELECT clave, anio FROM calendario_avisado"))
+
+    def mark_calendario_avisado(self, clave: str, anio: int, sent_at: str) -> None:
+        self._conn.execute("INSERT OR IGNORE INTO calendario_avisado VALUES (?, ?, ?)",
+                           (clave, anio, sent_at))
         self._conn.commit()
 
     def olvidar_recordatorios(self, id_hash: str) -> None:

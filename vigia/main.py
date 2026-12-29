@@ -24,7 +24,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from vigia import (
-    dashboard, diff_summarizer, enricher, fichas, leer_bases, maintenance, mensaje_claro,
+    calendario, dashboard, diff_summarizer, enricher, fichas, leer_bases, maintenance, mensaje_claro,
     porque,
 )
 from vigia.config import SOURCES_ENABLED
@@ -493,10 +493,10 @@ def main() -> None:
     today = date.today()
     reminders: list = []
     reminder_marks: list = []  # (id_hash, umbral): se apuntan tras el envío
+    now_iso = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
     thresholds = tuple(get_active_profile().deadline_reminder_days)
     if thresholds:
         max_t = max(thresholds)
-        now_iso = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
         sin_recordatorio = tuple(get_active_profile().deadline_reminder_excluded_types)
         # Uno por proceso, con su fecha y para quién es (spec 006): dos avisos de una
         # misma oposición daban dos recordatorios con días distintos. Se miran también
@@ -525,6 +525,10 @@ def main() -> None:
                     reminder_marks.extend((i, t) for i in ids)
         if reminders:
             logger.info("Recordatorios de cierre de plazo: %d", len(reminders))
+
+    # --- Fase 3.8: Calendario (spec 009) ---
+    citas = calendario.que_toca(
+        get_active_profile().calendario, storage.get_calendario_avisado(), today)
 
     # --- Fase 4: Notificación ---
     # Primero lo que Telegram no aceptó en runs anteriores; lo que hoy siga
@@ -561,13 +565,16 @@ def main() -> None:
             discarded,
         )
 
-    if notifiable or reminders:
+    if notifiable or reminders or citas:
         # `reminders` se pasa solo cuando hay alguno, para no alterar la firma
         # esperada por notifiers mockeados en tests que no lo contemplan.
         # `errors` se sigue propagando al notifier (firma estable) aunque ya no
         # se renderice al usuario — ver notifier._build_message.
         try:
-            if reminders:
+            if citas:
+                send(notifiable, errors, run_date=today, reminders=reminders,
+                     citas=[cita for cita, _ in citas])
+            elif reminders:
                 send(notifiable, errors, run_date=today, reminders=reminders)
             else:
                 send(notifiable, errors)
@@ -590,6 +597,8 @@ def main() -> None:
     storage.clear_unnotified()
     for id_hash, threshold in reminder_marks:
         storage.mark_reminder_sent(id_hash, threshold, now_iso)
+    for cita, anio in citas:
+        storage.mark_calendario_avisado(cita.clave, anio, now_iso)
     storage.close()
     if undelivered:
         # Run en rojo para que el operador lo vea; los avisos no se pierden.

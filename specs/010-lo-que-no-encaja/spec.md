@@ -1,6 +1,6 @@
 # Especificación: lo que no encaja, en una línea
 
-**Carpeta**: `specs/010-lo-que-no-encaja/` · **Fecha**: 2026-12-29 · **Estado**: borrador, pendiente del visto bueno de Laureano. Nada construido.
+**Carpeta**: `specs/010-lo-que-no-encaja/` · **Fecha**: 2026-12-29 · **Estado**: aprobada por Laureano el 29/12 («construye las dos mejoras hasta el final») y publicada en la v0.28.0. **Se enciende al crear el secreto `VIGIA_NO_ENCAJA`** en docencia.
 
 **De dónde sale**: apartado 2 de la [spec 007](../007-proximas-mejoras/resultados.md). Las preguntas ya están contestadas. **Las respuestas no están aquí ni deben estarlo: el repo es público.**
 
@@ -26,7 +26,21 @@ Una lista cerrada, igual para cualquiera: habilitación británica, certificado 
 
 ## Cómo
 - **Sin IA ni gasto nuevo**: reglas en código sobre los requisitos que la IA ya saca hoy (`requisitos_clave`).
-- **La lista privada va en un secreto de GitHub** de docencia, que crea Laureano.
+- **La lista privada va en un secreto de GitHub** de docencia, `VIGIA_NO_ENCAJA`, que crea Laureano.
+- El código está en `vigia/no_encaja.py`. Códigos, separados por comas:
+
+| Código | Qué quiere decir |
+|---|---|
+| `doctorado` | exigen doctorado |
+| `qts` | exigen la habilitación británica |
+| `sin-visado` | Reino Unido o EE. UU., y no ayudan con el permiso |
+| `certificado-eeuu` | exigen el certificado de Nueva Jersey o Nueva York |
+| `habilitacion-alemana` | exigen el Staatsexamen |
+| `nacionalidad` | exigen ser de Reino Unido o EE. UU. |
+| `idioma:frances` | también hay que dar o dominar ese idioma. Vale con `aleman`, `italiano`, `portugues` y `catalan` |
+| `ingles:c1`, `ingles:c2` | exigen ese nivel |
+
+Un código mal escrito apaga la función entera, y el log lo dice sin copiar cuál.
 
 ## Por dónde se podría escapar lo privado
 | Sitio público | Qué se hace |
@@ -37,4 +51,4 @@ Una lista cerrada, igual para cualquiera: habilitación británica, certificado 
 | Panel | Sin cambios |
 
 ## Cómo se comprueba antes de publicar
-Con las 282 ofertas útiles recibidas desde el 16/10: revisadas una a una, ninguna que se pueda pedir debe acabar en una línea. Ese es el fallo grave; el contrario solo deja el mensaje como hoy.
+**Hecho el 29/12**, fuera del repo, con las 282 ofertas útiles recibidas desde el 16/10. El primer ensayo separaba mal tres; corregidas, ninguna. La regla: revisadas una a una, ninguna que se pueda pedir debe acabar en una línea. Ese es el fallo grave; el contrario solo deja el mensaje como hoy.
