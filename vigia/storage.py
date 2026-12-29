@@ -329,6 +329,16 @@ class Storage:
                 fecha  TEXT NOT NULL
             )
         """)
+        # Tabla listados: último día en que se leyó bien cada listado de ofertas
+        # abiertas (un portal de empleo). El que no está es nuevo, y se mira entero.
+        self._conn.execute("""
+            CREATE TABLE IF NOT EXISTS listados (
+                fuente  TEXT NOT NULL,
+                listado TEXT NOT NULL,
+                fecha   TEXT NOT NULL,
+                PRIMARY KEY (fuente, listado)
+            )
+        """)
         # Tabla textos_sin_resumir: lo que contó la fuente de un item que la IA
         # todavía no ha resumido. Sin él, si la API falla ese día se pierde lo
         # que no está en la página (el plazo de 18 ofertas de TES, 22/12/2026).
@@ -560,6 +570,18 @@ class Storage:
             (fecha.isoformat(), id_hash),
         )
         self._conn.commit()
+
+    def update_plazo(self, item: Item) -> None:
+        """Guarda la fecha de cierre y los dos textos que la citan. Lo que se recordó
+        era para otro día."""
+        self._conn.execute(
+            "UPDATE items SET deadline_inscripcion = ?, deadline_estimated = ?, "
+            "summary = ?, next_action = ? WHERE id_hash = ?",
+            (item.deadline_inscripcion, int(bool(item.deadline_estimated)),
+             item.summary, item.next_action, item.id_hash),
+        )
+        self._conn.commit()
+        self.olvidar_recordatorios(item.id_hash)
 
     def update_enlaces(self, id_hash: str, inscripcion: Optional[str],
                        bases: Optional[str]) -> None:
@@ -999,6 +1021,24 @@ class Storage:
             "SELECT nombre FROM lecturas_con_datos WHERE fecha = ?",
             ((hoy or date.today()).isoformat(),),
         )}
+
+    def get_listados(self) -> dict[str, dict]:
+        """`{fuente: {listado: último día que se leyó bien}}`."""
+        sale: dict[str, dict] = {}
+        for fuente, listado, fecha in self._conn.execute(
+                "SELECT fuente, listado, fecha FROM listados"):
+            sale.setdefault(fuente, {})[listado] = date.fromisoformat(fecha)
+        return sale
+
+    def anotar_listados(
+        self, fuente: str, listados: Iterable[str], hoy: Optional[date] = None,
+    ) -> None:
+        """Apunta que hoy se han leído bien esos listados de `fuente`."""
+        self._conn.executemany(
+            "INSERT OR REPLACE INTO listados (fuente, listado, fecha) VALUES (?, ?, ?)",
+            [(fuente, li, (hoy or date.today()).isoformat()) for li in listados],
+        )
+        self._conn.commit()
 
     def ultima_lectura(self) -> Optional[str]:
         """Último día (YYYY-MM-DD) en que alguna fuente trajo algo; None si no

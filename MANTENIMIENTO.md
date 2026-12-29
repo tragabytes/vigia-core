@@ -88,6 +88,7 @@ El núcleo no sabe de perfiles. Un bot nuevo es un repo fino que instala `vigia-
 | Fuentes | `sources_enabled`, `extra_sources`, `source_params` |
 | Panel | `panel` (nombre, tipos, pregunta, portales…; las claves, en el comentario de `profile.py`) |
 | Calendario | `calendario`: avisos de una vez al año, para lo que ninguna fuente trae ([spec 009](specs/009-calendario/spec.md)). Lo que no encaja con quien los recibe va en la variable `VIGIA_NO_ENCAJA` del `daily.yml` de cada bot (o en un secreto, si ha de ser privado) ([spec 010](specs/010-lo-que-no-encaja/spec.md)) |
+| Reglas sin IA | `descartes` (lo que siempre es que no, según el título y quién lo publica en el BOE) y `fecha_en_ficha` (el plazo, de un campo de la web) ([spec 011](specs/011-arquitectura/spec.md)) |
 | Saneado LLM | `valid_process_types` (6 genéricos por defecto; cada bot puede ampliarlos) |
 
 Se quedan en el núcleo: `normalize()`, esquema SQLite, credenciales de Telegram, `USER_AGENT`, fases de proceso.
@@ -121,6 +122,7 @@ tests/            solo tests del bot
 ```
 
 - **Fuente propia**: clase `Source` en `vigia_<bot>/sources/`, registrada en `Profile.extra_sources={"<id>": MiFuente}`. Si el id coincide con una del núcleo (p. ej. `bocm`), la **sustituye** para ese bot. Si se lee boletín a boletín, `por_dias = True`, los días de `dias_de_boletin(...)` y cada error empezando por su día (D141).
+- **Si es un portal que lista lo que está abierto** (D169): `listados()` da su nombre, `self.desde(nombre, since_date)` dice desde cuándo mirar, y `self.leidos_hoy.add(nombre)` se pone solo si se leyó entero y traía algo. **Al encenderlo llega de una vez todo lo que tenga abierto**: antes, ensayarlo con una copia de la base. Y el bot ya tiene que haber corrido un día con la v0.29.0 o posterior, porque ese primer día da por leídos todos los portales (D171). No vale para listados que mezclan lo cerrado de otros años.
 - **Ajustar una fuente del núcleo** sin reescribirla: `Profile.source_params={"boe": {...}}`. Los valores por defecto son los de enfermería.
 - **¿Al núcleo o al bot?** Genérica (un boletín autonómico, un portal que sirve a varios perfiles) → núcleo (`vigia/sources/` + `CORE_SOURCES` en `registry.py`). De un nicho concreto → bot.
 - **Estado aislado**: cada bot fija `VIGIA_STATE_DIR`; nunca comparten `seen.db`.

@@ -53,6 +53,10 @@ def comprobar_respuesta(resp) -> None:
     resp.raise_for_status()
 
 
+# Días que se repiten antes de la última lectura buena de un listado: lo que salió ese
+# mismo día, ya leído, o el anterior con la fecha atrasada.
+_MARGEN_LISTADO = timedelta(days=2)
+
 # Segundos entre intentos de `con_reintento` (3 intentos en total).
 _ESPERAS_REINTENTO = (2, 5)
 
@@ -134,8 +138,34 @@ class Source(ABC):
     por_dias: bool = False
     pendientes: tuple = ()
 
+    # Los portales de empleo enseñan todo lo que está abierto, no lo de estos días
+    # (spec 011). `leidos` = {listado: último día que se leyó bien}: lo pone main.py;
+    # None = no consta, y vale la ventana de siempre.
+    leidos: Optional[dict] = None
+
+    def listados(self) -> tuple:
+        """Los listados de ofertas abiertas que lee la fuente, por su nombre. Vacío =
+        no es un portal así."""
+        return ()
+
+    def desde(self, listado: str, since_date: date) -> date:
+        """Desde cuándo mirar `listado`. Uno nuevo se mira entero: la bolsa 26/27 del
+        CEU llevaba un mes abierta cuando se encendió su portal, y no se avisó nunca.
+        El que vuelve de una avería, desde la última vez que se leyó."""
+        if self.leidos is None:
+            return since_date
+        ultimo = self.leidos.get(listado)
+        if ultimo is None:
+            logger.info("%s: «%s» es nuevo, se mira todo lo que tiene abierto",
+                        self.name, listado)
+            return date.min
+        return min(since_date, ultimo - _MARGEN_LISTADO)
+
     def __init__(self) -> None:
         self.logger = logging.getLogger(f"vigia.sources.{self.name}")
+        # Los listados leídos enteros en esta lectura, y con alguna oferta: uno vacío
+        # puede ser un bloqueo.
+        self.leidos_hoy: set = set()
         # Errores no bloqueantes detectados durante fetch() (HTTP 4xx/5xx,
         # parsing fallido, etc.). main.py los recoge tras la ejecución y los
         # incluye en la notificación de Telegram para que las caídas de

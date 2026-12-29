@@ -27,6 +27,14 @@ class Motivo(NamedTuple):
     prueba: str = ""    # patrón de lo que hay que enseñar además, dentro del anuncio
 
 
+class Descarte(NamedTuple):
+    """Lo que siempre es que no, sin preguntar a la IA (spec 011)."""
+    motivo: str         # lo que queda guardado como razón
+    titulo: str         # patrón sobre el título, ya normalizado
+    departamento: str   # y este otro sobre quién lo publica, según el sumario del BOE
+    tipo: str = "otro"  # su `process_type`
+
+
 class Cita(NamedTuple):
     """Algo que sale cada año y ninguna fuente trae (spec 009)."""
     clave: str          # no cambiarla: con ella se apunta que ya se avisó
@@ -140,6 +148,13 @@ class Profile:
     # los recibe. Vacío = todos los reciben. Docencia excluye las ofertas de
     # trabajo ("privada", "ele"): solo se recuerdan los plazos públicos (D70).
     deadline_reminder_excluded_types: tuple[str, ...] = ()
+
+    # --- Lo que decide una regla y no la IA (spec 011) ---
+    # `descartes`: lo que siempre es que no. Vacío = decide la IA.
+    # `fecha_en_ficha`: {fuente: patrón con el día, el mes y el año, sobre su texto},
+    # para las webs que dan el cierre en un campo suyo: manda sobre lo que diga la IA.
+    descartes: tuple[Descarte, ...] = ()
+    fecha_en_ficha: dict = field(default_factory=dict)
 
     # --- Calendario: lo que no se puede vigilar (spec 009) ---
     # Un aviso al año, el día apuntado. Vacío = nada.

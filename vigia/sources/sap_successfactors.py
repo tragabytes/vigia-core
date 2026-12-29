@@ -134,6 +134,9 @@ class SapSuccessfactorsSource(Source):
         self.probe_empty_listings = [u for u, n in counts.items() if n == 0]
         return min(counts.values()) if counts else 0
 
+    def listados(self) -> tuple:
+        return tuple(emp.code for emp in _sap_empresas())
+
     def fetch(self, since_date: date) -> list[RawItem]:
         empresas = _sap_empresas()
         all_items: list[RawItem] = []
@@ -151,6 +154,7 @@ class SapSuccessfactorsSource(Source):
 
         items: list[RawItem] = []
         seen_urls: set[str] = set()
+        since_date = self.desde(emp.code, since_date)
 
         for page in range(_MAX_PAGES):
             startrow = page * _PAGE_SIZE
@@ -164,6 +168,7 @@ class SapSuccessfactorsSource(Source):
             except Exception as exc:
                 logger.warning("%s search error (startrow=%d): %s", emp.code, startrow, exc)
                 self.last_errors.append(f"{emp.code} startrow={startrow}: {exc}")
+                self.leidos_hoy.discard(emp.code)
                 break
 
             soup = BeautifulSoup(resp.text, "lxml")
@@ -171,6 +176,7 @@ class SapSuccessfactorsSource(Source):
             if not page_items:
                 # Página vacía → no hay más resultados.
                 break
+            self.leidos_hoy.add(emp.code)
 
             for container in page_items:
                 item = self._parse_card(container, emp, since_date, seen_urls)
