@@ -1,10 +1,10 @@
 # Especificación: callar un proceso
 
-**Carpeta**: `specs/008-callar-un-proceso/` · **Fecha**: 2026-12-29 · **Estado**: borrador, pendiente de Laureano. **Se propone aparcarla.** Nada construido.
+**Carpeta**: `specs/008-callar-un-proceso/` · **Fecha**: 2026-12-29 · **Estado**: **aparcada** (Laureano, 29/12/2026). Nada construido.
 
 **De dónde sale**: apartado 6 de la [spec 007](../007-proximas-mejoras/resultados.md). Laureano pidió esta spec el 29/12.
 
-## Por qué se propone aparcarla
+## Por qué se aparca
 Se daba por confirmada porque 53 de los 80 avisos de enfermería en seis meses eran de la oposición de la Comunidad de Madrid. **Laureano ha decidido que esa se sigue avisando** (29/12). Lo que queda:
 
 | Bot | Qué se podría callar | Avisos en seis meses |

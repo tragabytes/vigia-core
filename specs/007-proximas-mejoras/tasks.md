@@ -7,7 +7,7 @@ Investigación: [`spec.md`](spec.md) · Utilidad, medida en seis meses: [`result
 - [ ] **Laureano elige** con los resultados delante
 
 ## Preguntas abiertas
-- [x] 6 · Enfermería: la oposición de la Comunidad se sigue avisando (29/12). Queda la [spec 008](../008-callar-un-proceso/tasks.md), que se propone aparcar
+- [x] 6 · Enfermería: la oposición de la Comunidad se sigue avisando (29/12). Queda la [spec 008](../008-callar-un-proceso/tasks.md), aparcada
 - [ ] 2 · Docencia: las seis preguntas. **Las respuestas no se escriben en el repo: es público**
 - [x] 3 · Docencia: ¿interino fuera de Madrid? Sí (28/12)
 - [ ] 5 · InfoJobs, solo para docencia: sacar la clave y leer las condiciones

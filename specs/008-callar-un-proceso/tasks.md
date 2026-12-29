@@ -2,7 +2,7 @@
 
 Spec: [`spec.md`](spec.md).
 
-- [ ] **Laureano**: ¿se aparca hasta que haya un proceso concreto que callar?
+- [x] **Aparcada** hasta que haya un proceso concreto que callar (Laureano, 29/12)
 
 Solo si se construye:
 - [ ] Tests con los cinco criterios

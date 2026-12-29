@@ -19,7 +19,7 @@ Lo siguiente, con fecha:
 - **Hacia el miércoles 30/12** cierra la plaza de enfermería de [Alcobendas](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-25140). El bot no la avisa: es anterior al cambio del 22/12.
 - **Falta que Laureano elija**: ocho mejoras, con su utilidad medida en seis meses, en la [spec 007](specs/007-proximas-mejoras/resultados.md). Siguen en pie el calendario y ordenar las ofertas de español.
 - **TES se queda** en docencia (Laureano, 29/12; D160). Cerrada la prueba del 8/1.
-- **Esperan el visto bueno de Laureano**: la [spec 009](specs/009-calendario/spec.md) (calendario) y aparcar la [spec 008](specs/008-callar-un-proceso/spec.md) (callar un proceso).
+- **Espera respuestas**: la [spec 009](specs/009-calendario/spec.md) (calendario). La [spec 008](specs/008-callar-un-proceso/spec.md) (callar un proceso), aparcada el 29/12.
 - **En marzo de 2027**: volver a mirar las bolsas de interinos de otras comunidades (spec 007).
 - **Hacia el lunes 18/1/2027**: mirar E-002 y E-004 de la [spec 003](specs/003-fijo-y-empresa-final/tasks.md), ya cerrada.
 - **Esperan a Laureano**: la clave de InfoJobs, y probar el panel en su teléfono.
