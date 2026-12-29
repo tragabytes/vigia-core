@@ -19,7 +19,15 @@ Lo siguiente, con fecha:
 - **Hacia el miércoles 30/12** cierra la plaza de enfermería de [Alcobendas](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-25140). El bot no la avisa: es anterior al cambio del 22/12.
 - **Falta que Laureano elija**: ocho mejoras, con su utilidad medida en seis meses, en la [spec 007](specs/007-proximas-mejoras/resultados.md). El calendario y ordenar las ofertas de español, publicados el 29/12.
 - **TES se queda** en docencia (Laureano, 29/12; D160). Cerrada la prueba del 8/1.
-- **Falta que Laureano cree el secreto `VIGIA_NO_ENCAJA`** en vigia-docencia. Hasta entonces la [spec 010](specs/010-lo-que-no-encaja/spec.md) (lo que no encaja, en una línea) está publicada pero apagada. Los códigos están en la spec; **cuáles son los suyos, no se escribe en el repo**.
+- **PENDIENTE, lo pide Laureano (29/12): revisar la arquitectura, porque se depende mucho de GitHub.** Sin empezar ni investigar. Lo que hoy cuelga de GitHub:
+  - **El daily de cada bot** corre en Actions; lo lanza a las 9:00 un servicio externo (D60).
+  - **La base de datos** es un fichero en la rama `state`.
+  - **Los paneles** los sirve Pages. Con cuenta gratuita, solo desde repos públicos.
+  - **El núcleo** se descarga en cada daily desde este repo, por etiqueta y sin clave. **Hacerlo privado pararía los dos bots.**
+  - **Las claves** de Telegram y de la IA están en sus secretos. Claude no puede crearlos desde la nube.
+  - **De ahí sale que todo sea público**: código, relevos, base y paneles.
+  - Preguntas para empezar: qué molesta más (que sea público, tener que tocar GitHub, o que falle GitHub) y cuánto se quiere gastar y mantener.
+- **Lo que no encaja, en una línea** ([spec 010](specs/010-lo-que-no-encaja/spec.md)): encendido en docencia el 29/12, con la lista en su `daily.yml` (D166).
 - **El miércoles 30/12**: primer daily de docencia con la v0.28.0 (D161-D165).
 - **1/9/2027**: primer aviso del [calendario](specs/009-calendario/spec.md). La [spec 008](specs/008-callar-un-proceso/spec.md) (callar un proceso), aparcada el 29/12.
 - **En marzo de 2027**: volver a mirar las bolsas de interinos de otras comunidades (spec 007).
