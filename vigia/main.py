@@ -22,6 +22,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from typing import Optional
 
 from vigia import (
     calendario, dashboard, diff_summarizer, enricher, fichas, leer_bases, maintenance, mensaje_claro,
@@ -167,8 +168,24 @@ def _run_maintenance() -> int:
     return 0
 
 
+def _listados_leidos(storage: Storage, enabled_classes: list, apuntar: bool) -> dict:
+    """Cuándo se leyó por última vez cada listado de ofertas abiertas (spec 011). El que
+    no conste es nuevo, y se mira entero.
+
+    La primera vez no consta ninguno: se dan todos por leídos, o llegarían de golpe
+    ofertas que ya se decidió no mandar (las de TES, D96)."""
+    leidos = storage.get_listados()
+    if leidos:
+        return {cls.name: leidos.get(cls.name, {}) for cls in enabled_classes}
+    if apuntar:
+        for cls in enabled_classes:
+            storage.anotar_listados(cls.name, cls().listados())
+    return {}
+
+
 def _run_source(
     source_cls, since_date: date, pendientes: tuple = (),
+    leidos: Optional[dict] = None, leidos_hoy: Optional[dict] = None,
 ) -> tuple[str, list, list[str]]:
     """
     Ejecuta una fuente en un thread y devuelve (nombre, items, errores).
@@ -180,7 +197,10 @@ def _run_source(
     """
     source = source_cls()
     source.pendientes = pendientes
+    source.leidos = leidos
     items = source.fetch(since_date)
+    if leidos_hoy is not None:
+        leidos_hoy[source.name] = source.leidos_hoy
     return source.name, items, list(source.last_errors)
 
 
@@ -251,6 +271,7 @@ def main() -> None:
         storage = Storage()
         maintenance.completar_enlaces(storage)
         enricher.contar_plazos(storage)
+        enricher.plazos_de_ficha(storage)
         leer_bases.anuncios(storage, limite=40)
         leer_bases.completar(storage, limite=40)
         fichas.completar(storage, limite=400)
@@ -277,10 +298,12 @@ def main() -> None:
                   for nombre, b in storage.boletines_sin_leer().items()}
     boletines = {cls.name: dias_de_boletin(since_date, date.today(), pendientes.get(cls.name, ()))
                  for cls in enabled_classes if cls.por_dias}
+    leidos, leidos_hoy = _listados_leidos(storage, enabled_classes, not args.dry_run), {}
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         futures = {
-            pool.submit(_run_source, cls, since_date, pendientes.get(cls.name, ())): cls.name
+            pool.submit(_run_source, cls, since_date, pendientes.get(cls.name, ()),
+                        leidos.get(cls.name), leidos_hoy): cls.name
             for cls in enabled_classes
         }
         for future in as_completed(futures):
@@ -357,6 +380,9 @@ def main() -> None:
 
     logger.info("Nuevos (no vistos antes): %d", len(new_items))
     storage.guardar_textos(new_items)
+    # Ahora, y no al leer: si el run se cae antes, mañana se vuelven a mirar enteros.
+    for nombre, listados in leidos_hoy.items():
+        storage.anotar_listados(nombre, listados)
 
     # --- Fase 3.4: Diff summarizer (Análisis B) ---
     # Para items snapshot (hash-watchers + DetailWatcher) con un snapshot
@@ -459,6 +485,7 @@ def main() -> None:
             if (item.extra or {}).get("citas"):
                 storage.guardar_citas(item.id_hash, item.extra["citas"])
         enricher.contar_plazos(storage)
+        enricher.plazos_de_ficha(storage)
     except Exception as exc:
         logger.warning("No se pudieron contar los plazos: %s", exc)
     # Qué ponen los anuncios y qué piden sus bases. Una vez cada uno.

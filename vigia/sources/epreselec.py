@@ -118,6 +118,9 @@ class EpreselecSource(Source):
     name = "epreselec"
     probe_url = "https://fraternidad.epreselec.com/Ofertas/Ofertas.aspx"
 
+    def listados(self) -> tuple:
+        return tuple(emp.code for emp in _epreselec_empresas())
+
     def fetch(self, since_date: date) -> list[RawItem]:
         empresas = _epreselec_empresas()
         all_items: list[RawItem] = []
@@ -153,7 +156,9 @@ class EpreselecSource(Source):
         soup = BeautifulSoup(resp.text, "lxml")
         items: list[RawItem] = []
         seen_urls: set[str] = set()
+        since_date = self.desde(emp.code, since_date)
         for anchor in soup.select("a[data_idoferta]"):
+            self.leidos_hoy.add(emp.code)
             item = self._parse_card(anchor, emp, since_date, seen_urls)
             if item is not None:
                 items.append(item)

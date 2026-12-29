@@ -76,6 +76,9 @@ class TeamtailorSource(Source):
         self.probe_blocked_listings = bloqueados
         return min(counts.values()) if counts else 0
 
+    def listados(self) -> tuple:
+        return tuple(p.code for p in _portales())
+
     def fetch(self, since_date: date) -> list[RawItem]:
         items: list[RawItem] = []
         cache: dict[str, bytes] = {}
@@ -87,7 +90,10 @@ class TeamtailorSource(Source):
                 logger.warning("%s Teamtailor error: %s", portal.code, exc)
                 self.last_errors.append(f"{portal.code}: {exc}")
                 continue
-            items.extend(self._parse(portal, cache[portal.rss_url], since_date))
+            items.extend(self._parse(
+                portal, cache[portal.rss_url], self.desde(portal.code, since_date)))
+            if _items(cache[portal.rss_url]):
+                self.leidos_hoy.add(portal.code)
         logger.info("Teamtailor: %d ofertas (%d portales)", len(items), len(_portales()))
         return items
 

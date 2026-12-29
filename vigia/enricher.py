@@ -40,8 +40,8 @@ from urllib.parse import urlparse
 import requests
 
 from vigia import bases, enlaces, motivos, porque
-from vigia.config import USER_AGENT
-from vigia.plazos import cierre_segun_texto
+from vigia.config import USER_AGENT, normalize
+from vigia.plazos import cierre_segun_texto, fecha_de_ficha
 from vigia.profile import get_active_profile
 from vigia.sources._html import extract_clean_text
 from vigia.sources._pdf import extract_pdf_text
@@ -178,6 +178,9 @@ def enrich(items: list[Item]) -> list[Item]:
 
     for item in items:
         _descargas.update(ok=0, fallo=0)
+        if _descartado_por_regla(item):
+            enriched += 1
+            continue
         try:
             if MODEL not in _MODELOS_SIN_ESFUERZO:
                 _precargar(item)
@@ -214,6 +217,49 @@ def enrich(items: list[Item]) -> list[Item]:
         _log_uso("Testigo", uso_testigo, TESTIGO)
         logger.info("Testigo: %d discrepancias en %d items", discrepancias, len(items))
     return items
+
+
+def _descartado_por_regla(item: Item) -> bool:
+    """Lo que el perfil descarta siempre no se le pregunta a la IA (spec 011).
+
+    El 4/11/2026 el BOE trajo 17 concursos de traslados casi con el mismo texto. La IA
+    dio por buenos 13, y solo valía el de Madrid."""
+    departamento = normalize((item.extra or {}).get("departamento") or "")
+    if not departamento:
+        return False  # no se sabe quién lo publica: decide la IA
+    titulo = normalize(item.titulo)
+    for d in get_active_profile().descartes:
+        if re.search(d.titulo, titulo) and re.search(d.departamento, departamento):
+            _apply_enrichment(item, {
+                "is_relevant": False, "relevance_reason": d.motivo, "process_type": d.tipo,
+                "organismo": item.extra["departamento"],
+            })
+            logger.info("Descartado por una regla: [%s] %s", item.source, item.titulo[:80])
+            return True
+    return False
+
+
+def plazos_de_ficha(storage: Storage, hoy: Optional[date] = None) -> int:
+    """Pone a lo ya guardado y abierto la fecha que da la web en su campo, con la última
+    copia de su página. Sin IA y sin avisar. Devuelve cuántos cambia."""
+    patrones = get_active_profile().fecha_en_ficha
+    if not patrones:
+        return 0
+    # Una página que cambia se guarda otra vez: solo cuenta la última.
+    ultimos = {i.url: i for i in storage.iter_full_items()
+               if i.source in patrones and i.is_relevant}
+    cambiados = 0
+    for item in ultimos.values():
+        copia = storage.get_detail_snapshot(item.url)
+        ficha = fecha_de_ficha(copia[1], patrones[item.source]) if copia else None
+        if (ficha and ficha >= (hoy or date.today())
+                and ficha.isoformat() != item.deadline_inscripcion):
+            _poner_plazo(item, ficha, estimado=False)
+            storage.update_plazo(item)
+            cambiados += 1
+    if cambiados:
+        logger.info("Plazos corregidos con la fecha de su web: %d", cambiados)
+    return cambiados
 
 
 def _apuntar(item: Item) -> None:
@@ -990,13 +1036,31 @@ def _cambiar_fecha(texto: Optional[str], vieja: Optional[str], nueva: date) -> O
         f"{nueva.day} de {_MESES[nueva.month - 1]} de {nueva.year}", texto, flags=re.IGNORECASE)
 
 
+def _poner_plazo(item: Item, nueva: date, estimado: bool) -> None:
+    """Cambia la fecha de cierre, también en el resumen y la acción, que la citan: que
+    no se contradigan."""
+    for campo in ("next_action", "summary"):
+        setattr(item, campo, _cambiar_fecha(
+            getattr(item, campo), item.deadline_inscripcion, nueva))
+    item.deadline_inscripcion = nueva.isoformat()
+    item.deadline_estimated = estimado
+
+
 def _corregir_plazo(item: Item, fase: Optional[str]) -> None:
     """Los plazos «N días desde la publicación» los cuenta el código, no la IA
-    (ver `vigia/plazos.py`). Una fecha escrita en las bases no se toca."""
+    (ver `vigia/plazos.py`). Una fecha escrita en las bases no se toca, salvo que la web
+    la dé en un campo suyo: entonces vale la del campo."""
+    texto = (item.extra or {}).get("raw_text") or ""
+    ficha = fecha_de_ficha(texto, get_active_profile().fecha_en_ficha.get(item.source))
+    if ficha:
+        if ficha.isoformat() != item.deadline_inscripcion:
+            logger.info("Plazo de [%s] %s: %s según la IA, %s según su web",
+                        item.source, item.titulo[:60], item.deadline_inscripcion, ficha)
+        _poner_plazo(item, ficha, estimado=False)
+        return
     escrita = item.deadline_inscripcion and not item.deadline_estimated
     if escrita:
         return
-    texto = (item.extra or {}).get("raw_text") or ""
     if not texto:
         return  # sin las bases delante no hay con qué comprobarla
     calculada = None
@@ -1011,12 +1075,7 @@ def _corregir_plazo(item: Item, fase: Optional[str]) -> None:
             "Plazo de [%s] %s: %s según la IA, %s contando los días",
             item.source, item.titulo[:60], item.deadline_inscripcion, calculada,
         )
-        # El resumen y la acción citan la fecha de la IA: que no se contradigan.
-        for campo in ("next_action", "summary"):
-            setattr(item, campo, _cambiar_fecha(
-                getattr(item, campo), item.deadline_inscripcion, calculada))
-        item.deadline_inscripcion = calculada.isoformat()
-        item.deadline_estimated = True
+        _poner_plazo(item, calculada, estimado=True)
 
 
 def _coerce_bool(v: Any) -> Optional[bool]:

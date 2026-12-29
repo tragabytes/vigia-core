@@ -92,6 +92,9 @@ class WorkdaySource(Source):
         self.probe_blocked_listings = bloqueados
         return min(counts.values()) if counts else 0
 
+    def listados(self) -> tuple:
+        return tuple(p.code for p in _portales())
+
     def fetch(self, since_date: date) -> list[RawItem]:
         items: list[RawItem] = []
         for portal in _portales():
@@ -118,6 +121,7 @@ class WorkdaySource(Source):
         items: list[RawItem] = []
         vistas: set[str] = set()
         hoy = date.today()
+        since_date = self.desde(portal.code, since_date)
         for page in range(_MAX_PAGES):
             offset = page * _PAGE_SIZE
             try:
@@ -125,10 +129,12 @@ class WorkdaySource(Source):
             except Exception as exc:
                 logger.warning("%s Workday error (página %d): %s", portal.code, page, exc)
                 self.last_errors.append(f"{portal.code} página {page}: {exc}")
+                self.leidos_hoy.discard(portal.code)
                 break
             ofertas = data.get("jobPostings") or []
             if not ofertas:
                 break
+            self.leidos_hoy.add(portal.code)
             fechas = []
             for o in ofertas:
                 pub = _fecha(o.get("postedOn"), hoy)

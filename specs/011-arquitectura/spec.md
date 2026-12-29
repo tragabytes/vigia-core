@@ -1,6 +1,6 @@
 # 011 · ¿Es óptima la arquitectura? Errores, bloqueos y acierto
 
-**Estado: análisis, 29/12/2026. Nada construido ni decidido.** Lo pidió Laureano: «si la arquitectura es óptima en cuanto a reducir el número de errores, bloqueos a bots, y precisión […] o si habría resultados mejorables aunque sea pagando».
+**Estado (29/12/2026)**: construidas las opciones 1 y 2, en la v0.29.0 («Adelante con la 1 y la 2», Laureano; [`tasks.md`](tasks.md)). Las demás, sin decidir. El análisis lo pidió Laureano: «si la arquitectura es óptima en cuanto a reducir el número de errores, bloqueos a bots, y precisión […] o si habría resultados mejorables aunque sea pagando».
 
 **Respuesta corta**: es buena guardando y avisando; no lo es en desde dónde lee ni en cuánto ve. Lo que más falta no lo arregla un modelo de IA mejor.
 
@@ -24,19 +24,19 @@
 ## 2 · Bloqueos: dependen de desde dónde se pregunta
 | Web | GitHub | Otra nube en EE. UU. (29/12) | Ordenador normal |
 |---|---|---|---|
-| Workday (CEU, ISP) | rechaza | **responde** | sin mirar |
+| Workday (CEU, ISP) | rechaza | unas veces responde y otras rechaza | sin mirar |
 | ISCIII | rechaza | rechaza | responde (26/12) |
 | Colejobs | rechaza | rechaza | responde (16/10) |
 | BOE | 1-2 cortes de 50 | se corta, 3 de 3 | sin mirar |
 | BOCM | 1 de cada 5 | responde, 3 de 3 | sin mirar |
 
-Que España vaya mejor es lo probable, **no está probado**.
+Que España vaya mejor es lo probable, **no está probado**. Y menos con Workday: aquí ponía «responde» por las primeras peticiones del 29/12, pero ese mismo día, y desde la misma nube, rechazó después cinco de seis.
 
 ## 3 · Acierto de la IA
 - **«No»**: 44 de 45 bien y uno dudoso. Ninguna oferta clara perdida.
 - **«Sí»**: unos 40 de 45 bien. Lo que sobra: traslados de otras comunidades, promoción interna y Lengua para nativos.
-- **Plazo de TodoELE**: igual que el campo «Fecha límite» de la web en 232 de 240. De los otros ocho, tres están vacíos; en el resto, alguna web cambió después.
-- **Los 17 concursos de traslados del 4/11** son casi el mismo texto: 13 «sí» y 4 «no». Es pedirle a la IA lo que resuelve una regla.
+- **Plazo de TodoELE**: igual que el campo «Fecha límite» de la web en 232 de 240. De los otros ocho, cuatro son cambios posteriores de la web que el bot ya tiene en un aviso más nuevo, y **cuatro son errores**: tres vacíos y uno con un día de más.
+- **Los 17 concursos de traslados del 4/11** son casi el mismo texto: 13 «sí» y 4 «no». Es pedirle a la IA lo que resuelve una regla. **Ya se le explicó en sus instrucciones el 22/12**, y desde entonces no ha salido ninguno con que probarlo.
 - **Segundo modelo en docencia**: discrepa en 62 de 555. En 28 añade avisos; buena parte son esos traslados y listas de interinos.
 - **TES**: desde el 19/11 solo se conoce el título. Ningún modelo arregla un texto que no llega.
 

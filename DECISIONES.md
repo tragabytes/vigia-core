@@ -418,3 +418,16 @@ Laureano: «construye las dos mejoras hasta el final». Specs [010](specs/010-lo
 | D164 | **El calendario lleva solo Fulbright** | PADI y Talento ECM, del catálogo, no abren en una fecha | Añadir una `Cita` al perfil |
 | D165 | **Enfermería se queda en la v0.27.4** | No usa ninguna de las dos | Subir su `requirements.txt` |
 | D166 | **La lista de lo que no encaja va en el `daily.yml` de docencia, a la vista** (decidido por Laureano, sabiendo que es público) | No quería un secreto. Hacer privados los repos pararía los bots y quitaría los paneles | Pasarla a un secreto y poner `${{ secrets.VIGIA_NO_ENCAJA }}` |
+
+## 29/12: reglas donde la web ya da el dato, y repasar lo abierto (v0.29.0)
+
+Laureano: «Adelante con la 1 y la 2» ([spec 011](specs/011-arquitectura/spec.md)).
+
+| # | Qué | Por qué | Cómo se deshace |
+|---|---|---|---|
+| D167 | **Los traslados de otras comunidades se descartan sin preguntar a la IA** (docencia). Siguen llegando el de Madrid y el del Ministerio | El 4/11 la IA dio por buenos 12. Se le explicó el 22/12, pero no ha salido ninguno para comprobarlo. El anuncio no dice la comunidad; el sumario del BOE, sí. Si no se sabe, decide la IA | Quitar `descartes` del perfil de docencia |
+| D168 | **En TodoELE manda la «Fecha límite» de su web**, también en lo ya guardado | Cuatro ofertas sin plazo o con un día de más | Quitar `fecha_en_ficha` del perfil de docencia |
+| D169 | **Un portal nuevo se mira entero; el que vuelve de una avería, desde la última vez que se leyó** | Se miraban solo tres días: así se perdió la bolsa del CEU, y TES estuvo un mes sin leerse | Quitar `listados()` de esa fuente y sus llamadas a `desde` |
+| D170 | **Un listado vacío o a medias no cuenta como leído** | TES daba cero ofertas estando bloqueado, y parecía una lectura buena | Los `leidos_hoy` de cada fuente |
+| D171 | **El primer día, los portales de siempre se dan por leídos** | Si no, llegarían de golpe las 27 ofertas de TES que no se mandaron (D96 decidió mandar solo las que cerraban en enero) | Borrar las filas de `tes` de la tabla `listados`, no la tabla entera: el siguiente daily las trae, con otras 7 ya vistas que han cambiado de título |
+| D172 | **Enfermería sube también**, aunque hoy no le cambie nada | La cuenta tiene que empezar antes de encender un portal nuevo (D171) | Volver a la v0.27.4 en su `requirements.txt` |

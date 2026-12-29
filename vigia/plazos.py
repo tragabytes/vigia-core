@@ -95,6 +95,16 @@ def sumar_plazo(publicado: date, dias: int, habiles: bool) -> date:
     return d
 
 
+def fecha_de_ficha(texto: str, patron: Optional[str]) -> Optional[date]:
+    """El cierre que la web da en un campo suyo («Fecha límite 06/11/2026»). `patron`
+    captura el día, el mes y el año."""
+    m = re.search(patron, texto or "") if patron else None
+    try:
+        return date(int(m[3]), int(m[2]), int(m[1])) if m else None
+    except ValueError:  # un día que no existe
+        return None
+
+
 def donde_pone_la_fecha(fecha: object, texto: str) -> list:
     """`[(dónde empieza, dónde acaba)]` cada vez que está escrita tal cual."""
     try:

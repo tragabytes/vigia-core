@@ -110,6 +110,8 @@ def extract(raw: RawItem) -> Optional[Item]:
         extra["volver_a_resumir"] = raw.extra["volver_a_resumir"]
     if raw.extra and raw.extra.get("porque"):
         extra["porque"] = raw.extra["porque"]
+    if raw.extra and raw.extra.get("departamento"):
+        extra["departamento"] = raw.extra["departamento"]
     if raw.extra and raw.extra.get("citas"):
         extra["citas"] = raw.extra["citas"]
 

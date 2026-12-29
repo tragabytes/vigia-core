@@ -382,6 +382,8 @@ class BOESource(Source):
             title=titulo,
             date=target,
             text=full_text,
+            # No sale en el texto del anuncio. Lo usan los `descartes` del perfil.
+            extra={"departamento": dept_name} if dept_name else {},
         )
 
     def _fetch_html_text(self, url: str) -> str:
