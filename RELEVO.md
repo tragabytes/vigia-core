@@ -12,11 +12,14 @@ Lee, por este orden:
 3. El `RELEVO.md` del bot que toque (`vigia-enfermeria`, `vigia-docencia`): ahí están sus pendientes.
 4. `MANTENIMIENTO.md`, según lo que toque.
 
-**El 28/12 (lunes) no queda nada a medias.** Lo siguiente, con fecha:
+**Dailies del 29/12, leídos: bien los dos**, sin nada nuevo (docencia [52478290312](https://github.com/tragabytes/vigia-docencia/actions/runs/52478290312), enfermería [52477585055](https://github.com/tragabytes/vigia-enfermeria/actions/runs/52477585055)). Docencia ya ha leído el BOCM del 26/12. El del 29/12 le ha fallado y lo volverá a pedir; enfermería sí lo leyó.
+
+Lo siguiente, con fecha:
 - **Jueves 31/12**: una semana de «¿Por qué me llega?». ¿Ha tenido que preguntar por algún aviso? Con esa respuesta se decide la fase 5 de la [spec 006](specs/006-por-que-me-llega/tasks.md).
 - **Hacia el miércoles 30/12** cierra la plaza de enfermería de [Alcobendas](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-25140). El bot no la avisa: es anterior al cambio del 22/12.
-- **Falta que Laureano elija**: ocho mejoras, con su utilidad medida en seis meses, en la [spec 007](specs/007-proximas-mejoras/resultados.md). Confirmadas: olvidar una convocatoria, el calendario, ordenar las ofertas de español y dejar TES.
-- **Antes del viernes 8/1/2027**: visto bueno a que TES se quede en docencia, que es lo que proponen los resultados (spec 007).
+- **Falta que Laureano elija**: ocho mejoras, con su utilidad medida en seis meses, en la [spec 007](specs/007-proximas-mejoras/resultados.md). Siguen en pie el calendario y ordenar las ofertas de español.
+- **TES se queda** en docencia (Laureano, 29/12; D160). Cerrada la prueba del 8/1.
+- **Esperan el visto bueno de Laureano**: la [spec 009](specs/009-calendario/spec.md) (calendario) y aparcar la [spec 008](specs/008-callar-un-proceso/spec.md) (callar un proceso).
 - **En marzo de 2027**: volver a mirar las bolsas de interinos de otras comunidades (spec 007).
 - **Hacia el lunes 18/1/2027**: mirar E-002 y E-004 de la [spec 003](specs/003-fijo-y-empresa-final/tasks.md), ya cerrada.
 - **Esperan a Laureano**: la clave de InfoJobs, y probar el panel en su teléfono.

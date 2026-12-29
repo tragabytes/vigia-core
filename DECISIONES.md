@@ -397,3 +397,11 @@ Laureano: «Desactívalo». Su web rechaza a GitHub desde el 23/12 por la tarde,
 |---|---|---|---|
 | D158 | **El ISCIII sale de las fuentes activas, y su lector se queda** (como Workday, D63) | Desde abril no ha dado ningún aviso, y lo que publica en el BOE llega por el BOE. **Lo que se pierde**: si abre una bolsa y solo la anuncia en su web, el bot no se entera | Volver a poner `"isciii"` en `_SOURCES_ENABLED` de `_default_profile.py`, y quitar su test |
 | D159 | **Docencia se queda en la v0.27.3** | Tiene su propia lista de fuentes y no lee el ISCIII: no le cambia nada | Subir su `requirements.txt` |
+
+## 29/12: TES se queda en docencia (spec 007)
+
+Laureano: «Ok». Cierra la prueba de dos semanas que acababa el 8/1 (D56-D59).
+
+| # | Qué | Por qué | Cómo se deshace |
+|---|---|---|---|
+| D160 | **TES sigue activa, sin mirar a mano la muestra de 15 ofertas** | Con el texto entero, la IA dio por buenas 61 de 71 (86 %), y el listón era la mitad. Sus fichas ya no se dejan leer. **Lo que no se ha medido**: el acierto de ahora, solo con el título | Quitar `"tes"` de `sources_enabled` en docencia |
