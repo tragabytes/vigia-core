@@ -25,10 +25,10 @@ Una lista corta en el perfil de docencia. Cuando llega el día, un aviso:
 
 | Qué | Cuándo avisar | Estado |
 |---|---|---|
-| Fulbright, lectores de español | 1 de septiembre | Fechas de 2026 comprobadas. **Falta saber si puede pedirla** |
+| Fulbright, lectores de español | 1 de septiembre | Fechas de 2026 comprobadas |
 | PADI, Talento ECM | sin fecha | Son candidatas del catálogo. No entran hasta saber cuándo abren |
 
-**Antes de construir, una pregunta.** La web oficial pide nacionalidad española y residencia en España, un grado y un examen de inglés (IELTS 6.5, TOEFL 86 o Duolingo 110). Un resumen de terceros añade que el título sea de entre junio de 2020 y octubre de 2026; la página oficial no lo dice, y hay que mirarlo en sus bases. Si no se cumple, hoy no queda ningún caso comprobado y la spec se aparca. La respuesta no se escribe aquí: el repo es público.
+**Requisitos.** La web oficial pide nacionalidad española y residencia en España, un grado y un examen de inglés (IELTS 6.5, TOEFL 86 o Duolingo 110). Un resumen de terceros añade que el título sea de entre junio de 2020 y octubre de 2026; la página oficial no lo dice, y hay que mirarlo en sus bases. **La pregunta de si merece la pena está contestada (29/12): sigue adelante.**
 
 ## Cómo
 - Campo nuevo en `Profile`, vacío por defecto: qué, día y mes, enlace y fechas de la última vez.

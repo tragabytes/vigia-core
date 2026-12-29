@@ -3,7 +3,7 @@
 Spec: [`spec.md`](spec.md).
 
 - [ ] Mirar en las bases de Fulbright si limitan la fecha del título
-- [ ] **Laureano**: ¿cumple los requisitos y le interesa? (La respuesta, por el chat)
+- [x] Contestado por el chat (29/12): sigue adelante
 - [ ] **Laureano**: visto bueno a la spec
 - [ ] Buscar cuándo abren PADI y Talento ECM
 
