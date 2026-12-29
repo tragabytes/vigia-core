@@ -19,7 +19,7 @@ Lo siguiente, con fecha:
 - **Hacia el miércoles 30/12** cierra la plaza de enfermería de [Alcobendas](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-25140). El bot no la avisa: es anterior al cambio del 22/12.
 - **Falta que Laureano elija**: ocho mejoras, con su utilidad medida en seis meses, en la [spec 007](specs/007-proximas-mejoras/resultados.md). El calendario y ordenar las ofertas de español, publicados el 29/12.
 - **TES se queda** en docencia (Laureano, 29/12; D160). Cerrada la prueba del 8/1.
-- **PENDIENTE, lo pide Laureano (29/12): revisar la arquitectura, porque se depende mucho de GitHub.** Sin empezar ni investigar. Lo que hoy cuelga de GitHub:
+- **PENDIENTE, lo pide Laureano (29/12): revisar la arquitectura, porque se depende mucho de GitHub.** El análisis, con datos, en la [spec 011](specs/011-arquitectura/spec.md): falta que elija. Lo que hoy cuelga de GitHub:
   - **El daily de cada bot** corre en Actions; lo lanza a las 9:00 un servicio externo (D60).
   - **La base de datos** es un fichero en la rama `state`.
   - **Los paneles** los sirve Pages. Con cuenta gratuita, solo desde repos públicos.
