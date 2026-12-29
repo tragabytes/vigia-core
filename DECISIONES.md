@@ -417,3 +417,4 @@ Laureano: «construye las dos mejoras hasta el final». Specs [010](specs/010-lo
 | D163 | **Si Telegram falla, en la base se guarda el aviso entero**, y así llega al día siguiente | La base es pública y guardaría el motivo | `en_publico` en `notifier.send` |
 | D164 | **El calendario lleva solo Fulbright** | PADI y Talento ECM, del catálogo, no abren en una fecha | Añadir una `Cita` al perfil |
 | D165 | **Enfermería se queda en la v0.27.4** | No usa ninguna de las dos | Subir su `requirements.txt` |
+| D166 | **La lista de lo que no encaja va en el `daily.yml` de docencia, a la vista** (decidido por Laureano, sabiendo que es público) | No quería un secreto. Hacer privados los repos pararía los bots y quitaría los paneles | Pasarla a un secreto y poner `${{ secrets.VIGIA_NO_ENCAJA }}` |

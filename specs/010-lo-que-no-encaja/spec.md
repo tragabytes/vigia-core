@@ -1,6 +1,8 @@
 # Especificación: lo que no encaja, en una línea
 
-**Carpeta**: `specs/010-lo-que-no-encaja/` · **Fecha**: 2026-12-29 · **Estado**: aprobada por Laureano el 29/12 («construye las dos mejoras hasta el final») y publicada en la v0.28.0. **Se enciende al crear el secreto `VIGIA_NO_ENCAJA`** en docencia.
+**Carpeta**: `specs/010-lo-que-no-encaja/` · **Fecha**: 2026-12-29 · **Estado**: aprobada por Laureano el 29/12 («construye las dos mejoras hasta el final») y publicada en la v0.28.0. Encendida en docencia ese mismo día.
+
+> **Cambio del 29/12**: la lista iba a ir en un secreto de GitHub. Laureano prefirió ponerla en el repo, a la vista: está en `VIGIA_NO_ENCAJA`, en el `daily.yml` de docencia (D166). Lo que sigue sobre el secreto vale si algún día vuelve a ser privada; el código no cambia.
 
 **De dónde sale**: apartado 2 de la [spec 007](../007-proximas-mejoras/resultados.md). Las preguntas ya están contestadas. **Las respuestas no están aquí ni deben estarlo: el repo es público.**
 
