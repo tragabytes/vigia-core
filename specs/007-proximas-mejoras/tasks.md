@@ -7,15 +7,15 @@ Investigación: [`spec.md`](spec.md) · Utilidad, medida en seis meses: [`result
 - [ ] **Laureano elige** con los resultados delante
 
 ## Preguntas abiertas
-- [ ] 6 · Enfermería: ¿sigue interesando la oposición de la Comunidad, o se callan sus pasos?
+- [x] 6 · Enfermería: la oposición de la Comunidad se sigue avisando (29/12). Queda la [spec 008](../008-callar-un-proceso/tasks.md), aparcada
 - [ ] 2 · Docencia: las seis preguntas. **Las respuestas no se escriben en el repo: es público**
 - [x] 3 · Docencia: ¿interino fuera de Madrid? Sí (28/12)
 - [ ] 5 · InfoJobs, solo para docencia: sacar la clave y leer las condiciones
-- [ ] 7 · Docencia: visto bueno al calendario y a su lista
+- [ ] 7 · Docencia: el calendario sigue en la [spec 009](../009-calendario/tasks.md)
 - [ ] 1 · Enfermería: ¿la Universidad Europea publica sus ofertas en un portal propio?
 
 ## Con fecha
-- [ ] 8 · TES: visto bueno a que se quede, **antes del 8/1/2027**
+- [x] 8 · TES se queda (Laureano, 29/12)
 - [ ] 3 · Bolsas de otras comunidades: volver a mirar en **marzo de 2027**
 
 ## Propuesto descartar

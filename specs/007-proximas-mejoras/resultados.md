@@ -6,11 +6,11 @@
 
 | # | Mejora | Qué habría cambiado en seis meses | Veredicto |
 |---|---|---|---|
-| 6 | Olvidar una convocatoria | **53 de los 80** avisos de enfermería que no eran de ePreselec son pasos de una sola oposición | **Confirmada**, en su versión pequeña |
-| 7 | Calendario | Fulbright estuvo abierto del 10/9 al 14/10 y no se avisó | **Confirmada**: una perdida, y es barata |
+| 6 | Olvidar una convocatoria | **53 de los 80** avisos de enfermería que no eran de ePreselec son pasos de una sola oposición | **Aparcar** (29/12): esa oposición se sigue avisando, y sin ella quedan 27. [Spec 008](../008-callar-un-proceso/spec.md) |
+| 7 | Calendario | Fulbright estuvo abierto del 10/9 al 14/10 y no se avisó | **Confirmada**, si puede pedirla. [Spec 009](../009-calendario/spec.md) |
 | 2 | Ordenar las ofertas de español | Unas 100 de 279 piden algo que puede excluir | **Confirmada**; faltan las seis respuestas |
-| 8 | TES | 76 ofertas que no estaban en ningún otro sitio | **Se queda** (propuesta) |
-| 3 | Bolsas de otras comunidades | Ninguna encontrada abierta a gente nueva | **No confirmada**: repetir de enero a junio |
+| 8 | TES | 76 ofertas que no estaban en ningún otro sitio | **Se queda** (Laureano, 29/12) |
+| 3 | Bolsas de otras comunidades | Ninguna encontrada abierta a gente nueva | **No confirmada**: repetir en marzo |
 | 5 | InfoJobs | No se puede medir sin la clave | **Sin medir**. Para enfermería, no |
 | 1 | Empresas finales | Una posible, sin confirmar el año | **No confirmada** |
 | 4 | Organismos | Ninguna plaza de enfermería | **No** |
@@ -45,12 +45,13 @@ Laureano, 28/12: sí le interesan. Buscadas de Geografía e Historia (0590-005) 
 | Murcia | Geografía e Historia **en francés**, del 11 al 15/9, y solo para quien ya estaba en sus listas |
 | Asturias | Convocatoria del 13/10: en los listados leídos, ninguna de las dos |
 | Ceuta | Latín, y Cocina y Pastelería, en noviembre |
+| Andalucía | Bolsas abiertas a gente nueva en enero, marzo y **del 28/9 al 9/10/2026**: en ninguna de las tres están las dos especialidades. Otra, del 3 al 16/9, solo para quien ya estaba en sus bolsas. Leído en el BOJA el 29/12 |
 | Las demás | La búsqueda no dio nada. **No es una comprobación** |
 
 **Conclusión**
 - Vigilar los boletines no serviría en Castilla-La Mancha. Habría que leer la web de cada consejería.
 - ANPE tiene una página nacional de bolsas con las 20 últimas, pero la lista no viene en la página que recibe el bot. Sería la única vía razonable si se dejara leer.
-- **El periodo no es el mejor**: lo encontrado en Castilla-La Mancha y Andalucía se pidió entre enero y junio. Mirarlo otra vez en marzo, antes de descartar.
+- **Medio año es poco para esto**: Andalucía ha convocado en enero, marzo y septiembre. Mirarlo otra vez en marzo, antes de descartar.
 
 ## 4 · Organismos
 
@@ -78,26 +79,26 @@ Laureano, 28/12: sí le interesan. Buscadas de Geografía e Historia (0590-005) 
 
 **Conclusión**: lo útil es **olvidar**, y no hace falta la fase 5 entera de la [spec 006](../006-por-que-me-llega/tasks.md). Versión pequeña: una lista de procesos callados en el perfil de cada bot, que Laureano pide y Claude apunta. Callaría los pasos, nunca un plazo nuevo para apuntarse (R12). La lista sería pública: solo el nombre del proceso, sin decir de quién ni por qué.
 
-**Antes de hacerlo**: ¿sigue interesando la oposición de la Comunidad? Si está entre los aprobados, no se toca.
+**Decidido el 29/12** (Laureano): la oposición de la Comunidad se sigue avisando. Sin ella, lo que se ahorra es poco: ver la [spec 008](../008-callar-un-proceso/spec.md).
 
 ## 7 · Calendario
 Fulbright, lectores de español: hasta 10 plazas, del 10/9 al 14/10/2026. En la base del bot no hay ningún aviso. Hasta septiembre de 2027 no vuelve a hacer falta.
 
-**Conclusión**: hacerla, sin prisa.
+**Conclusión**: hacerla, sin prisa, si quien recibe los avisos cumple lo que pide Fulbright ([spec 009](../009-calendario/spec.md)).
 
 ## 8 · TES
 - **Con el texto entero** (del 19/10 al 19/11), la IA dio por buenas **61 de 71** ofertas, el 86 %. Es la mejor prueba que hay: después solo se conoce el título.
 - **76 de los 310 procesos** del panel, abiertos y cerrados, solo estaban en TES; 19, también en TodoELE.
 - **Sus fichas no se pueden leer.** Se han pedido 20 al azar y las 20 han dado su comprobación anti-robots. No se ha insistido.
 
-**Conclusión**: pasa de sobra el listón de la mitad que se puso Laureano. Propuesta: que se quede, sin abrir a mano las 15 ofertas.
+**Conclusión**: pasa de sobra el listón de la mitad que se puso Laureano. Se queda, sin abrir a mano las 15 ofertas (Laureano, 29/12).
 
 ## Qué se propone hacer
-1. **Olvidar procesos** (6, pequeña) y **el calendario** (7): una spec corta cada una.
-2. **Dejar TES** y cerrar la prueba del 8/1.
+1. **El calendario** (7), en la spec 009. **Olvidar procesos** (6), aparcada en la spec 008.
+2. ~~Dejar TES y cerrar la prueba del 8/1.~~ Hecho el 29/12.
 3. **Ordenar las ofertas de español** (2), cuando lleguen las seis respuestas.
 4. **En marzo de 2027**, volver a mirar las bolsas (3).
 5. **Descartar** los organismos (4) y no montar portales de empresas (1), salvo que aparezca una oferta real.
 
 ## Fuentes
-[EMT](https://www.emtmadrid.es/Empresa/Empleo) · [Majadahonda](https://www.majadahonda.org/bolsas-de-trabajo) · [Pozuelo](https://www.pozuelodealarcon.org/ayuntamiento/empleo-publico/ofertas-de-empleo-publico) · [DOCM](https://docm.jccm.es/docm/) · [bolsa de Castilla-La Mancha, 0592](https://educacion.castillalamancha.es/sites/default/files/2026-07/Extraordinaria%20definitivas%200592%2020260730.pdf) · [Murcia](https://sidimurcia.org/index.php/2026/09/11/11-09-26-convocatoria-urgente-de-interinos-para-impartir-la-especialidad-de-geografia-e-historia-frances-en-secundaria/) · [Asturias](https://www.anpeasturias.es/notices/206075/Bolsas-extraordinarias-aspirantes-a-interinidad.-0590,-0592,-0597,-0598.-CONVOCATORIA) · [ANPE, bolsas](https://anpe.es/bolsas-de-trabajo) · [Universidad Europea, en un agregador](https://www.jobijoba.es/ofertas-empleo/universidad-europea-de-madrid-empleos-en-madrid) · [Gredos San Diego](https://www.infojobs.net/madrid/profesor-secundaria-geografia-historia-2026-2027/of-i67d29939b14ebe85140ea527311a9a) · [Fulbright](https://www.becas.com/fulbright/becas-fulbright-lectorados-espanol)
+[EMT](https://www.emtmadrid.es/Empresa/Empleo) · [Majadahonda](https://www.majadahonda.org/bolsas-de-trabajo) · [Pozuelo](https://www.pozuelodealarcon.org/ayuntamiento/empleo-publico/ofertas-de-empleo-publico) · [DOCM](https://docm.jccm.es/docm/) · [bolsa de Castilla-La Mancha, 0592](https://educacion.castillalamancha.es/sites/default/files/2026-07/Extraordinaria%20definitivas%200592%2020260730.pdf) · [Murcia](https://sidimurcia.org/index.php/2026/09/11/11-09-26-convocatoria-urgente-de-interinos-para-impartir-la-especialidad-de-geografia-e-historia-frances-en-secundaria/) · [Andalucía, enero](https://www.juntadeandalucia.es/boja/2026/17/BOJA26-017-00021-860-01_00332084.pdf), [marzo](https://www.juntadeandalucia.es/boja/2026/46/BOJA26-046-00021-3161-01_00334381.pdf) y [septiembre](https://www.juntadeandalucia.es/boja/2026/187/BOJA26-187-00023-12424-01_00343653.pdf) · [Asturias](https://www.anpeasturias.es/notices/206075/Bolsas-extraordinarias-aspirantes-a-interinidad.-0590,-0592,-0597,-0598.-CONVOCATORIA) · [ANPE, bolsas](https://anpe.es/bolsas-de-trabajo) · [Universidad Europea, en un agregador](https://www.jobijoba.es/ofertas-empleo/universidad-europea-de-madrid-empleos-en-madrid) · [Gredos San Diego](https://www.infojobs.net/madrid/profesor-secundaria-geografia-historia-2026-2027/of-i67d29939b14ebe85140ea527311a9a) · [Fulbright](https://www.becas.com/fulbright/becas-fulbright-lectorados-espanol)
