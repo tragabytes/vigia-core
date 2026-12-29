@@ -27,6 +27,15 @@ class Motivo(NamedTuple):
     prueba: str = ""    # patrón de lo que hay que enseñar además, dentro del anuncio
 
 
+class Cita(NamedTuple):
+    """Algo que sale cada año y ninguna fuente trae (spec 009)."""
+    clave: str          # no cambiarla: con ella se apunta que ya se avisó
+    dia: str            # MM-DD en que avisar (el 29/2 no vale)
+    titulo: str
+    ultima_vez: str     # «En 2026 abrió el … y cerró el ….»
+    url: str
+
+
 @dataclass(frozen=True)
 class Profile:
     # --- Identidad / branding ---
@@ -131,6 +140,10 @@ class Profile:
     # los recibe. Vacío = todos los reciben. Docencia excluye las ofertas de
     # trabajo ("privada", "ele"): solo se recuerdan los plazos públicos (D70).
     deadline_reminder_excluded_types: tuple[str, ...] = ()
+
+    # --- Calendario: lo que no se puede vigilar (spec 009) ---
+    # Un aviso al año, el día apuntado. Vacío = nada.
+    calendario: tuple[Cita, ...] = ()
 
     # --- Enricher: anclas de snippet para la sección de PLAZO ---
     # Términos genéricos de convocatoria pública española alrededor de los

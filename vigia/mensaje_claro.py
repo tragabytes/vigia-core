@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Optional
 
 from vigia import motivos
+from vigia import no_encaja
 from vigia import notifier as n
 from vigia import porque
 from vigia import procesos
@@ -309,6 +310,28 @@ def _linea_final(p: dict, t: dict) -> str:
             f"{_al_panel(p['id'], p['titulo'])}{corto}{por_que}")
 
 
+def _no_encaja(grupo: list[Item], v: Optional[tuple]) -> Optional[str]:
+    """Por qué no encaja con quien lo lee (spec 010), o None. Ante un fallo, None."""
+    try:
+        item, p = grupo[0], v[0] if v else {}
+        reqs = next((i.requisitos_clave for i in grupo if i.requisitos_clave), None)
+        donde = f"{item.organismo or ''} {item.centro or ''} {item.summary or ''}"
+        return no_encaja.motivo(titulo_corto(item.titulo), reqs or p.get("requisitos") or [],
+                                item.process_type, donde)
+    except Exception as exc:
+        n.logger.error("No se pudo mirar si encaja un aviso: %s", type(exc).__name__)
+        return None
+
+
+def _linea_no_encaja(por: str, grupo: list[Item], v: Optional[tuple]) -> str:
+    e, item = n._escape, grupo[0]
+    titulo = v[0]["titulo"] if v else titulo_corto(item.titulo)
+    quien = (v[0].get("quien") if v else None) or item.organismo
+    url = e(item.url).replace('"', "&quot;")
+    return (f'· <a href="{url}">{e(titulo)}</a>' + (f" ({e(quien)})" if quien else "")
+            + f" — {e(por)}")
+
+
 def _orden(grupo: list[Item], v: Optional[tuple], today: date) -> tuple:
     """Primero lo que se puede pedir y antes cierra; luego lo que no se sabe."""
     if not v:
@@ -339,19 +362,27 @@ def recordatorio(rem, p: dict, today: date) -> bool:
 def bloques(items: list[Item], today: date, con_porque: bool = False) -> list[list[str]]:
     """Las líneas de cada aviso y, al final, las de lo ya cerrado. `con_porque`: cada uno
     con su «¿Por qué me llega?», como van en el mensaje."""
-    out, cerrados = [], []
+    out, cerrados, no_encajan = [], [], []
     grupos = [(nombre, grupo, _veredicto(grupo, today))
               for nombre, grupo in agrupar(items, today)]
     for nombre, grupo, v in sorted(grupos, key=lambda g: _orden(g[1], g[2], today)):
         try:
             if v and _ya_cerrado(*v, items):
                 cerrados.append(_linea_final(*v))
-            elif v:
+                continue
+            if v:
                 aviso = _aviso(*v, grupo, today, _es_nuevo(v[0], items))
-                out.append(aviso + _cita(*v, today) if con_porque else aviso)
+                aviso = aviso + _cita(*v, today) if con_porque else aviso
             else:
-                out.append(bloque(nombre, grupo, today))
+                aviso = bloque(nombre, grupo, today)
+            por = _no_encaja(grupo, v)
+            if por:
+                no_encajan.append(no_encaja.apuntar(_linea_no_encaja(por, grupo, v), aviso))
+            else:
+                out.append(aviso)
         except Exception as exc:
             n.logger.error("No se pudo formatear el grupo de %s: %s", grupo[0].url, exc)
             out.extend(n._safe_block(n._format_item, i, today) for i in grupo)
+    if no_encajan:
+        out.append([no_encaja.CABECERA] + no_encajan)
     return out + ([cerrados] if cerrados else [])

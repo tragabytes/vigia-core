@@ -17,9 +17,11 @@ Lee, por este orden:
 Lo siguiente, con fecha:
 - **Jueves 31/12**: una semana de «¿Por qué me llega?». ¿Ha tenido que preguntar por algún aviso? Con esa respuesta se decide la fase 5 de la [spec 006](specs/006-por-que-me-llega/tasks.md).
 - **Hacia el miércoles 30/12** cierra la plaza de enfermería de [Alcobendas](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-25140). El bot no la avisa: es anterior al cambio del 22/12.
-- **Falta que Laureano elija**: ocho mejoras, con su utilidad medida en seis meses, en la [spec 007](specs/007-proximas-mejoras/resultados.md). Siguen en pie el calendario y ordenar las ofertas de español.
+- **Falta que Laureano elija**: ocho mejoras, con su utilidad medida en seis meses, en la [spec 007](specs/007-proximas-mejoras/resultados.md). El calendario y ordenar las ofertas de español, publicados el 29/12.
 - **TES se queda** en docencia (Laureano, 29/12; D160). Cerrada la prueba del 8/1.
-- **Espera respuestas**: la [spec 009](specs/009-calendario/spec.md) (calendario). La [spec 008](specs/008-callar-un-proceso/spec.md) (callar un proceso), aparcada el 29/12.
+- **Falta que Laureano cree el secreto `VIGIA_NO_ENCAJA`** en vigia-docencia. Hasta entonces la [spec 010](specs/010-lo-que-no-encaja/spec.md) (lo que no encaja, en una línea) está publicada pero apagada. Los códigos están en la spec; **cuáles son los suyos, no se escribe en el repo**.
+- **El miércoles 30/12**: primer daily de docencia con la v0.28.0 (D161-D165).
+- **1/9/2027**: primer aviso del [calendario](specs/009-calendario/spec.md). La [spec 008](specs/008-callar-un-proceso/spec.md) (callar un proceso), aparcada el 29/12.
 - **En marzo de 2027**: volver a mirar las bolsas de interinos de otras comunidades (spec 007).
 - **Hacia el lunes 18/1/2027**: mirar E-002 y E-004 de la [spec 003](specs/003-fijo-y-empresa-final/tasks.md), ya cerrada.
 - **Esperan a Laureano**: la clave de InfoJobs, y probar el panel en su teléfono.
