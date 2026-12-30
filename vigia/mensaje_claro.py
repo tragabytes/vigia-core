@@ -27,6 +27,7 @@ from vigia import no_encaja
 from vigia import notifier as n
 from vigia import porque
 from vigia import procesos
+from vigia import sueldo
 from vigia.config import normalize
 from vigia.profile import get_active_profile
 from vigia.storage import Item
@@ -249,6 +250,24 @@ def _cita(p: dict, t: dict, today: date) -> list[str]:
         return []
 
 
+def _cobra(p: dict, t: dict, grupo: list[Item]) -> list[str]:
+    """Qué tipo de plaza es y cuánto se cobra, con las palabras del panel. Solo si se puede
+    pedir y con el aviso que la convoca: los pasos siguientes no lo repiten. Si falla, el
+    aviso llega sin ella."""
+    try:
+        c = p.get("cobra")
+        if not c or t["k"] not in ICONOS or c["de"] not in {i.id_hash[:10] for i in grupo}:
+            return []
+        texto = n._escape(sueldo.linea(c))
+        if "u" in c["sueldo"]:
+            url = n._escape(c["sueldo"]["u"]).replace('"', "&quot;")
+            texto = texto.replace(sueldo.EN_SU_WEB, f'<a href="{url}">{sueldo.EN_SU_WEB}</a>')
+        return [f"💶 {texto}"]
+    except Exception as exc:
+        n.logger.error("Sin el sueldo en el aviso de %s: %r", p.get("url"), exc)
+        return []
+
+
 def _aviso(p: dict, t: dict, grupo: list[Item], today: date, nuevo: bool) -> list[str]:
     e, item, leido = n._escape, grupo[0], p.get("leido", {})
     # Un cambio que no se ha podido explicar no se da por bueno ni por malo.
@@ -259,6 +278,7 @@ def _aviso(p: dict, t: dict, grupo: list[Item], today: date, nuevo: bool) -> lis
     quien = p.get("quien") or item.organismo
     if quien:
         out.append(f"🏛️ {e(quien)}")
+    out += _cobra(p, t, grupo)
 
     novedad = next((i.change_summary for i in grupo if i.change_summary), None)
     if sin_explicar:

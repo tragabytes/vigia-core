@@ -7,6 +7,8 @@ no cuadra no se usa. Tampoco servirían de nada unas instrucciones escondidas en
 bases: de la respuesta de la IA solo salen frases que están en ellas.
 
 Una vez por anuncio, y se guarda. Si falla la red o la IA, se repite hasta cinco días.
+Igual con qué tipo de plaza es y cuánto se cobra (`sueldos`), que es otra pregunta: la
+de las bases no se toca, y lo que se comprueba está en `sueldo.py`.
 """
 from __future__ import annotations
 
@@ -17,7 +19,7 @@ import time
 from datetime import date
 from typing import Optional
 
-from vigia import bases, enricher, motivos, porque, procesos
+from vigia import bases, enricher, motivos, porque, procesos, sueldo
 from vigia.clausulas import (
     apartados, cita, cuadra, deja_fuera, hay_turno_libre, objeto, para_leer, ya_lo_es,
 )
@@ -218,13 +220,13 @@ def comprobar(dicho: dict, partes: list) -> dict:
     return {k: v for k, v in out.items() if v}
 
 
-def _preguntar(cliente, modelo: str, texto: str, uso: dict) -> dict:
+def _preguntar(cliente, modelo: str, texto: str, uso: dict, sistema: str = SISTEMA) -> dict:
     ajustes: dict = {"max_tokens": MAX_TOKENS}
     if modelo not in enricher._MODELOS_SIN_ESFUERZO:
         ajustes = {"max_tokens": enricher.MAX_TOKENS_CON_ESFUERZO,
                    "output_config": {"effort": "low"}}
     msg = cliente.messages.create(
-        model=modelo, **ajustes, system=SISTEMA,
+        model=modelo, **ajustes, system=sistema,
         messages=[{"role": "user", "content": f"<bases>\n{texto}\n</bases>"}])
     enricher._sumar_uso(uso, msg)
     return enricher._parse_json_block(
@@ -234,8 +236,14 @@ def _preguntar(cliente, modelo: str, texto: str, uso: dict) -> dict:
 def leer(cliente, modelo: str, item, uso: dict) -> dict:
     """Lo que se guarda del anuncio. `falta`: hoy no ha podido ser y mañana se repite."""
     out: dict = {"de": item.id_hash, "del": item.fecha.isoformat()}
+    # El Colegio anuncia también ofertas de empresas, que no las tienen: hasta ver que las
+    # enlaza, no se dice que falten.
+    quiza = item.source == "codem"
     try:
-        b = bases.buscar(item)
+        b = bases.del_colegio(item) if quiza else bases.buscar(item)
+        if b is None:
+            return out
+        quiza = False
         if b.url:
             out["url"] = b.url
         if not b.texto:
@@ -253,12 +261,14 @@ def leer(cliente, modelo: str, item, uso: dict) -> dict:
         if otras:
             out["generales"] = otras
         out["datos"] = comprobar(_preguntar(cliente, modelo, texto, uso), partes)
+        if item.source == "codem" and item.next_action:
+            out["datos"].pop("donde", None)  # la noticia ya dice qué hacer, y hasta qué hora
     except bases.Rechazo as exc:
         logger.info("bases: %s", exc)
-        return {**out, "motivo": bases.NO_ABRE}
+        return out if quiza else {**out, "motivo": bases.NO_ABRE}
     except Exception as exc:  # la red, la IA, o una web que ha cambiado
         logger.warning("bases: sin leer las de %s: %s", item.url, str(exc)[:200])
-        return {**out, "motivo": HOY_NO, "falta": True}
+        return {**out, "falta": True, **({} if quiza else {"motivo": HOY_NO})}
     return out
 
 
@@ -298,14 +308,14 @@ def anuncios(storage: Storage, hoy: Optional[date] = None, limite: int = 20) -> 
     return leidos
 
 
-def _con_lo_de_antes(datos: dict, antes: dict) -> dict:
+def _con_lo_de_antes(datos: dict, antes: dict, son_las_bases=lambda d: "datos" in d) -> dict:
     """Lo que se guarda, contando con lo que ya había de ese proceso."""
     if datos.get("falta") and antes.get("de") == datos["de"]:
         datos["veces"] = antes.get("veces", 1) + 1
         datos["dias"] = sorted({*antes.get("dias", ()), *datos.get("dias", ())})
-        if datos["veces"] >= INTENTOS and datos["motivo"] == HOY_NO:
+        if datos["veces"] >= INTENTOS and datos.get("motivo") == HOY_NO:
             datos["motivo"] = NUNCA
-    if "datos" in antes and "datos" not in datos and (
+    if antes and son_las_bases(antes) and not son_las_bases(datos) and (
             date.fromisoformat(datos["del"]) - date.fromisoformat(antes["del"])).days < DIAS_VALEN:
         # Otro anuncio de lo mismo que no lleva a las bases: valen las ya leídas, menos
         # el plazo, que cuenta desde cada anuncio.
@@ -321,31 +331,44 @@ def _se_repite(antes: dict, hoy: date) -> bool:
         len(dias) < INTENTOS and hoy.isoformat() not in dias))
 
 
-def completar(storage: Storage, hoy: Optional[date] = None, limite: int = 10) -> int:
-    """Lee las bases que faltan de lo que se puede pedir. Devuelve cuántas."""
-    hoy = hoy or date.today()
-    if not get_active_profile().panel or not os.environ.get("ANTHROPIC_API_KEY"):
-        return 0
-    try:
-        import anthropic
-    except ImportError:
-        return 0
-    tiene, faltan = storage.get_bases(), []
+def _faltan(storage: Storage, hoy: date, tiene: dict, cual, limite: int) -> list:
+    """`(fecha, clave, aviso, lo de antes)` de lo que se puede pedir y está sin leer, lo más
+    nuevo delante. `cual`: de qué aviso del grupo se lee."""
+    faltan = []
     for grupo in procesos.cargar(storage):
-        item, p = procesos.anuncio_de(grupo), procesos.montar(grupo)
+        item, p = cual(grupo), procesos.montar(grupo)
         if not item or not p or porque.tramo(p["dice"], hoy)["k"] not in ("si", "nolose", "todavia"):
             continue
         antes = tiene.get(grupo[0].id_hash) or {}
         if antes.get("de") != item.id_hash or _se_repite(antes, hoy):
             faltan.append((item.fecha, grupo[0].id_hash, item, antes))
-    if not faltan:
-        return 0
     faltan.sort(key=lambda f: f[:2], reverse=True)
     if len(faltan) > limite:
         logger.info("bases: faltan %d; hoy se leen %d", len(faltan), limite)
-    cliente = anthropic.Anthropic(timeout=90, max_retries=2)
+    return faltan[:limite]
+
+
+def _ia():
+    """El cliente de la IA. None si no hay panel o llave: no se lee nada."""
+    if not get_active_profile().panel or not os.environ.get("ANTHROPIC_API_KEY"):
+        return None
+    try:
+        import anthropic
+    except ImportError:
+        return None
+    return anthropic.Anthropic(timeout=90, max_retries=2)
+
+
+def completar(storage: Storage, hoy: Optional[date] = None, limite: int = 10) -> int:
+    """Lee las bases que faltan de lo que se puede pedir. Devuelve cuántas."""
+    hoy, cliente = hoy or date.today(), _ia()
+    faltan = cliente and _faltan(
+        storage, hoy, storage.get_bases(),
+        lambda grupo: procesos.anuncio_de(grupo) or procesos.del_colegio(grupo), limite)
+    if not faltan:
+        return 0
     modelo, uso, leidas = get_active_profile().enricher_model, enricher._uso_vacio(), 0
-    for _, clave, item, antes in faltan[:limite]:
+    for _, clave, item, antes in faltan:
         datos = leer(cliente, modelo, item, uso)
         if datos.get("falta"):
             datos["dias"] = [hoy.isoformat()]
@@ -353,6 +376,76 @@ def completar(storage: Storage, hoy: Optional[date] = None, limite: int = 10) ->
         storage.guardar_bases(clave, datos)
         leidas += "datos" in datos
         logger.info("bases: %s → %s", item.titulo[:80], datos.get("motivo") or datos.get("url"))
-    logger.info("bases: %d leídas de %d", leidas, len(faltan[:limite]))
+    logger.info("bases: %d leídas de %d", leidas, len(faltan))
     enricher._log_uso("bases", uso, modelo)
     return leidas
+
+
+# ---------------------------------------------------------------------------
+# Qué tipo de plaza es y cuánto se cobra (historia 5)
+# ---------------------------------------------------------------------------
+
+def _lo_que_dice(item) -> tuple:
+    """`(lo que se ha podido leer, si hoy ha fallado algo)`. Una página compartida, o la
+    que contesta con otra cosa, es como no haberla leído: queda lo que diga el título."""
+    l = sueldo.Leido(item.titulo, "", organismo=item.organismo or "")
+    try:
+        if item.source not in motivos.BOLETINES and item.source != "codem":
+            texto = "" if "#" in item.url else bases.anuncio(item)
+            suyo = porque.se_ha_leido(item.titulo, texto)
+            return l._replace(texto=sueldo.por_lineas(texto) if suyo else ""), False
+        b, anuncio = bases.con_su_anuncio(item)
+        if not porque.se_ha_leido(item.titulo, anuncio):
+            anuncio = ""
+        elif item.source == "codem":
+            anuncio = sueldo.por_lineas(anuncio)
+        suyas = b.texto or b.extracto
+        return l._replace(
+            que="bases" if b.texto else "noticia" if item.source == "codem" else "anuncio",
+            texto="\n· ".join(filter(None, (suyas, anuncio if anuncio != suyas else ""))),
+            url=b.url or "", enlaces=getattr(b.texto, "enlaces", ()),
+            fotos=getattr(b.texto, "fotos", 0)), b.falta or not (suyas or anuncio)
+    except bases.Rechazo as exc:
+        logger.info("sueldo: %s", exc)
+        return l, False
+    except Exception as exc:  # la red, o una web que ha cambiado
+        logger.warning("sueldo: sin leer %s: %s", item.url, str(exc)[:200])
+        return l, True
+
+
+def cuanto(cliente, modelo: str, item, uso: dict) -> dict:
+    """Lo que se guarda del aviso, como `leer`. Sin la IA no se dice nada: diría «no lo
+    dicen» un solo lector."""
+    l, falta = _lo_que_dice(item)
+    datos: dict = {"de": item.id_hash, "del": item.fecha.isoformat()}
+    try:
+        dicho = _preguntar(cliente, modelo, sueldo.para_leer(l.titulo, l.texto), uso,
+                           sueldo.SISTEMA) if l.texto else {}
+        datos.update(sueldo.comprobar(dicho, l, get_active_profile().sueldos))
+    except Exception as exc:
+        logger.warning("sueldo: sin mirar %s: %s", item.url, str(exc)[:200])
+        falta = True
+    return {**datos, **({"falta": True} if falta else {})}
+
+
+def sueldos(storage: Storage, hoy: Optional[date] = None, limite: int = 10) -> int:
+    """Qué tipo de plaza es y cuánto se cobra en lo que se puede pedir, salga donde salga.
+    Devuelve cuántas ha mirado."""
+    hoy, filas = hoy or date.today(), get_active_profile().sueldos
+    cliente = _ia() if filas is not None else None
+    faltan = cliente and _faltan(
+        storage, hoy, storage.get_sueldos(), procesos.la_que_convoca, limite)
+    if not faltan:
+        return 0
+    modelo, uso = get_active_profile().enricher_model, enricher._uso_vacio()
+    for _, clave, item, antes in faltan:
+        datos = cuanto(cliente, modelo, item, uso)
+        if datos.get("falta"):
+            datos["dias"] = [hoy.isoformat()]
+        # Otro anuncio de lo mismo que no lleva a las bases: vale lo que dijeron ellas.
+        datos = _con_lo_de_antes(datos, antes, lambda d: d.get("que") == "bases")
+        storage.guardar_sueldos(clave, datos)
+        logger.info("sueldo: %s → %s", item.titulo[:80], sueldo.linea(
+            sueldo.cobra(datos, filas)) if "sueldo" in datos else "sin mirar")
+    enricher._log_uso("sueldo", uso, modelo)
+    return len(faltan)

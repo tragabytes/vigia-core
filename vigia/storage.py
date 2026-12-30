@@ -382,6 +382,14 @@ class Storage:
                 datos   TEXT NOT NULL
             )
         """)
+        # Tabla sueldos: qué tipo de plaza es cada proceso y cuánto se cobra
+        # (`vigia/sueldo.py`), con sus frases. La cifra de la tabla oficial no está aquí.
+        self._conn.execute("""
+            CREATE TABLE IF NOT EXISTS sueldos (
+                id_hash TEXT PRIMARY KEY,
+                datos   TEXT NOT NULL
+            )
+        """)
         self._conn.commit()
 
     def is_new(self, item: Item) -> bool:
@@ -1102,6 +1110,18 @@ class Storage:
     def guardar_bases(self, id_hash: str, datos: dict) -> None:
         self._conn.execute(
             "INSERT OR REPLACE INTO bases (id_hash, datos) VALUES (?, ?)",
+            (id_hash, json.dumps(datos, ensure_ascii=False)),
+        )
+        self._conn.commit()
+
+    def get_sueldos(self) -> dict[str, dict]:
+        """`{id_hash del primer aviso: qué tipo de plaza es y cuánto se cobra}`."""
+        return {r[0]: json.loads(r[1])
+                for r in self._conn.execute("SELECT id_hash, datos FROM sueldos")}
+
+    def guardar_sueldos(self, id_hash: str, datos: dict) -> None:
+        self._conn.execute(
+            "INSERT OR REPLACE INTO sueldos (id_hash, datos) VALUES (?, ?)",
             (id_hash, json.dumps(datos, ensure_ascii=False)),
         )
         self._conn.commit()

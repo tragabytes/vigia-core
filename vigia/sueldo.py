@@ -20,6 +20,7 @@ from urllib.parse import urlsplit
 from vigia.bases import _del_perfil
 from vigia.clausulas import _FIN_RE, _en_una_linea, _llano, cita
 
+EN_SU_WEB = "lo dan en su web"   # en el aviso, es el enlace
 TOPE_LETRAS = 12_000
 PRINCIPIO = 1_500       # aquí se dice qué se convoca
 
@@ -369,10 +370,10 @@ def _sueldo(frases: object, l: Leido, una: str) -> dict:
     if len(niveles) == 1 and any("nivel" in _raso(c) for c in citas):
         (sitio,) = niveles.values()
         frase = next(f for f in _frases(una) if f[0] <= sitio[0] < f[1])
-        return {"t": f"El sueldo es el del {una[slice(*sitio)].lower()}" + ": lo dan en su web" * bool(web),
+        return {"t": f"El sueldo es el del {una[slice(*sitio)].lower()}" + f": {EN_SU_WEB}" * bool(web),
                 "f": [*citas, _trozo(una, frase, *sitio)], **({"u": web} if web else {})}
     if web:
-        return {"t": "El sueldo lo dan en su web", "f": citas, "u": web}
+        return {"t": f"El sueldo {EN_SU_WEB}", "f": citas, "u": web}
     return {"no": "cifra", "f": citas}
 
 
@@ -462,7 +463,7 @@ def cobra(datos: dict, filas: tuple) -> dict:
             d["t"] = "Las bases no dan la cifra"
         elif "no" in d:
             d["t"] = f"{'No he podido averiguar' if d['no'] == 'duda' else quien} {que}"
-    return {"de": datos["de"], **{k: {x: d[x] for x in ("t", "f", "u") if d.get(x)}
+    return {"de": datos["de"][:10], **{k: {x: d[x] for x in ("t", "f", "u") if d.get(x)}
                                   for k, d in (("plaza", plaza), ("sueldo", sueldo))}}
 
 
