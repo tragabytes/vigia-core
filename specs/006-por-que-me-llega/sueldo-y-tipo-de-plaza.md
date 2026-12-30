@@ -1,6 +1,6 @@
 # El aviso dice cuánto se cobra y qué tipo de plaza es
 
-**Fecha**: 2026-12-30 · **Estado**: borrador. No se construye nada hasta que Laureano lo dé por bueno. Es la historia 5 de [¿Por qué me llega este aviso?](spec.md).
+**Fecha**: 2026-12-30 · **Estado**: aprobada por Laureano el 30/12/2026 («Constrúyelo como está, con la tabla oficial»). Nada se publica hasta que vea los avisos. Es la historia 5 de [¿Por qué me llega este aviso?](spec.md).
 
 **Lo que se pidió** (Laureano, 30/12/2026): «Mi mujer quiere saber el salario, fundamentalmente. Y quieres saber si es también laboral o cuál es o estatutario, cuál es la relación, ¿no?» Y después: «Prepara la redacción del cambio».
 
