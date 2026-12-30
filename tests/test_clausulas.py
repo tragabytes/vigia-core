@@ -276,6 +276,9 @@ def test_un_pdf_dice_a_donde_llevan_sus_enlaces_y_cuantas_hojas_son_foto(monkeyp
     # Uno mal escrito no deja las bases sin leer: `leer_documento` es también de docencia.
     monkeypatch.setattr(Pagina, "hyperlinks", [{"uri": "https://a.es"}])
     assert leer_documento(b"%PDF-") == doc and leer_documento(b"%PDF-").enlaces == ()
+    # Ni una hoja de la que no se sabe si es una foto: cuenta como que sí.
+    monkeypatch.setattr(Pagina, "images", property(lambda self: 1 / 0))
+    assert leer_documento(b"%PDF-") == doc and leer_documento(b"%PDF-").fotos == 1
 
 
 def test_un_pdf_sin_sellos_ni_cabeceras_repetidas(monkeypatch):

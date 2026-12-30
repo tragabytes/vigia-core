@@ -372,6 +372,19 @@ def test_otro_anuncio_que_no_lleva_a_las_bases_no_borra_lo_que_dijeron(bot):
     assert item.id_hash[:10] in p["ids"]
 
 
+def test_la_cifra_de_unas_bases_viejas_no_tapa_la_del_anuncio_nuevo(bot):
+    """Lo que dijeron las bases vale si el anuncio nuevo no dice nada, no si trae su cifra."""
+    item = _sermas(organismo="Ayuntamiento de Getafe", titulo="Enfermero/a del trabajo, temporal")
+    bot.web[SEDE] = _pagina("Enfermero/a del trabajo, temporal.\n" * 20 + "Salario: 34.000 € al año")
+    bot.dice = {"plaza": [], "sueldo": ["Salario: 34.000 € al año"]}
+    bot.guarda(item)
+    bot.base.guardar_sueldos(item.id_hash, {
+        "de": "el de octubre", "del": "2026-10-01", "que": "bases",
+        "plaza": {"t": "Plaza temporal"}, "sueldo": {"t": "30.000 € al año", "f": ["x"]}})
+    bot.vuelta()
+    assert _linea(item) == "Plaza temporal · 34.000 € al año"
+
+
 # ---------------------------------------------------------------------------
 # Lo mismo en el panel, y nada en docencia
 # ---------------------------------------------------------------------------

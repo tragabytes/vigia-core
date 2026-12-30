@@ -99,8 +99,10 @@ def abrir(url: str, **cabeceras) -> bytes:
 
 
 def misma_web(una: str, otra: str) -> bool:
-    """¿Son del mismo sitio? `sede.comunidad.madrid` y `www.comunidad.madrid`, sí."""
-    a, b = ((urlsplit(u).hostname or "").split(".")[-2:] for u in (una, otra))
+    """¿Son del mismo sitio? `sede.comunidad.madrid` y `www.comunidad.madrid`, sí. Dentro de
+    `gob.es`, cada ministerio es uno."""
+    a, b = (partes[-3 if re.search(r"\b(?:gob|com|org|edu)\.es$", ".".join(partes)) else -2:]
+            for partes in ((urlsplit(u).hostname or "").split(".") for u in (una, otra)))
     return a == b != [""]
 
 

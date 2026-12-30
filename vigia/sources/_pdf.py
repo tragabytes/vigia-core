@@ -69,6 +69,15 @@ class Documento(str):
     fotos: int = 0
 
 
+def _es_foto(pagina, texto: str) -> bool:
+    """Si no se sabe, cuenta como que sí: el resto del PDF se lee igual."""
+    try:
+        return len(texto) < 50 and bool(getattr(pagina, "images", ()))
+    except Exception as exc:
+        logger.debug("PDF images error: %s", exc)
+        return True
+
+
 def _enlaces(pagina) -> list:
     out = []
     try:
@@ -100,8 +109,7 @@ def leer_documento(data: bytes) -> str:
                 (p.filter(lambda o: o.get("upright", True)).extract_text(
                     x_tolerance=_X_TOLERANCE) or "").split("\n") for p in pdf.pages]
             enlaces = tuple(e for p in pdf.pages for e in _enlaces(p))
-            fotos = sum(len("".join(lineas)) < 50 and bool(getattr(p, "images", ()))
-                        for p, lineas in zip(pdf.pages, paginas))
+            fotos = sum(_es_foto(p, "".join(lineas)) for p, lineas in zip(pdf.pages, paginas))
     except Exception as exc:
         logger.debug("PDF parse error: %s", exc)
         return ""

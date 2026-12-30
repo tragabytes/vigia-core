@@ -435,6 +435,19 @@ def test_si_la_web_de_las_bases_dice_que_no_se_da_el_enlace(abre):
     assert bases.del_colegio(_noticia(abre)).motivo == bases.ILEGIBLES
 
 
+@pytest.mark.parametrize("una, otra, son", [
+    ("https://sede.comunidad.madrid/a", "https://www.comunidad.madrid/b", True),
+    ("https://sede.sanidad.gob.es/a", "https://www.sanidad.gob.es/b", True),
+    # Dentro de gob.es, cada ministerio es una web.
+    ("https://www.sanidad.gob.es/a", "https://www.defensa.gob.es/b", False),
+    ("https://spmas.epreselec.com/a", "https://spmas.viterbit.site/b", False),
+    ("", "", False),
+])
+def test_cuando_son_la_misma_web(una, otra, son):
+    """De ella depende decir «lo dan en su web» y creer una página que salta a otra."""
+    assert bases.misma_web(una, otra) is son
+
+
 def test_del_colegio_solo_se_abren_los_enlaces_a_las_bases(abre, monkeypatch):
     """Tres como mucho, y con las reglas de siempre: ni http, ni otros enlaces de la página."""
     abiertas, abrir = [], bases.abrir

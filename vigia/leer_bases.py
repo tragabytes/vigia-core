@@ -450,8 +450,11 @@ def sueldos(storage: Storage, hoy: Optional[date] = None, limite: int = 10) -> i
         datos = cuanto(cliente, modelo, item, uso)
         if datos.get("falta"):
             datos["dias"] = [hoy.isoformat()]
-        # Otro anuncio de lo mismo que no lleva a las bases: vale lo que dijeron ellas.
-        datos = _con_lo_de_antes(datos, antes, lambda d: d.get("que") == "bases")
+        # Otro anuncio de lo mismo que no lleva a las bases: vale lo que dijeron ellas, salvo
+        # que traiga su propia cifra.
+        nuevo = datos
+        datos = _con_lo_de_antes(datos, antes, lambda d: d.get("que") == "bases" or (
+            d is nuevo and "t" in d.get("sueldo", {})))
         storage.guardar_sueldos(clave, datos)
         logger.info("sueldo: %s → %s", item.titulo[:80], sueldo.linea(
             sueldo.cobra(datos, filas)) if "sueldo" in datos else "sin mirar")
