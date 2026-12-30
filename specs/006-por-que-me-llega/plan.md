@@ -232,33 +232,34 @@ Escrito el 30/12/2026 con las bases de producción de ese día. Lo que manda es 
 | Getafe | «Régimen: Laboral fijo.», en el extracto del BOCM | «S. Base: 38.515,17 euros» | «ocupado de manera interina» |
 | SERMAS | «Temporal», en el título. Que es estatutario, solo en la tabla | La tabla | «No poseer la condición de personal empleado público fijo, sea estatutario, laboral o funcionario» |
 | Canal de Isabel II (cerrada) | No lo dice | «la retribución fija anual es de 44.045,74 €» | «fija» es la retribución, no la plaza |
-| Ofertas de SPMAS (cerradas) | — | — | Su página no enseña la oferta (hace falta un navegador) y sí una lista de otras: «Temporal-Zaragoza» |
+| Oferta de SPMAS | — | — | Su página contesta con una comprobación anti-robots, no con la oferta |
+| Gómez Ulla (otras especialidades) | «nombramiento de personal estatutario temporal», en el título | Nada | «No tener la condición de personal estatutario fijo», «se provean por personal estatutario fijo» |
 
 ### Cómo se hace
-1. **Una pregunta aparte a la IA**, en un módulo nuevo (`vigia/sueldo.py`), después de leer las bases. No se toca la pregunta que ya hay: lo leído hasta hoy no cambia y docencia no la hace nunca.
-2. **La IA solo señala frases.** `plaza`: una lista de frases por cada tipo de plaza; `sueldo`: dos como mucho. El programa comprueba que están en el texto (`clausulas.cita`) y **escribe él el dato** con patrones y las palabras oficiales. Se descarta la frase cuya oración hable del tribunal, de la experiencia, de no poseer, de prácticas, del salario mínimo, de la tasa o de dietas.
-3. **Qué se le da a leer**: el título, el principio del texto (1.500 letras) y lo que rodea a cada mención de sueldo o de tipo de plaza en el texto **entero**, también en los apartados que la otra pregunta se salta (en el Banco de España están en «Nombramiento»). Tope, 12.000 letras.
-4. **Tipo**: régimen (laboral, funcionario, estatutario) más duración (fijo, de carrera, indefinido, interino, temporal), sumando las frases de cada plaza. «, con contrato de relevo» si lo dicen. Si una plaza sale con dos regímenes, o con fijo y temporal a la vez, no se dice en corto. Si hay una plaza fija y otra de interinos, la segunda es la bolsa que sale de paso: no se dice.
-5. **Sueldo**: el importe tal como está escrito, con lo que aclare su oración (de sueldo base, de retribución fija, brutos, al año, al mes, por hora, en catorce pagas); la horquilla, entera. La palabra que lleva pegado el importe tiene que ser sueldo, salario o retribución: un complemento o un plus no es el sueldo. Con varios importes: «Las bases dan varias cifras».
-6. **Sin cifra**: si su oración lleva a un enlace, «lo dan en su web», enlazado, y con «El sueldo es el del nivel 14 del grupo directivo» si habla del nivel y en el texto hay uno solo. Si remite a otro sitio, «Las bases no dan la cifra».
-7. **«Las bases no dicen el sueldo»** exige tres cosas: que se hayan leído las bases, que ninguna hoja del PDF sea una foto y que no quede en el texto ninguna mención de sueldo con importe sin explicar. Con solo el anuncio, «El anuncio no dice el sueldo», y «ni el tipo de plaza» si tampoco. Si no se puede afirmar, «No he podido averiguar el sueldo».
-8. **La tabla oficial** va en el perfil (`Profile.sueldos`, dos filas con su año, su cifra, la fila literal y el enlace). Se usa si quien convoca es el SERMAS, o la Comunidad con una plaza laboral; si su nombre está en el texto leído; si el puesto es de enfermería del trabajo, y si el tipo que dice el texto no la contradice. Si el anuncio da cifra, manda la suya. `sueldos=None`, el valor por defecto, apaga todo esto: es lo que tiene docencia.
-9. **Dónde se guarda**: tabla nueva `sueldos (id_hash, datos)`. Una vez por anuncio; se repite si falla la red o la IA (cinco intentos, como las bases) y cuando se consiguen leer unas bases que faltaban.
-10. **En el aviso**, una línea 💶 tras la de 🏛️, si se puede pedir o no se sabe, y solo con el anuncio del que se leyó. Un cambio de página, el mismo proceso en otra fuente o una corrección no la repiten.
-11. **En el panel**, dos datos, «Tipo de plaza» y «Sueldo», con las mismas palabras (salen del mismo sitio) y sus frases debajo.
-12. **Las bases que enlaza el Colegio**: de su ficha, los enlaces cuyo texto diga «bases» o «convocatoria», tres como mucho y con las reglas de siempre (https, dirección pública, 5 MB, un rechazo no se fuerza). Si son unas bases de esa plaza, se leen como las del BOE. La cifra de la noticia no se usa nunca.
-13. **Los títulos del Banco de España** («1 DESCRIPCIÓN DEL PUESTO DE TRABAJO», sin punto) no se reconocen hoy. Se prueba esa forma solo si las de siempre no dan ningún apartado.
-14. **De qué páginas se fía** además del BOE, el BOCM y el Colegio: las que son solo de esa convocatoria y se leen sin navegador (sede de la Comunidad, Canal de Isabel II, RTVE y universidades). De las demás no se afirma nada.
-15. **No se pide dos veces lo mismo** en una vuelta: lo que acaba de abrir la lectura de las bases se guarda en memoria para esta.
+1. **Una pregunta aparte a la IA**, en un módulo nuevo (`vigia/sueldo.py`), después de leer las bases. La que ya hay no se toca: lo leído hasta hoy no cambia y docencia no hace esta nunca.
+2. **La IA solo señala frases**: `plaza`, una lista por cada tipo de plaza; `sueldo`, dos como mucho. El programa comprueba que están en el texto (`clausulas.cita`) y **escribe él el dato** con las palabras oficiales.
+3. **Qué lee**: el título, las primeras 1.500 letras y lo que rodea a cada mención de sueldo o de tipo de plaza en el texto **entero**, también en los apartados que la otra pregunta se salta (en el Banco de España están en «Nombramiento»). Tope, 12.000 letras.
+4. **Tipo de plaza**: régimen (laboral, funcionario, estatutario) y duración (de carrera, fijo, indefinido, interino, temporal), con esas palabras pegadas a «personal», «plaza», «contrato»… **Mandan el título y el objeto** de la convocatoria (R40). De lo demás no valen las frases sobre el tribunal, los requisitos, los méritos, la experiencia, las prácticas o la bolsa. Dos regímenes en una misma plaza, o fijo y temporal a la vez: no se dice.
+5. **Sueldo**: el importe como está escrito, con lo que aclare lo que lo rodea (de sueldo base, brutos, al año, en 14 pagas) y la horquilla entera. La última palabra antes del importe tiene que ser sueldo, salario, retribución o «S. Base» (R41): un complemento, una tasa o el salario mínimo no lo son.
+6. **Sin cifra**: «El sueldo es el del nivel 14 del grupo directivo» si su frase habla del nivel y en el texto hay uno solo; «lo dan en su web», enlazado, si la frase lleva un enlace a la misma web. Si remite a otro sitio, «Las bases no dan la cifra».
+7. **«Las bases no dicen el sueldo»** exige que se hayan leído, que ninguna hoja sea una foto y que no quede en todo el texto un sueldo con importe que la IA no haya señalado. Con solo el anuncio, «El anuncio no dice el sueldo», y para eso hay que haberlo leído y que su página sea solo suya (R45). Lo que no se ha podido leer, o es dudoso: «No he podido averiguar el sueldo». **Esta última frase no está en el documento aprobado: hay que decírselo.**
+8. **La tabla oficial** va en el perfil (`Profile.sueldos`): dos filas con su cifra, su año, la fila tal como está en el PDF y el enlace. Al leer se guarda solo qué fila vale; la cifra se pone al montar la convocatoria, así que cambiarla cada año no obliga a releer nada (R47). `sueldos=None`, el valor por defecto, apaga todo esto: es lo que tiene docencia.
+9. **Cuándo vale una fila** (R46): lo dicen el organismo **y** el texto leído, el puesto es de enfermería del trabajo, el tipo de plaza no la contradice y no es a tiempo parcial ni de relevo. La laboral exige además que el texto diga que es laboral. Si el anuncio da cifra, manda la suya.
+10. **De dónde se lee** (R44): del anuncio que lleva a las bases; si no lo hay, del Colegio; si tampoco, de la última convocatoria de esa página que no sea un cambio.
+11. **Las bases que enlaza el Colegio**: los enlaces de su ficha cuyo texto diga «bases» o «convocatoria», tres como mucho, con las reglas de siempre (https, dirección pública, 5 MB, un rechazo no se fuerza). Si no enlaza ninguna, su aviso queda como hoy (R43). La cifra de la noticia no se usa nunca, y lo que hay que hacer sigue siendo lo que decía ella, que lleva la hora.
+12. **Los títulos del Banco de España** («1 DESCRIPCIÓN DEL PUESTO DE TRABAJO», sin punto) no se reconocen hoy. Esa forma se prueba solo si las de siempre no dan ningún apartado.
+13. **Dónde se guarda**: tabla nueva `sueldos (id_hash, datos)`. Una vez por anuncio; se repite si falla la red o la IA (cinco días, como las bases) y cuando se consiguen leer unas bases que faltaban. Lo que se acaba de abrir para leer las bases no se pide otra vez.
+14. **En el aviso**, una línea 💶 tras la de 🏛️, si se puede pedir o no se sabe, y solo con el anuncio del que se leyó: ni un cambio de página ni el mismo proceso en otra fuente la repiten. **En el panel**, dos datos, «Tipo de plaza» y «Sueldo», con las mismas palabras y su frase debajo: los dos salen de `cobra`, que se escribe una vez en `procesos.montar`.
 
 ### Qué se toca
 | Pieza | Cambio |
 |---|---|
 | `vigia/sueldo.py` (nuevo) | Qué se lee, la pregunta, las comprobaciones, la línea y `completar` |
-| `vigia/clausulas.py` | `apartados`: la forma «N TÍTULO», de reserva. `cita`: de qué no puede hablar la oración |
-| `vigia/bases.py` | Los enlaces del Colegio; `Bases.extracto` (lo que resume el BOCM, como en Getafe); los enlaces y las hojas sin texto de un documento; lo ya abierto en esta vuelta |
+| `vigia/clausulas.py` | `apartados`: la forma «N TÍTULO», de reserva. `cita` y `_FIN_RE` no se tocan: son también de docencia |
+| `vigia/bases.py` | Los enlaces del Colegio, el extracto del BOCM (Getafe) y lo ya abierto en esta vuelta |
 | `vigia/sources/_pdf.py` | Los enlaces de un PDF y cuántas de sus hojas son una foto |
-| `vigia/procesos.py` | `anuncio_de` acepta el del Colegio si no hay boletín; `montar` añade `cobra` |
+| `vigia/leer_bases.py` | Lee también las del Colegio |
+| `vigia/procesos.py` | `montar` añade `cobra`. `anuncio_de` no se toca (R43) |
 | `vigia/mensaje_claro.py`, `vigia/panel/panel.js` | La línea y los dos datos |
 | `vigia/profile.py`, `_default_profile.py` | `sueldos` y las dos filas |
 | `vigia/storage.py`, `vigia/main.py` | La tabla, y la llamada tras leer las bases, con su propio `try` |
@@ -266,10 +267,26 @@ Escrito el 30/12/2026 con las bases de producción de ese día. Lo que manda es 
 
 ### Cómo se comprueba
 - Con las frases reales de las seis y las trampas de la tabla, sin red ni IA: cada una sale como en el documento, y cada trampa sola no dice nada.
-- «No lo dicen» no sale con bases a medias, con una hoja fotografiada, sin abrir, ni si la IA se calla y en el texto hay un importe.
+- «No lo dicen» no sale con las bases a medias, con una hoja fotografiada, sin abrir, ni si la IA se calla y en el texto hay un importe.
 - Un aviso de docencia, letra a letra igual con y sin esto; y su panel, el mismo JSON.
 - El aviso y el panel, con las mismas palabras (se ejecuta el `panel.js`).
 - Qué enlaces del Colegio abre y cuáles no.
 - Ensayo con la IA real de las seis y de las abiertas, cada dato al lado de su frase.
 
-**Coste**: un céntimo más por convocatoria (de 3 a 4). **Marcha atrás**: `sueldos=None` en el perfil lo apaga entero; quitar las cifras y dejar el tipo, una línea.
+**Coste**: un céntimo más por convocatoria (de 3 a 4). **Marcha atrás**: `sueldos=None` en el perfil lo apaga entero; vaciar la tabla y callar las cifras, una línea.
+
+### Revisión adversarial
+Revisor: sonnet, contexto limpio, con los textos de producción (30/12/2026). Los ocho hallazgos se han aceptado y están ya en los puntos de arriba.
+
+| # | Hallazgo | Prueba | Cambio |
+|---|---|---|---|
+| R40 | Una plaza temporal podía salir como fija | Gómez Ulla: «No tener la condición de personal estatutario fijo» y «se provean por personal estatutario fijo» pasaban los filtros | Mandan el título y el objeto; más frases que no valen (4) |
+| R41 | Getafe, la única que da la cifra, la perdía | Las frases se cortan en «S.» y el importe se quedaba con «Base» | Se mira lo que rodea al importe, no su frase; vale «S. Base» (5) |
+| R42 | El Banco de España perdía el «fijo» | Su única frase, «procesos selectivos de empleo fijo», es la de los 24 € | El filtro de la tasa, solo para el sueldo (4 y 5) |
+| R43 | Leer las del Colegio rompía una prueba y mandaba leer bases que no hay | `test_solo_las_de_lo_que_se_puede_pedir`, `1 == 0`; las ofertas de empresa del Colegio no tienen bases | Función aparte; `anuncio_de` no se toca (11) |
+| R44 | El SERMAS, la convocatoria con la que empezó la tabla, no se leía nunca | No sale en un boletín | Cada convocatoria elige de dónde se lee (10) |
+| R45 | De una oferta de empresa no se decía nada, y salía una frase no aprobada | «Las bases dan varias cifras» | «El anuncio no dice el sueldo» si se ha leído; esa frase, fuera (7) |
+| R46 | La tabla podía dar una cifra falsa | Un puesto de funcionario de Sanidad, o uno a media jornada, pasaba por el SERMAS o por laboral | Lo tienen que decir el organismo y el texto; nunca a tiempo parcial ni de relevo (9) |
+| R47 | La cifra se quedaba guardada con cada convocatoria | En febrero habría que releerlas todas | Se guarda qué fila vale, no la cifra (8) |
+
+**Aguanta**: la forma «N TÍTULO» (11 apartados en el Banco, y de otros 27 textos ninguno pasa de una coincidencia), el enlace a las bases de la ficha del Colegio, el de dentro del PDF y el filtro «no poseer» del SERMAS. Donostia y Salud Pública remiten a unas bases generales que no se leen: el panel ya lo dice.

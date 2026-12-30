@@ -1,6 +1,6 @@
 # Tareas — 006 ¿Por qué me llega?
 
-Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R39): [`plan.md`](plan.md) · [Maquetas](https://claude.ai/artifact/GiFNFGwaQGzRu7TESJZJeP). Cada fase se puede parar sin dejar nada a medias.
+Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R47): [`plan.md`](plan.md) · [Maquetas](https://claude.ai/artifact/GiFNFGwaQGzRu7TESJZJeP). Cada fase se puede parar sin dejar nada a medias.
 
 ## 0 · Decidir
 - [x] Repasar los avisos reales como los ve ella: 19 en enfermería y 156 en docencia
@@ -75,8 +75,16 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R39): [`plan.md`]
 - Siete avisos del BOCM, del 5/8 al 13/11, están guardados con un día de menos, por un fallo de la fuente ya corregido.
 
 ## 4 bis · Cuánto se cobra y qué tipo de plaza es (H5), antes que la B
-Propuesta del 30/12: [`sueldo-y-tipo-de-plaza.md`](sueldo-y-tipo-de-plaza.md). Las tareas se escriben cuando esté aprobada.
-- [ ] Laureano la corrige o la da por buena
+Propuesta del 30/12: [`sueldo-y-tipo-de-plaza.md`](sueldo-y-tipo-de-plaza.md). Cómo se hace y su revisión (R40-R47): [`plan.md`](plan.md) §12.
+- [x] Laureano la da por buena: «Constrúyelo como está, con la tabla oficial» (30/12)
+- [x] Plan y revisión adversarial con los textos de producción
+- [ ] El tipo de plaza y el sueldo, con las frases reales de las seis y sus trampas (R40-R42)
+- [ ] Las bases que enlaza el Colegio (R43), y los títulos del Banco de España
+- [ ] La tabla oficial en el perfil, con su año (R46, R47)
+- [ ] La línea 💶 y los dos datos del panel, con las mismas palabras
+- [ ] Tests de los seis invariantes del documento; docencia, igual letra a letra
+- [ ] Ensayo con la IA real: las seis y las que siguen abiertas, cada dato al lado de su frase (E-007)
+- [ ] **Parar**: Laureano ve los avisos antes de publicar nada
 
 ## 5 · Prueba de la B (H4), solo si Laureano la elige
 - [x] Confirmar que los dos chats de enfermería son privados (R28): lo son, visto el 24/12 al mandar la prueba
