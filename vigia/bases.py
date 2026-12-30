@@ -35,6 +35,7 @@ from vigia.sources._pdf import leer_documento
 from vigia.sources.base import RawItem, con_reintento, motivo_antirobots
 from vigia.sources.bocm import PAUSA_PDF_S, BOCMSource
 from vigia.sources.boe import BOE_SUMARIO_URL
+from vigia.sources.codem import _SELECTOR_CUERPO_FICHA
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +58,7 @@ class Bases(NamedTuple):
     motivo: str = ""
     corrige: Optional[date] = None   # el anuncio solo corrige la convocatoria de ese día
     falta: bool = False              # la web no ha contestado: mañana puede que sí
+    extracto: str = ""               # sin bases, el del otro boletín: el de Getafe da el sueldo
 
 
 class Anuncio(NamedTuple):
@@ -461,7 +463,8 @@ def _en_boletin(a: Anuncio) -> Optional[Bases]:
         return no
     b = _buscar(suyos[0])
     return b._replace(url=b.url or suyos[0].url, corrige=dia if corrige else None,
-                      motivo=RESUMEN if b.motivo == NO_DICE else b.motivo)
+                      motivo=RESUMEN if b.motivo == NO_DICE else b.motivo,
+                      extracto="" if b.texto else suyos[0].texto)
 
 
 # ---------------------------------------------------------------------------
@@ -499,6 +502,35 @@ def _buscar(a: Anuncio) -> Bases:
     return no or Bases(None, motivo=NO_DICE)
 
 
+_ABIERTO: dict = {}   # en esta vuelta: dirección del anuncio → (sus bases, su texto)
+
+
 def buscar(item) -> Bases:
     """Las bases de un anuncio del BOE o del BOCM, o por qué no se han podido leer."""
-    return _buscar(_anuncio(item.titulo, item.url, item.fecha))
+    a = _anuncio(item.titulo, item.url, item.fecha)
+    b = _buscar(a)
+    _ABIERTO[item.url] = b, a.texto
+    return b
+
+
+def del_colegio(item) -> Optional[Bases]:
+    """Las que enlaza una noticia del Colegio de Enfermería: «BASES DE LA CONVOCATORIA
+    PINCHANDO AQUÍ». None si no enlaza ninguna: una oferta de empresa no las tiene."""
+    ficha = BeautifulSoup(abrir(item.url), "lxml").select_one(_SELECTOR_CUERPO_FICHA)
+    enlaces = {re.sub("^http://", "https://", urljoin(item.url, x["href"])): normalize(x.get_text())
+               for x in (ficha.select("a[href]") if ficha else ())}
+    suyos = sorted((u for u, t in enlaces.items() if re.search(r"\bbases\b|\bconvocatoria\b", t)),
+                   key=lambda u: "bases" not in enlaces[u])
+    a = Anuncio(item.titulo, item.url, item.fecha, _texto(str(ficha or "").encode()), suyos)
+    b = _en_la_web(a)
+    if b and b.motivo == BUSCAR and b.url.lower().endswith(".pdf"):
+        b = b._replace(motivo=ILEGIBLES)
+    _ABIERTO[item.url] = b or Bases(None), a.texto
+    return b
+
+
+def con_su_anuncio(item) -> tuple:
+    """`(las bases, el texto del anuncio)`. Lo que se acaba de abrir no se pide otra vez."""
+    if item.url not in _ABIERTO:
+        (del_colegio if item.source == "codem" else buscar)(item)
+    return _ABIERTO.pop(item.url)

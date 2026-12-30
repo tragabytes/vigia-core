@@ -387,3 +387,81 @@ def test_una_direccion_solo_vale_si_lo_que_abre_son_ya_las_bases(abre):
     item = _item(texto.replace("Enfermero/a", "Enfermero/a, funcionario de carrera"), abre,
                  date(2026, 12, 22))
     assert not bases.buscar(item).texto
+
+
+# ---------------------------------------------------------------------------
+# Las que enlaza la web del Colegio de Enfermería (historia 5, R-020)
+# ---------------------------------------------------------------------------
+
+FICHA = "https://www.codem.es/Canales/Ficha.aspx?Cod=55baaf30"
+BANCO = "https://www.bde.es/f/webbe/PER/convoca/be/ficheros/2026A36_Bases_Personal_Enfermeria.pdf"
+NOTICIA = """<html><body><a href="https://www.codem.es/bases">BASES DEL CONCURSO DE FOTOGRAFÍA</a>
+<div id="ctl00_ch_panFicha"><a href="http://www.facebook.com/sharer.php?u=x"></a>
+<p>El Banco de España ha convocado cuatro plazas fijas de <b>Enfermería del Trabajo</b>.</p>
+<a href="https://www.bde.es/pers-enfermeria-trabajo.html">INFORMACIÓN E INSCRIPCIÓN PINCHANDO AQUÍ</a>
+%s</div></body></html>"""
+LAS_BASES = '<a href="%s">BASES DE LA CONVOCATORIA PINCHANDO AQUÍ</a>'
+
+
+def _noticia(abre, enlace=LAS_BASES % BANCO):
+    abre[FICHA] = (NOTICIA % enlace).encode()
+    return Item(source="codem", url=FICHA, titulo="El Banco de España convoca cuatro plazas",
+                fecha=date(2026, 12, 30), categoria="oposicion",
+                first_seen_at=datetime(2026, 12, 30, 9))
+
+
+def test_las_del_banco_de_espana_las_enlaza_el_colegio(abre):
+    """El 30/12/2026 no se abrieron: solo se buscaban las de los boletines."""
+    item = _noticia(abre)
+    abre[BANCO] = b"%PDF-bases_banco.txt"
+    b = bases.del_colegio(item)
+    assert b.url == BANCO and "relación jurídica de naturaleza laboral" in b.texto and not b.motivo
+    # El enlace puede ir sin https, y entonces se abre con él.
+    assert bases.del_colegio(_noticia(abre, LAS_BASES % BANCO.replace("https", "http"))) == b
+
+
+def test_una_oferta_de_empresa_no_tiene_bases_y_no_se_dice_que_falten(abre):
+    """R43: «Lee las bases antes de apuntarte» en una oferta que no las tiene."""
+    assert bases.del_colegio(_noticia(abre, "")) is None
+    _, texto = bases.con_su_anuncio(_noticia(abre, ""))
+    assert "cuatro plazas fijas de Enfermería del Trabajo" in texto and "FOTOGRAFÍA" not in texto
+
+
+def test_si_la_web_de_las_bases_dice_que_no_se_da_el_enlace(abre):
+    """R-020: no se insiste, y ella puede abrirlas."""
+    b = bases.del_colegio(_noticia(abre))
+    assert (b.url, b.motivo, b.texto, b.falta) == (BANCO, bases.NO_ABRE, "", False)
+    abre[BANCO] = _pagina("Un documento que no son unas bases.")
+    assert bases.del_colegio(_noticia(abre)).motivo == bases.ILEGIBLES
+
+
+def test_del_colegio_solo_se_abren_los_enlaces_a_las_bases(abre, monkeypatch):
+    """Tres como mucho, y con las reglas de siempre: ni http, ni otros enlaces de la página."""
+    abiertas, abrir = [], bases.abrir
+    monkeypatch.setattr(bases, "abrir", lambda u, **k: abiertas.append(u) or abrir(u, **k))
+    enlaces = "".join(LAS_BASES % f"https://a.es/{n}" for n in range(5))
+    bases.del_colegio(_noticia(abre, '<a href="https://a.es/x">Convocatoria</a>' + enlaces))
+    assert abiertas == [FICHA, "https://a.es/0", "https://a.es/1", "https://a.es/2"]
+
+
+def test_lo_que_se_acaba_de_abrir_no_se_pide_otra_vez(abre, monkeypatch):
+    texto = "Una plaza de Enfermero/a. Las bases íntegras están en https://www.ayto.es/empleo."
+    item = _item(texto, abre, date(2026, 12, 22))
+    abre["https://www.ayto.es/empleo"] = b"%PDF-bases_san_fernando.txt"
+    b, abrir, veces = bases.buscar(item), bases.abrir, []
+    monkeypatch.setattr(bases, "abrir", lambda u, **k: veces.append(u) or abrir(u, **k))
+    assert bases.con_su_anuncio(item) == (b, texto) and not veces
+    assert bases.con_su_anuncio(item) == (b, texto) and len(veces) == 2  # otra vuelta
+
+
+def test_el_extracto_de_getafe_no_se_pierde(abre, monkeypatch):
+    """Sin las bases, es el único sitio donde dice «S. Base: 38.515,17 euros»."""
+    monkeypatch.setattr(BOCMSource, "_fetch_edicion", lambda self, dia: (
+        DATOS / "bocm_20261022.xml").read_bytes())
+    abre["https://www.bocm.es/bocm-20261022-58"] = _pagina(
+        (DATOS / "bocm_getafe.txt").read_text(encoding="utf-8"))
+    abre["https://www.bocm.es/bocm-20261022-59"] = _pagina("Dos plazas de Educación Infantil.")
+    b = bases.buscar(_item((DATOS / "boe_getafe.txt").read_text(encoding="utf-8"), abre,
+                           date(2026, 11, 11), "Resolución del Ayuntamiento de Getafe (Madrid), "
+                           "referente a la convocatoria para proveer una plaza."))
+    assert not b.texto and "S. Base: 38.515,17 euros" in b.extracto
