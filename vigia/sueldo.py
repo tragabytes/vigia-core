@@ -14,6 +14,7 @@ Aquí no se abre ninguna página ni se llama a la IA: entra texto y sale texto.
 from __future__ import annotations
 
 import re
+from bisect import bisect_right
 from typing import NamedTuple, Optional
 
 from vigia.bases import _del_perfil, misma_web
@@ -76,10 +77,14 @@ def _frases(una: str) -> list:
     return [(a, b) for a, b in zip(cortes, cortes[1:]) if una[a:b].strip()]
 
 
+_ROTULO_RE = re.compile(r"(?im)^([^\w\n]*(?:tipo de )?(?:contrato|duraci[oó]n|salario|sueldo|retribuci[oó]n))[ \t]*\n+")
+
+
 def por_lineas(texto: str) -> str:
     """El de una página web, donde cada línea es una frase aunque no acabe en punto: en una
-    oferta, «Contrato indefinido» y «Dos años de experiencia» van una detrás de otra."""
-    return re.sub(r"(?<!:)\n(?=\w)", "\n· ", texto)
+    oferta, «Contrato indefinido» y «Dos años de experiencia» van una detrás de otra. Y el
+    dato, a veces, en la línea de debajo de su rótulo."""
+    return re.sub(r"(?<!:)\n(?=\w)", "\n· ", _ROTULO_RE.sub(r"\1:\n", texto))
 
 
 def _trozo(una: str, frase: tuple, desde: int, hasta: int) -> str:
@@ -108,10 +113,11 @@ _ES = r"(?:personal|laboral(?:es)?|estatutari[oa]s?|empleos?|plazas?|puestos?|co
 _DURACION = {
     "de carrera": r"\bfuncionari[oa]s?(?: \w+){0,3}? de carrera\b",
     "fijo discontinuo": r"\bfij[oa]s?[ -]discontinu[oa]s?\b",
-    "fijo": rf"\b{_ES} (?:laboral |de trabajo )?fij[oa]s?\b(?![ -]discontinu)",
-    "indefinido": rf"\b(?:{_ES}|relacion|tiempo|duracion)(?: \w+){{0,2}} indefinid[oa]s?\b",
-    "interino": rf"\b(?:{_ES}|funcionari[oa]s?|nombramientos?)(?: \w+){{0,2}}? interin(?:[oa]s?|idad)\b",
-    "temporal": rf"\b(?:{_ES}|nombramientos?|trabajo|coberturas?)(?: \w+)? temporal(?:es)?\b",
+    "fijo": rf"\b{_ES}:? (?:laboral |de trabajo )?fij[oa]s?\b(?![ -]discontinu)",
+    "indefinido": rf"\b(?:{_ES}|relacion|tiempo|duracion):?(?: \w+){{0,2}} indefinid[oa]s?\b",
+    "interino": rf"\b(?:{_ES}|funcionari[oa]s?|nombramientos?):?(?: \w+){{0,2}}? interin(?:[oa]s?|idad)\b",
+    "temporal": rf"\b(?:{_ES}|nombramientos?|trabajo|coberturas?|duracion):?(?: \w+)? temporal(?:es)?\b"
+                r"|\bcontrat\w+:? (?:\w+ )?(?:eventual|duracion determinada)\b",
 }
 _QUE = {k: re.compile(r) for k, r in {
     **_REGIMEN, **_DURACION, "relevo": r"\bcontratos? (?:de )?relevo\b"}.items()}
@@ -143,16 +149,25 @@ _NOMBRE_RE = re.compile(
     r"\b(?:convenio|estatuto)(?: \w+){0,3}? (?:del|de|para)(?: el)? personal laboral\b"
     r"|\bempresas? de trabajo temporal\b|\bincapacidad(?:es)? temporal(?:es)?\b"
     r"|\b(?:salud|asistencia|atencion|reconocimientos?)(?: \w+){0,3}? (?:del?|al?)(?: los)?"
-    r" (?:personal|funcionari\w+)(?: \w+)?")
+    r" (?:personal|emplead|trabajador|funcionari)\w*(?:,? tanto)?(?: (?:y|e|o|como|publicos|del?|los"
+    r"|personal|funcionari\w+|laboral(?:es)?|estatutari\w+|interin\w+|fijos?|temporal(?:es)?)\b)*")
 # Lo que va detrás no es lo que se da: «no adquirirán la condición de fijo», «con opción a fijo».
 _NO_ES_ESO_RE = re.compile(
-    r"\b(?:no(?! obstante)|ni|sin(?! perjuicio)|posib\w+|opcion(?:es)?|conver\w+)\b")
+    r"\b(?:no(?! obstante| rotativ)|ni|ningun\w*|nunca|tampoco|sin que|posib\w+|opcion(?:es)?|conver\w+"
+    r"|proyeccion|pas(?:ar|e|o) a|(?:indefinid|fij)[oa]s? tras|tras (?:\w+ ){0,2}(?:periodo|contrato|meses"
+    r"|ano)|despues|luego)\b")
+# Y con un «sin», solo lo que va hasta la coma: «sin guardias, contrato indefinido».
+_SIN_RE = re.compile(r"\bsin\b(?! perjuicio| que)[^,;·()-]*?(?=[,;·()-]| y |$)")
 
 
 # Habla del tipo de plaza, aunque no se sepa leer: «nuevo ingreso» no.
 _DEL_TIPO_RE = re.compile(
     r"\b(?:laboral|contra(?:t|ctual)|funcionari|estatutari|fij[oa]s?\b|indefinid|interin|temporal"
     r"|eventual|permanente|plantilla\b|relevo\b|carrera\b|escala\b|regimen\b|nombramiento|vincul)")
+
+
+def _tapa(m) -> str:
+    return "·" * len(m[0])
 
 
 class _Marca(NamedTuple):
@@ -164,7 +179,7 @@ class _Marca(NamedTuple):
 
 
 def _sin_nombres(una: str) -> str:
-    return _NOMBRE_RE.sub(lambda m: "·" * len(m[0]), _raso(una))
+    return _SIN_RE.sub(_tapa, _NOMBRE_RE.sub(_tapa, _raso(una)))
 
 
 def _en(texto: str, frase: tuple, oracion: str, desde: int, patrones: dict, manda: bool) -> list:
@@ -287,7 +302,8 @@ _IMPORTE_RE = re.compile(
     rf"(?:\b(?P<prefijo>desde|hasta|unos|a partir de|mas de|en torno a|entre|de) )?(?<![\d.,])"
     rf"(?P<uno>{_NUM})(?:(?:{_EUROS}(?: brut\w+)?)?\s?(?:-|a|y|hasta)\s?(?P<dos>{_NUM}))?{_EUROS}")
 # Lo que parece dinero, aunque no se sepa leer: «28K», «1.199,52» sin el euro.
-_DINERO_RE = re.compile(rf"\d[\d.,]*(?:{_EUROS}|\s?k\b)|\b\d{{1,3}}(?:\.\d{{3}})+,\d\d\b|\beuros\b|€")
+_DINERO_RE = re.compile(rf"(?<![\d.,])\d[\d.,]{{0,20}}(?:{_EUROS}|\s?k\b)"
+                        r"|\b\d{1,3}(?:\.\d{3}){1,3},\d\d\b|\beuros\b|€")
 # De qué es un importe lo dice la última de estas palabras que tiene delante.
 _NO_ES_SUELDO = (
     r"(?:salari\w+ minimo|smi\b|complement|plus(?:es)?\b|trienio|antiguedad\b|dietas?\b|gratificaci"
@@ -297,15 +313,26 @@ _NO_ES_SUELDO = (
 _SUELDO = (r"(?:sueldos?\b|salari\w+|retribu\w+|remunera\w+|s\. ?base\b|nomina\b|sba\b"
            r"|condiciones economicas\b)")
 _DE_QUE_RE = re.compile(rf"\b(?:{_NO_ES_SUELDO}|(?P<si>{_SUELDO}))")
-# Entre «salario» y la cifra solo caben palabras que no digan otra cosa: en «Salario según
-# convenio. Cheque guardería de 1.200 €», esa cifra no es el sueldo.
-_ENTRE = (r"[\s:,()/·-]|\b(?:de|del|el|la|los|las|un|una|su|en|al?|por|para|es|son|sera|seran|asciende"
-          r"|ascendera|brut\w+|net[oa]s?|anual\w*|mensual\w*|ano|mes|hora|total\w*|integr[oa]s?|base"
-          r"|basic[oa]s?|fij[oa]s?|importe|cuantia|cantidad|puesto|plaza|\d\d (?:pagas|mensualidades))\b")
+# Lo que rodea a la cifra no puede decir que sea otra cosa. Entre «salario» y ella, y detrás
+# hasta la siguiente coma, solo caben estas palabras: no son el sueldo ni «Salario según
+# convenio. Cheque guardería de 1.200 €» ni «1.200 € brutos al mes en tickets restaurante».
+_CADA = (r"(?:brut\w+|b/a|net[oa]s?|anual\w*|mensual\w*|ano|mes|hora|h|total\w*|integr[oa]s?|base"
+         r"|basic[oa]s?|fij[oa]s?|salario|sueldo|retribucion|todos los conceptos"
+         r"|\d\d (?:pagas|mensualidades))\b")
+_ENTRE = (rf"[\s:,()/·-]|\b{_CADA}|\b(?:del?|en|al?|por|el|l[oa]s?|una?|su|para|es|son|sera|seran|asc[ie]+nd\w+"
+          r"|importe|cuantia|cantidad|puesto|plaza|est[ea]|(?:prev|asign)\w+|ofrecid[oa]|ofertad[oa]"
+          r"|correspondiente|enfermer\w+|trabajo)\b")
 _JUNTO_RE = re.compile(rf"(?:{_ENTRE})*")
+_SEGUN = (r"\b(?:segun|en funcion de)(?: la| el)? (?:convenio|experiencia|valia|perfil|formacion"
+          r"|categoria)\b")
+_DETRAS_RE = re.compile(rf"(?:[\s/]|\b(?:(?:de|en|al?|por) )?(?:la )?{_CADA})*")
+_Y_YA_RE = re.compile(rf"$|[.,;:·+()-]|(?:mas|y|con)\b|{_SEGUN}")
 # Sin decir «salario», o con el convenio por medio, tiene que ser en bruto y decir cada cuánto.
-_OFRECE_RE = re.compile(rf"(?:{_ENTRE}|\b(?:se|ofrecen?|ofrecemos|percibir\w*|cobrar\w*|banda|rango"
-                        r"|horquilla|segun|convenio)\b)*")
+_OFRECE_RE = re.compile(rf"(?:{_ENTRE}|{_SEGUN}|\b(?:se|ofrecen?|ofrecemos|percibir\w*|cobrar\w*|banda|rango"
+                        r"|horquilla)\b)*")
+_OTRO_PUESTO_RE = re.compile(
+    r"(?<!seguro )(?<!servicio )(?<!centro )\bmedic[oa]s?\b|\b(?:tecnic|psicolog|fisioterapeut|ingenier"
+    r"|administrativ|farmaceutic|arquitect)\w*|\bauxiliar(?:es)?\b")
 _SE_COBRA_RE = re.compile(r"[^.;·]{0,25}?(?:\bbrut|\bb/a\b|(?:\bal |/ ?)(?:ano|mes)\b|\b(?:anual|mensual)"
                           r"(?!idad)|(?:\bpor |/ ?)hora\b)")
 # Y a veces, lo que lleva detrás: «300 € al mes de complemento».
@@ -315,7 +342,8 @@ _DE_OTRA_COSA_RE = re.compile(
 _PERIODOS = (("al año", r"\bano\b|\banual|\bb/a\b|\bsba\b", 9_000, 150_000),
              ("al mes", r"\bmes\b|\bmensual(?!idad)", 500, 12_000),
              ("por hora", r"(?:\bpor |\bla |/ ?)hora\b|/ ?h\b", 5, 100))
-_POCO_MAS_O_MENOS_RE = re.compile(r"\b(?:minim|maxim|aprox|orientativ|estimad)")
+_POCO_MAS_O_MENOS_RE = re.compile(r"\b(?:minim|maxim|aprox|orientativ|estimad|limite\b|tope\b|proporcional"
+                                  r"|inclu\w+ (?:\w+ )?variable|variable inclu)")
 _PAGAS_RE = re.compile(r"\b(\d\d) (?:pagas|mensualidades)\b(?: al ano\b)?")
 _NIVEL_RE = re.compile(r"\bnivel \d{1,2} del grupo \w+")
 
@@ -342,7 +370,7 @@ def _escrito(una: str, m, antes: str, despues: str) -> _Importe:
     if len(cada) > 1 or valores != tuple(sorted(set(valores))) or not (
             bajo <= valores[0] and valores[-1] <= alto) or _POCO_MAS_O_MENOS_RE.search(cerca):
         return _Importe(m.span())
-    cifra = una[m.start("uno"):m.end("dos" if m["dos"] else "uno")]
+    cifra = re.sub(r"(?<=\d)€", " €", una[m.start("uno"):m.end("dos" if m["dos"] else "uno")])
     if m["prefijo"] and (m["prefijo"] not in ("de", "entre") or m["dos"] and "-" not in cifra):
         cifra = f"{una[slice(*m.span('prefijo'))].lower()} {cifra}"
     return _Importe(m.span(), " ".join(filter(None, (
@@ -355,32 +383,50 @@ def _escrito(una: str, m, antes: str, despues: str) -> _Importe:
         periodo, valores)
 
 
+def _acaba_bien(una: str, raso: str, fin: int) -> bool:
+    """Detrás solo dice cada cuánto o si es en bruto; o empieza otra cosa, en mayúscula."""
+    fin = _DETRAS_RE.match(raso, fin).end()
+    return bool(_Y_YA_RE.match(raso, fin)) or una[fin].isupper()
+
+
+def _de_otro_puesto(raso: str, frases: list, n: int, ini: int) -> bool:
+    """«Médico: salario de…», en su frase o en el título de la línea de encima."""
+    trozos = [raso[frases[n]:ini]]
+    if n and frases[n] - frases[n - 1] < 60:
+        trozos.append(raso[frases[n - 1]:frases[n]])
+    de_quien = [t for t in trozos if "enfermer" in t or _OTRO_PUESTO_RE.search(t)]
+    return bool(de_quien) and "enfermer" not in de_quien[0]
+
+
 def _importes(una: str) -> list:
     """Los importes que son el sueldo y, sin su texto, los que podrían serlo."""
     raso, out, anterior = _raso(una), [], 0
     frases = [a for a, _ in _frases(una)]
     claros = list(_IMPORTE_RE.finditer(raso))
-    raros = [m for m in _DINERO_RE.finditer(raso)
-             if not any(c.start() <= m.start() < c.end() for c in claros)]
+    vistos = {n for m in claros for n in range(*m.span())}
+    raros = [m for m in _DINERO_RE.finditer(raso) if m.start() not in vistos]
     todos = sorted(claros + raros, key=lambda m: m.start())
     for m, sig in zip(todos, todos[1:] + [None]):
         ini, fin = m.span()
-        frase, ultima = max(a for a in frases if a <= ini), None
+        n, ultima = bisect_right(frases, ini) - 1, None
+        frase = frases[n]
         for ultima in _DE_QUE_RE.finditer(raso, max(0, ini - 150), ini):
             pass
-        if _DE_OTRA_COSA_RE.match(raso, fin) or ultima and not ultima["si"] and ultima.start() >= frase:
+        de_otra = ultima and not ultima["si"]
+        if _DE_OTRA_COSA_RE.match(raso, fin) or de_otra and ultima.start() >= frase:
             continue
-        ultima = ultima if ultima and ultima["si"] else None
+        ultima = None if de_otra else ultima
         # Detrás de otro que ya es el sueldo, es el mismo: «28.000 € al año (2.000 € al mes)».
         desde = max(anterior, ultima.end() if ultima else 0) or frase
         # «38. 515,17 €»: una cifra partida no es la que parece.
         clara = m.re is _IMPORTE_RE and not re.search(r"\d[.,]? $", raso[max(0, ini - 4):ini])
-        if clara:
+        if (clara and ini - desde < 200 and _acaba_bien(una, raso, fin)
+                and not _de_otro_puesto(raso, frases, n, ini)):
             hasta = min(fin + 60, sig.start() if sig else len(raso))
             leido = _escrito(una, m, raso[ultima.start() if ultima and ultima.end() == desde else desde:ini],
                              raso[fin:hasta])
             if (ultima or anterior) and _JUNTO_RE.fullmatch(raso, desde, ini) or (
-                    _OFRECE_RE.fullmatch(raso, max(desde, frase), ini)
+                    not de_otra and _OFRECE_RE.fullmatch(raso, max(desde, frase), ini)
                     and leido.periodo and "brutos" in leido.texto):
                 out.append(leido)
                 anterior = fin
@@ -388,6 +434,13 @@ def _importes(una: str) -> list:
         if ultima and (not clara or _valores(m)[-1] >= 500) or _SE_COBRA_RE.match(raso, fin):
             out.append(_Importe((ini, fin)))
     return out
+
+
+def _el_mismo(al_anio: _Importe, otro: _Importe) -> bool:
+    """¿Es el del año, dado al mes o por hora? Entre 11 y 17 pagas, o la jornada de un año."""
+    veces = {"al mes": (11, 17), "por hora": (1_400, 2_200)}.get(otro.periodo)
+    return bool(veces) and (veces[0] * otro.valores[0] <= al_anio.valores[-1]
+                            and al_anio.valores[0] <= veces[1] * otro.valores[-1])
 
 
 def _de_su_web(frase: str, l: Leido) -> Optional[str]:
@@ -409,12 +462,13 @@ def _sueldo(frases: object, l: Leido, una: str) -> dict:
         return a <= i.donde[0] and i.donde[1] <= a + len(c)
 
     importes = _importes(una)
-    # Al año y al mes es el mismo sueldo; dos cifras que no lo dicen, no se sabe.
-    al_anio = [i for i in importes if i.periodo == "al año"] if all(i.periodo for i in importes) else []
-    if all(i.texto for i in importes) and l.que != "noticia" and len(
-            {i.valores for i in al_anio or importes}) == 1:
+    # Si lo dan al año y al mes, vale el del año. Dos cifras que no cuadran, no se sabe.
+    valen = [i for i in importes if i.periodo == "al año"]
+    if not valen or not all(i in valen or _el_mismo(valen[0], i) for i in importes):
+        valen = importes
+    if all(i.texto for i in importes) and l.que != "noticia" and len({i.valores for i in valen}) == 1:
         for c in citas:
-            t = max((i.texto for i in al_anio or importes if dentro(i, c)), key=len, default="")
+            t = max((i.texto for i in valen if dentro(i, c)), key=len, default="")
             if t:
                 return {"t": t, "f": [c]}
     if importes or l.fotos or frases and not citas or any(_DINERO_RE.search(_raso(c)) for c in citas):
@@ -451,7 +505,8 @@ def para_leer(titulo: str, texto: str) -> str:
     tramos += [m.frase for m in sorted(marcas, key=lambda m: not m.manda)]
     caben: list = []
     for a, b in tramos:  # antes, lo que más dice
-        a, b = una.rfind(" ", 0, max(0, a)) + 1, una.find(" ", b) % (len(una) + 1)
+        a, fin = una.rfind(" ", 0, max(0, a)) + 1, una.find(" ", b, b + 100)
+        b = min(b, len(una)) if fin < 0 else fin
         if (a, b) not in caben and sum(y - x for x, y in caben) + b - a <= TOPE_LETRAS:
             caben.append((a, b))
     juntos: list = []
@@ -472,7 +527,10 @@ def para_leer(titulo: str, texto: str) -> str:
 
 _NO_ENTERA_RE = re.compile(
     r"\b(?:tiempo|jornada) (?:parcial|reducida)\b|\b(?:media|reduccion de(?: la)?) jornada\b"
-    r"|\b\d\d ?% de(?: la)? jornada\b|\bjornada:?(?: \w+){0,2} \d\d ?%|\brelevo\b|\bdiscontinu")
+    r"|\b(?:\d\d ?(?:%|por cien(?:to)?|por 100)|tercios?|mitad) de(?: la)? jornada\b"
+    r"|\bjornada:?(?: \w+){0,2} \d\d ?(?:%|por cien|por 100)"
+    r"|(?<![\d,.])(?:[12]?\d|3[0-4])(?:,\d+)? horas (?:semanales|a la semana|por semana)\b"
+    r"|\brelevo\b|\bdiscontinu")
 
 
 def _fila(l: Leido, una: str, regimen: str, filas: tuple):
@@ -483,8 +541,10 @@ def _fila(l: Leido, una: str, regimen: str, filas: tuple):
     if _NO_ENTERA_RE.search(raso):
         return None
     nombra = {m.que for m in _marcas(una)} & _REGIMEN.keys()
-    convoca = _raso(" · ".join([l.titulo, *(una[a:b] for a, b in _frases(una)
-                                            if _CONVOCA_RE.search(_raso(una[a:b])))]))
+    # «Se convoca una plaza de técnico, que trabajará con enfermería del trabajo» no es de aquí.
+    convoca = _raso(l.titulo) + " · ".join(
+        re.split(r"(?<!la )\bque\b", _raso(una[a:b]))[0] for a, b in _frases(una)
+        if _CONVOCA_RE.search(_raso(una[a:b])))
     return next((s for s in filas if (regimen == s.regimen or (
         s.callado and not regimen and nombra <= {s.regimen}))
                  and re.search(s.organismo, _raso(l.organismo))

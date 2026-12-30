@@ -7,6 +7,7 @@ dicen» sin haberlo leído entero.
 """
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 import pytest
@@ -132,9 +133,15 @@ def test_aunque_la_ia_senale_cualquier_frase_no_sale_otro_tipo(fichero, vale):
     "Las personas contratadas no adquirirán la condición de personal laboral fijo.",
     "Posibilidad de contrato indefinido.",
     "Seis meses con opción a incorporarse como personal laboral fijo.",
+    "En ningún caso supondrá la adquisición de la condición de personal fijo.",
+    "Contrato de seis meses con proyección a contrato indefinido.",
+    "Incorporación inicial de seis meses para pasar a contrato indefinido.",
+    "Tras el periodo inicial, contrato indefinido.",
     # Nombra las palabras, pero no habla de la plaza.
     "Randstad, empresa de trabajo temporal, busca enfermero o enfermera.",
     "Funciones: vigilancia de la salud del personal funcionario del organismo.",
+    "Vigilancia de la salud de los trabajadores, tanto funcionarios como personal laboral.",
+    "Atención sanitaria a los empleados públicos y funcionarios del Ayuntamiento.",
 ])
 def test_una_trampa_no_dice_el_tipo_de_plaza(trampa):
     texto = f"Se busca enfermero o enfermera del trabajo para el servicio médico. {trampa}"
@@ -177,6 +184,18 @@ def test_una_plaza_temporal_no_sale_como_fija():
      "Personal laboral fijo discontinuo"),
     ("Enfermero/a", "Contrato laboral temporal, sin adquirir la condición de personal fijo.",
      "Personal laboral temporal"),
+    # Como lo ponen los portales de empleo.
+    ("Enfermero/a", "Tipo de contrato: Indefinido.", "Contrato indefinido"),
+    ("Enfermero/a", "Contrato: temporal, 6 meses.", "Contrato temporal"),
+    ("Enfermero/a", "Contrato eventual por circunstancias de la producción.", "Contrato temporal"),
+    ("Enfermero/a", "Contrato de duración determinada.", "Contrato temporal"),
+    ("Enfermero/a", "Contrato indefinido tras seis meses por ETT.", None),
+    # Un «sin» o un «no» de otra cosa no se lo lleva por delante.
+    ("Enfermero/a del trabajo sin guardias - contrato indefinido", "", "Contrato indefinido"),
+    ("Enfermero/a", "Turno de mañana sin festivos, personal laboral fijo.", "Personal laboral fijo"),
+    ("Enfermero/a", "Turno no rotativo, contrato indefinido.", "Contrato indefinido"),
+    ("Enfermero/a", "Puesto sin turnos y contrato indefinido.", "Contrato indefinido"),
+    ("Enfermero/a", "Para la salud de los trabajadores, personal laboral fijo.", "Personal laboral fijo"),
     ("Enfermero/a", "", None),
 ])
 def test_con_las_palabras_oficiales(titulo, texto, dice):
@@ -194,6 +213,13 @@ Salario: 26.284 € brutos anuales
 Dos años de experiencia como mínimo""")
     assert _sale([["Contrato indefinido"]], ["Salario: 26.284 € brutos anuales"],
                  texto=oferta) == "Contrato indefinido · 26.284 € brutos al año"
+
+
+def test_en_un_portal_el_dato_va_en_la_linea_de_debajo():
+    oferta = sueldo.por_lineas("Enfermera del trabajo\nTipo de contrato\nIndefinido\nJornada\nCompleta\n"
+                               "Salario\n24.000€ - 27.000€ Bruto/año\nExperiencia\nDos años")
+    assert _sale([["Tipo de contrato: Indefinido"]], ["24.000€ - 27.000€ Bruto/año"], texto=oferta) == (
+        "Contrato indefinido · 24.000 € - 27.000 € brutos al año")
 
 
 def test_dos_tipos_de_plaza_se_dicen_los_dos():
@@ -232,7 +258,20 @@ def test_si_se_convocan_varias_plazas_vale_la_de_enfermeria():
      "de 28.000 € brutos a 32.000 € brutos al año"),
     ("Salario de más de 30.000 euros al año.", "más de 30.000 € al año"),
     ("Salario en torno a 30.000 euros brutos al año.", "en torno a 30.000 € brutos al año"),
-    ("Salario de 1.200 euros al mes por 20 horas semanales.", "1.200 € al mes"),
+    ("Salario de 1.200 euros al mes, 20 horas semanales.", "1.200 € al mes"),
+    ("La retribución bruta anual prevista para el puesto es de 30.000 euros.", "30.000 € brutos al año"),
+    ("El salario bruto anual para este puesto es de 30.000 euros.", "30.000 € brutos al año"),
+    ("Salario ofrecido: 30.000 euros brutos anuales.", "30.000 € brutos al año"),
+    ("Retribución anual bruta por todos los conceptos: 30.000 euros.", "30.000 € brutos al año"),
+    ("La retribución anual correspondiente a la plaza asciende a 30.000 euros.", "30.000 € al año"),
+    ("Salario según valía, a partir de 28.000 € brutos anuales.", "a partir de 28.000 € brutos al año"),
+    ("Salario: 30.000-35.000 € brutos anuales según experiencia.", "30.000-35.000 € brutos al año"),
+    ("Salario: 26.000-29.000 € brutos anuales en función de la experiencia.", "26.000-29.000 € brutos al año"),
+    ("Las retribuciones brutas anuales ascienden a 31.245,60 euros, en 14 pagas.",
+     "31.245,60 € brutos al año en 14 pagas"),
+    ("Retribuciones anuales brutas: 33.120 euros por todos los conceptos.", "33.120 € brutos al año"),
+    ("Salario: 30.000 € brutos/año + seguro médico.", "30.000 € brutos al año"),
+    ("Seguro médico y salario de 30.000 € brutos anuales y contrato indefinido.", "30.000 € brutos al año"),
     ("SBA: 31.000 euros.", "31.000 € brutos al año"),
     # Sin decir «salario»: basta con que sea en bruto y cada cuánto.
     ("Se ofrece: 32.000 euros brutos anuales.", "32.000 € brutos al año"),
@@ -258,6 +297,24 @@ def test_la_cifra_va_como_la_dan(frase, dice):
     "Salario según convenio y plan de pensiones con una aportación de 900 euros.",
     "Retribución según convenio, con una mejora de 600 euros.",
     "Salario según convenio. Presupuesto máximo de licitación: 45.000 euros.",
+    # Lo dice lo que lleva detrás, o la línea de encima.
+    "Salario según convenio. Percibirá 800 € brutos al mes por la disponibilidad.",
+    "Se ofrecen 600 € brutos al mes en tickets restaurante.",
+    "Ofrecemos 12.000 euros brutos anuales en formación.",
+    "Guardias localizadas · 900 € brutos al mes.",
+    # Es la de otro puesto.
+    "Salario: 30.000 € brutos anuales para médicos.",
+    "Médico del trabajo: salario de 48.000 € brutos al año. Enfermero: salario a convenir.",
+    "Médico del trabajo · Salario: 48.000 € brutos al año · Enfermero · Salario a convenir.",
+    "Médico: salario de 48.000 € al año. Enfermería: salario de 2.100 € al mes.",
+    # Es un tope, o no es de esta jornada, y no se diría.
+    "Salario: 35.000 € brutos anuales como tope.",
+    "Salario: 30.000 € brutos anuales o más.",
+    "Salario: 30.000 € brutos anuales (límite según la ley de presupuestos).",
+    "Salario: 36.000 € brutos anuales, variable incluido.",
+    "Salario: 40.000 € brutos anuales, proporcional a la jornada.",
+    "Salario: 30.000 € brutos anuales para jornada completa. La plaza es al 50 %.",
+    "Retribución: 30.000 € brutos por un proyecto de un año y medio.",
 ])
 def test_lo_que_no_es_el_sueldo(frase):
     """R-016 y sus casos raros: ni la tasa, ni el salario mínimo, ni un plus."""
@@ -386,10 +443,16 @@ def test_las_cifras_de_la_tabla_estan_en_su_fila():
     # Lo nombra, pero de otra cosa: no es lo que se convoca.
     (SERMAS, "Técnico/a Superior en Prevención",
      "Servicio Madrileño de Salud. Se valorará haber trabajado como enfermera del trabajo."),
+    (SERMAS, "Técnico/a Superior en Prevención",
+     "Servicio Madrileño de Salud: se convoca una plaza de Técnico Superior, que trabajará con el "
+     "personal de enfermería del trabajo."),
     (SERMAS, "Enfermero/a del trabajo", "Servicio Madrileño de Salud. Jornada parcial, tardes."),
     (SERMAS, "Enfermero/a del trabajo", "Servicio Madrileño de Salud. Al 50 % de la jornada."),
     (SERMAS, "Enfermero/a del trabajo", "Servicio Madrileño de Salud. Jornada: 50%, mañanas."),
     (SERMAS, "Enfermero/a del trabajo", "Servicio Madrileño de Salud, con reducción de jornada."),
+    (SERMAS, "Enfermero/a del trabajo", "Servicio Madrileño de Salud. Jornada del 50 por 100."),
+    (SERMAS, "Enfermero/a del trabajo", "Servicio Madrileño de Salud. Dos tercios de la jornada."),
+    (SERMAS, "Enfermero/a del trabajo", "Servicio Madrileño de Salud. 20 horas semanales."),
     (SERMAS, "Enfermero/a del trabajo", "Servicio Madrileño de Salud. Contrato laboral temporal."),
     ("Fundación Hospital Alcorcón — SERMAS", "Enfermero/a del trabajo", "Servicio Madrileño de Salud."),
     ("Colegio de Enfermería", "Enfermero/a del trabajo", "Lo convoca el Servicio Madrileño de Salud."),
@@ -398,6 +461,16 @@ def test_la_tabla_no_vale_para_nadie_mas(organismo, titulo, texto):
     """R46: daría una cifra falsa, que es peor que ninguna."""
     datos = comprobar({}, Leido(titulo, texto, organismo=organismo), TABLA)
     assert "fila" not in datos
+
+
+@pytest.mark.parametrize("jornada", [
+    "Jornada de 37,5 horas semanales.",
+    # Traslados del SERMAS, en los méritos.
+    "Los servicios prestados se computarán hasta el 100 % de la jornada.",
+])
+def test_la_tabla_si_vale_con_la_jornada_entera(jornada):
+    leido = Leido("Enfermero/a del trabajo", f"Servicio Madrileño de Salud. {jornada}", organismo=SERMAS)
+    assert comprobar({}, leido, TABLA)["fila"] == "sermas"
 
 
 def test_si_el_anuncio_da_la_cifra_manda_la_suya():
@@ -441,6 +514,15 @@ def test_lee_lo_que_hace_falta_aunque_este_lejos(fichero, frases):
     assert len(texto) <= sueldo.TOPE_LETRAS + 200 and "[…]" in texto and texto.startswith("Título")
     for f in frases:
         assert f in texto
+
+
+def test_un_texto_raro_no_lo_atasca():
+    """Una lista de números sin espacios tardaba minutos, y otra sin espacios hacía fallar la lectura."""
+    empieza = time.perf_counter()
+    for raro in ("1" * 40_000, "1.234," * 7_000, "1 € a " * 7_000, "Anexo 1" + "." * 13_000):
+        assert len(para_leer("Título", raro)) <= sueldo.TOPE_LETRAS + 200
+        comprobar({"sueldo": ["Sueldo"]}, Leido("Título", raro), TABLA)
+    assert time.perf_counter() - empieza < 10
 
 
 def test_lee_tambien_un_importe_que_no_dice_salario():
