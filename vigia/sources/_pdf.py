@@ -71,12 +71,15 @@ class Documento(str):
 
 def _enlaces(pagina) -> list:
     out = []
-    for e in getattr(pagina, "hyperlinks", ()):
-        if str(e.get("uri") or "").startswith("http"):
-            caja = pagina.crop((e["x0"], e["top"], e["x1"], e["bottom"]), strict=False)
-            texto = " ".join((caja.extract_text(x_tolerance=_X_TOLERANCE) or "").split())
-            if texto:
-                out.append((texto, e["uri"]))
+    try:
+        for e in getattr(pagina, "hyperlinks", ()):
+            if str(e.get("uri") or "").startswith("http"):
+                caja = pagina.crop((e["x0"], e["top"], e["x1"], e["bottom"]), strict=False)
+                texto = " ".join((caja.extract_text(x_tolerance=_X_TOLERANCE) or "").split())
+                if texto:
+                    out.append((texto, e["uri"]))
+    except Exception as exc:  # unas bases no se quedan sin leer por un enlace raro
+        logger.info("PDF con un enlace que no se entiende: %s", str(exc)[:200])
     return out
 
 

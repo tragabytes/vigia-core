@@ -33,12 +33,13 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 copia = Path(tempfile.mkdtemp()) / "seen.db"
 shutil.copy(base, copia)
 cliente, modelo = anthropic.Anthropic(timeout=90), get_active_profile().enricher_model
-preguntar, dicho = leer_bases._preguntar, {}
+preguntar, dicho, empieza = leer_bases._preguntar, {}, []
 
 
 def _apuntando(*args):
     dicho.clear()
     dicho.update(preguntar(*args))
+    empieza[:] = [args[2][:200]]
     return dicho
 
 
@@ -56,12 +57,13 @@ for grupo in procesos.cargar(Storage(copia)):
         if not item:
             continue
         dicho.clear()
+        empieza.clear()
         datos = lee(cliente, modelo, item, uso)
         linea = {"linea": sueldo.linea(sueldo.cobra(datos, filas))} if "sueldo" in datos else {}
         print(json.dumps({"bot": bot, "modelo": modelo, "id": grupo[0].id_hash[:10],
                           "que": lee.__name__, **linea,
                           "oficial": item.titulo[:200], "anuncio": item.url, "leido": datos,
-                          "dijo": dicho, "entra": uso["entrada"], "sale": uso["salida"]},
+                          "dijo": dicho, "empieza": empieza, "entra": uso["entrada"], "sale": uso["salida"]},
                          ensure_ascii=False), flush=True)
         total = {k: total[k] + uso[k] for k in total}
 enricher._log_uso("bases", total, modelo)

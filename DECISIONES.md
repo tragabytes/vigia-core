@@ -431,3 +431,17 @@ Laureano: «Adelante con la 1 y la 2» ([spec 011](specs/011-arquitectura/spec.m
 | D170 | **Un listado vacío o a medias no cuenta como leído** | TES daba cero ofertas estando bloqueado, y parecía una lectura buena | Los `leidos_hoy` de cada fuente |
 | D171 | **El primer día, los portales de siempre se dan por leídos** | Si no, llegarían de golpe las 27 ofertas de TES que no se mandaron (D96 decidió mandar solo las que cerraban en enero) | Borrar las filas de `tes` de la tabla `listados`, no la tabla entera: el siguiente daily las trae, con otras 7 ya vistas que han cambiado de título |
 | D172 | **Enfermería sube también**, aunque hoy no le cambie nada | La cuenta tiene que empezar antes de encender un portal nuevo (D171) | Volver a la v0.27.4 en su `requirements.txt` |
+
+## 30/12: cuánto se cobra y qué tipo de plaza es (v0.30.0, sin publicar)
+
+Laureano: «Constrúyelo como está, con la tabla oficial» ([documento](specs/006-por-que-me-llega/sueldo-y-tipo-de-plaza.md)). Falta que vea los avisos.
+
+| # | Qué | Por qué | Cómo se deshace |
+|---|---|---|---|
+| D173 ❓ | **Una frase que no está en el documento: «No he podido averiguar el sueldo»** | La página contesta con una comprobación anti-robots (SPMAS), dan varias cifras o alguna hoja es una foto. Decir «no lo dicen» sería falso, y callarse, volver a lo de antes | Cambiar el texto en `cobra`, de `sueldo.py` |
+| D174 | **Una cifra necesita dos lectores**: el programa la reconoce y la IA señala su frase | Una cifra equivocada es peor que ninguna | — |
+| D175 | **Para el tipo de plaza mandan el título y la frase que la convoca**; la IA solo completa. Si algo se contradice, no se dice | En las del Gómez Ulla, «personal estatutario fijo» es lo que no se puede ser ya, y la plaza es temporal | — |
+| D176 | **Es otra pregunta a la IA, aparte de la de las bases** | La de siempre no cambia ni una coma, y docencia no hace esta. Cuesta un céntimo más por convocatoria | `sueldos=None` en el perfil |
+| D177 | **De lo que cuenta el Colegio no se usa ninguna cifra**, y lo que hay que hacer (🎯) sigue siendo lo que dice su noticia, que da la hora | R-016; y así el aviso del Banco de España queda como en el documento | — |
+| D178 | **La cifra de la tabla no se guarda con cada convocatoria**, solo qué fila le vale | Cambiarla en febrero no obliga a releer nada | — |
+| D179 | **La tabla no vale para media jornada, contratos de relevo ni hospitales que son fundación o empresa** (Fuenlabrada, Alcorcón) | Su sueldo es otro, y no lo sabemos | Los patrones de `sueldos`, en el perfil |

@@ -273,6 +273,9 @@ def test_un_pdf_dice_a_donde_llevan_sus_enlaces_y_cuantas_hojas_son_foto(monkeyp
     doc = leer_documento(b"%PDF-")
     assert doc.enlaces == (("Trabajar en un Banco Central", "https://www.bde.es/trabajar"),) * 2
     assert doc.fotos == 1 and doc.startswith("Las bases")
+    # Uno mal escrito no deja las bases sin leer: `leer_documento` es también de docencia.
+    monkeypatch.setattr(Pagina, "hyperlinks", [{"uri": "https://a.es"}])
+    assert leer_documento(b"%PDF-") == doc and leer_documento(b"%PDF-").enlaces == ()
 
 
 def test_un_pdf_sin_sellos_ni_cabeceras_repetidas(monkeypatch):

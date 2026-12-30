@@ -26,6 +26,7 @@ from vigia.clausulas import (
 from vigia.config import normalize
 from vigia.plazos import cierre_segun_texto
 from vigia.profile import get_active_profile
+from vigia.sources._pdf import Documento
 from vigia.storage import Storage
 
 logger = logging.getLogger(__name__)
@@ -315,7 +316,7 @@ def _con_lo_de_antes(datos: dict, antes: dict, son_las_bases=lambda d: "datos" i
         datos["dias"] = sorted({*antes.get("dias", ()), *datos.get("dias", ())})
         if datos["veces"] >= INTENTOS and datos.get("motivo") == HOY_NO:
             datos["motivo"] = NUNCA
-    if antes and son_las_bases(antes) and not son_las_bases(datos) and (
+    if son_las_bases(antes) and not son_las_bases(datos) and (
             date.fromisoformat(datos["del"]) - date.fromisoformat(antes["del"])).days < DIAS_VALEN:
         # Otro anuncio de lo mismo que no lleva a las bases: valen las ya leídas, menos
         # el plazo, que cuenta desde cada anuncio.
@@ -385,26 +386,33 @@ def completar(storage: Storage, hoy: Optional[date] = None, limite: int = 10) ->
 # Qué tipo de plaza es y cuánto se cobra (historia 5)
 # ---------------------------------------------------------------------------
 
+def _es_la_suya(titulo: str, texto: str) -> bool:
+    """Con casi todas las palabras del título. Unas pocas no bastan: en la lista de un portal
+    salen «enfermería», «trabajo» y «Madrid»."""
+    palabras = set(re.findall(r"[a-z0-9]{4,}", normalize(titulo)))
+    return porque.se_ha_leido(titulo, texto) and sum(
+        p in normalize(texto) for p in palabras) >= 0.8 * len(palabras)
+
+
 def _lo_que_dice(item) -> tuple:
-    """`(lo que se ha podido leer, si hoy ha fallado algo)`. Una página compartida, o la
-    que contesta con otra cosa, es como no haberla leído: queda lo que diga el título."""
+    """`(lo que se ha podido leer, si hoy ha fallado algo)`. La página que contesta con otra
+    cosa es como no haberla leído: queda lo que diga el título."""
     l = sueldo.Leido(item.titulo, "", organismo=item.organismo or "")
+    propia = item.source not in motivos.BOLETINES and item.source != "codem"
     try:
-        if item.source not in motivos.BOLETINES and item.source != "codem":
-            texto = "" if "#" in item.url else bases.anuncio(item)
-            suyo = porque.se_ha_leido(item.titulo, texto)
-            return l._replace(texto=sueldo.por_lineas(texto) if suyo else ""), False
-        b, anuncio = bases.con_su_anuncio(item)
-        if not porque.se_ha_leido(item.titulo, anuncio):
+        b, anuncio = (bases.Bases(None), bases.su_pagina(item.url)) if propia else (
+            bases.con_su_anuncio(item))
+        if not (_es_la_suya if propia else porque.se_ha_leido)(item.titulo, anuncio):
             anuncio = ""
-        elif item.source == "codem":
+        documento, suyas = b.texto or anuncio, b.texto or b.extracto
+        if item.source not in motivos.BOLETINES and not isinstance(anuncio, Documento):
             anuncio = sueldo.por_lineas(anuncio)
-        suyas = b.texto or b.extracto
         return l._replace(
             que="bases" if b.texto else "noticia" if item.source == "codem" else "anuncio",
             texto="\n· ".join(filter(None, (suyas, anuncio if anuncio != suyas else ""))),
-            url=b.url or "", enlaces=getattr(b.texto, "enlaces", ()),
-            fotos=getattr(b.texto, "fotos", 0)), b.falta or not (suyas or anuncio)
+            url=b.url or "", enlaces=getattr(documento, "enlaces", ()),
+            fotos=getattr(documento, "fotos", 0),
+        ), b.falta or not (propia or suyas or anuncio)
     except bases.Rechazo as exc:
         logger.info("sueldo: %s", exc)
         return l, False

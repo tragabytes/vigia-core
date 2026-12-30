@@ -95,10 +95,32 @@ def _permitida(url: str) -> bool:
 def abrir(url: str, **cabeceras) -> bytes:
     """El contenido de una dirección. `Rechazo` si no se puede; un fallo de red o de
     la web, que puede arreglarse solo, sale como lo que es (`OSError`)."""
-    return con_reintento(lambda: _abrir(url, cabeceras))
+    return con_reintento(lambda: _abrir(url, cabeceras))[1]
 
 
-def _abrir(url: str, cabeceras: dict) -> bytes:
+def misma_web(una: str, otra: str) -> bool:
+    """¿Son del mismo sitio? `sede.comunidad.madrid` y `www.comunidad.madrid`, sí."""
+    a, b = ((urlsplit(u).hostname or "").split(".")[-2:] for u in (una, otra))
+    return a == b != [""]
+
+
+def _de_muchas(url: str) -> bool:
+    """Una lista o una portada, como la de RTVE."""
+    u = urlsplit(url)
+    return bool(u.fragment) or not (u.path.strip("/") or u.query)
+
+
+def su_pagina(url: str) -> str:
+    """El texto de la página de un anuncio. "" si no es solo suya: lo que diga puede ser de
+    otra plaza. Las de SPMAS, desde el 29/12/2026, acaban en la lista de su portal nuevo."""
+    if _de_muchas(url):
+        return ""
+    acaba, contenido = con_reintento(lambda: _abrir(url, {}))
+    return _texto(contenido) if misma_web(acaba, url) and not _de_muchas(acaba) else ""
+
+
+def _abrir(url: str, cabeceras: dict) -> tuple:
+    """`(dónde acaba, lo que hay)`."""
     tope = time.monotonic() + 6 * SEGUNDOS
     for _ in range(5):  # cada salto se comprueba igual que el primero
         if not _permitida(url):
@@ -119,7 +141,7 @@ def _abrir(url: str, cabeceras: dict) -> bytes:
                 cuerpo += trozo
                 if len(cuerpo) > MAX_BYTES or time.monotonic() > tope:
                     raise Rechazo(f"{url} pesa demasiado")
-            return bytes(cuerpo)
+            return url, bytes(cuerpo)
         finally:
             r.close()
     raise Rechazo(f"{url} da demasiadas vueltas")

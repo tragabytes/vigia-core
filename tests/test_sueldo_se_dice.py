@@ -78,19 +78,21 @@ def _sermas(**kw):
 @pytest.fixture
 def bot(tmp_path, monkeypatch):
     """El bot de un día, sin red ni IA. `web`: lo que hay en cada dirección (o el error que
-    da); lo demás no se deja abrir. `dice`: lo que contesta la IA, o su error."""
+    da); lo demás no se deja abrir. `lleva`: a qué otra dirección salta. `dice`: lo que
+    contesta la IA, o su error."""
     monkeypatch.setenv("ANTHROPIC_API_KEY", "de-mentira")
     monkeypatch.setattr(mensaje_claro, "PROCESOS", {})
     monkeypatch.setattr(mensaje_claro, "EN_PANEL", set())
     monkeypatch.setattr(bases, "_ABIERTO", {})
-    b = SimpleNamespace(web={}, dice={}, abiertas=[], pedido=[], base=Storage(tmp_path / "seen.db"))
+    b = SimpleNamespace(web={}, lleva={}, dice={}, abiertas=[], pedido=[],
+                        base=Storage(tmp_path / "seen.db"))
 
-    def abrir(url, **cabeceras):
+    def abrir(url, cabeceras):
         b.abiertas.append(url)
         hay = b.web.get(url, bases.Rechazo(url))
         if isinstance(hay, Exception):
             raise hay
-        return hay
+        return b.lleva.get(url, url), hay
 
     def documento(contenido):
         d = Documento(_texto(contenido.decode()[5:]))
@@ -127,7 +129,8 @@ def bot(tmp_path, monkeypatch):
     import anthropic
     monkeypatch.setattr(anthropic, "Anthropic", lambda **kw: SimpleNamespace(
         messages=SimpleNamespace(create=create)))
-    monkeypatch.setattr(bases, "abrir", abrir)
+    monkeypatch.setattr(bases, "_abrir", abrir)
+    monkeypatch.setattr(bases, "con_reintento", lambda pide: pide())
     monkeypatch.setattr(bases, "PAUSA_PDF_S", 0)
     monkeypatch.setattr(bases, "leer_documento", documento)
     b.guarda, b.vuelta, b.panel = guarda, vuelta, panel
@@ -247,11 +250,36 @@ def test_si_la_pagina_no_se_ha_leido_no_se_dice_que_no_lo_dan(bot, contesta, rep
     assert len(bot.abiertas) == (5 if repite else veces) and not bot.pedido
 
 
-def test_una_pagina_de_muchos_anuncios_no_es_la_suya(bot):
-    item = _sermas(url=SEDE + "#0123456789ab")
+@pytest.mark.parametrize("acaba", ["https://spmas.viterbit.site/ofertas", SEDE[:29], SEDE])
+def test_si_el_portal_se_ha_mudado_no_se_cree_lo_que_diga_el_nuevo(bot, acaba):
+    """SPMAS, 30/12/2026: la oferta acababa en la lista de otra web, y el ensayo con la IA
+    real dijo «El anuncio no dice el sueldo ni el tipo de plaza»."""
+    item = _sermas(organismo=None, titulo="Enfermero/a general o especialista en enfermería del "
+                                          "trabajo - Madrid")
+    bot.lleva[SEDE] = acaba
+    lista = "Médico del trabajo - Madrid. Salario: 45.000 € brutos al año. Enfermería - Toledo. " * 9
+    bot.web[SEDE] = _pagina(lista if acaba == SEDE else item.titulo + lista)
+    bot.guarda(item)
+    bot.vuelta()
+    assert _linea(item) == "No he podido averiguar el sueldo ni el tipo de plaza" and not bot.pedido
+
+
+@pytest.mark.parametrize("url", [SEDE + "#0123456789ab", "https://www.convocatorias.rtve.es"])
+def test_una_pagina_de_muchos_anuncios_no_es_la_suya(bot, url):
+    item = _sermas(url=url)
     bot.guarda(item)
     bot.vuelta()
     assert not bot.abiertas and "No he podido averiguar el sueldo" in _linea(item)
+
+
+def test_un_anuncio_en_pdf_no_se_parte_por_renglones(bot):
+    """Los de la Universidad de Alcalá lo son. En un PDF, una frase ocupa varias líneas."""
+    url = "https://www.uah.es/export/sites/uah/es/empleo-publico/PAS/convocatoria.pdf"
+    item = _sermas(url=url, titulo="Bases del Banco de España", organismo="Universidad de Alcalá")
+    bot.web[url], bot.dice = b"%PDF-bases_banco.txt", DEL_BANCO
+    bot.guarda(item)
+    bot.vuelta()
+    assert _linea(item).startswith("Personal laboral fijo · El sueldo es el del nivel 14")
 
 
 def test_si_falla_la_ia_el_aviso_sale_sin_la_linea_y_se_repite(bot):
@@ -317,6 +345,18 @@ def test_la_cifra_de_la_tabla_dice_su_anio_y_se_cambia_sin_releer_nada(bot, monk
     bot.panel()
     assert _linea(item).endswith("33.000,00 € brutos al año, según la tabla oficial de 2027")
     assert len(bot.pedido) == 1
+
+
+def test_del_sermas_vale_tambien_si_quien_lo_cuenta_es_el_colegio(bot):
+    """Su noticia no dice el sueldo ni lleva a unas bases; la tabla, sí lo dice."""
+    noticia = re.sub("<a .*</a>", "", NOTICIA).replace(
+        "El Banco de España ha", "El Servicio Madrileño de Salud (SERMAS) ha")
+    bot.web[FICHA] = noticia.encode()
+    item = _banco(titulo="El SERMAS convoca plazas temporales de Enfermería del Trabajo",
+                  organismo="Servicio Madrileño de Salud (SERMAS)")
+    bot.guarda(item)
+    bot.vuelta()
+    assert "32.134,80 € brutos al año, según la tabla oficial de 2026" in _linea(item)
 
 
 def test_otro_anuncio_que_no_lleva_a_las_bases_no_borra_lo_que_dijeron(bot):

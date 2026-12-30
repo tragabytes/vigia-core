@@ -245,7 +245,7 @@ def test_lo_que_no_es_el_sueldo(frase):
     # No se ha leído todo.
     ("Las bases, sin más.", [], {"fotos": 1}),
     ("", [], {}),
-    # De una noticia, la cifra no vale (R-016).
+    # De una noticia, la cifra no vale (R-016), y tampoco se dice que no la dé.
     ("El salario es de 43.098,04 €.", ["El salario es de 43.098,04 €."], {"que": "noticia"}),
 ])
 def test_si_hay_duda_no_se_dice_que_no_lo_dicen(texto, senala, leido):
@@ -261,6 +261,18 @@ def test_si_hay_duda_no_se_dice_que_no_lo_dicen(texto, senala, leido):
 ])
 def test_si_no_dice_nada_se_juntan(que, dice):
     assert _sale([], [], texto="Buscamos enfermera del trabajo.", que=que) == dice
+
+
+@pytest.mark.parametrize("senala, dice", [
+    # Canal de Isabel II, en el ensayo del 30/12/2026: señaló «Nuevo ingreso», que no es un tipo.
+    ("Nuevo ingreso", "El anuncio no dice el tipo de plaza"),
+    ("Vinculación contractual por obra", "No he podido averiguar el tipo de plaza"),
+])
+def test_lo_que_senala_la_ia_tiene_que_hablar_del_tipo_de_plaza(senala, dice):
+    """Si señala algo que no sé leer, no se dice que no lo dan. Pero tiene que venir a cuento."""
+    texto = f"Enfermera del trabajo. {senala}. La retribución fija anual es de 44.045,74 €."
+    assert _sale([[senala]], ["la retribución fija anual es de 44.045,74 €."], texto=texto, tabla=()
+                 ) == f"{dice} · 44.045,74 € al año de retribución fija"
 
 
 def test_una_frase_inventada_no_vale():

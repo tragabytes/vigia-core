@@ -15,9 +15,8 @@ from __future__ import annotations
 
 import re
 from typing import NamedTuple, Optional
-from urllib.parse import urlsplit
 
-from vigia.bases import _del_perfil
+from vigia.bases import _del_perfil, misma_web
 from vigia.clausulas import _FIN_RE, _en_una_linea, _llano, cita
 
 EN_SU_WEB = "lo dan en su web"   # en el aviso, es el enlace
@@ -138,6 +137,12 @@ _DE_OTRO_RE = re.compile(
 # Un proceso de estabilización acaba con el empleo temporal: la plaza que da es fija.
 _ESTABILIZA_RE = re.compile(r"\bestabiliza|\btemporalidad\b|\bconsolidacion\b")
 _NORMA_RE = re.compile(r"\b(?:convenio|estatuto)(?: \w+){0,3}? (?:del|de|para)(?: el)? personal laboral\b")
+
+
+# Habla del tipo de plaza, aunque no se sepa leer: «nuevo ingreso» no.
+_DEL_TIPO_RE = re.compile(
+    r"\b(?:laboral|contra(?:t|ctual)|funcionari|estatutari|fij[oa]s?\b|indefinid|interin|temporal"
+    r"|eventual|permanente|plantilla\b|relevo\b|carrera\b|escala\b|regimen\b|nombramiento|vincul)")
 
 
 class _Marca(NamedTuple):
@@ -340,22 +345,20 @@ def _importes(una: str) -> list:
 
 def _de_su_web(frase: str, l: Leido) -> Optional[str]:
     """La dirección que esconde la frase, si es de la misma web que las bases."""
-    def web(url):
-        return ".".join((urlsplit(url).hostname or "").split(".")[-2:])
     return next((u for t, u in l.enlaces if len(t) >= 10 and _raso(t) in _raso(frase)
-                 and u.startswith("https://") and web(u) == web(l.url)), None)
+                 and u.startswith("https://") and misma_web(u, l.url)), None)
 
 
 def _sueldo(frases: object, l: Leido, una: str) -> dict:
     """`{t, f, u}` si lo dicen. Si no, `no`: «cifra», si remiten a otro sitio; «nada», si no
     lo nombran; y «duda» si lo hay y no se sabe leer, o no se ha podido leer todo."""
-    if l.que == "noticia" or not una:
+    if not una:
         return {"no": "duda"}
     importes = _importes(una)
     citas = [c for c in (cita(f, una) for f in (frases[:2] if isinstance(frases, list) else [frases]))
              if c and any(m["si"] for m in _DE_QUE_RE.finditer(_raso(c)))]
     textos = {i.texto for i in importes if i.anual} or {i.texto for i in importes}
-    if len(textos) == 1 and all(i.texto for i in importes):
+    if len(textos) == 1 and all(i.texto for i in importes) and l.que != "noticia":
         (t,) = textos
         for c in citas:
             a = una.find(c)
@@ -442,7 +445,8 @@ def comprobar(dicho: dict, l: Leido, filas: tuple = ()) -> dict:
                      "f": plaza.get("f", []), "tabla": True}
     vistas = [f for x in dicho.get("plaza") or () for f in (x if isinstance(x, list) else [x])]
     out["plaza"] = {k: v for k, v in plaza.items() if k in ("t", "f", "tabla")} or {
-        "no": "duda" if not una or any(cita(f, una) for f in vistas) else "nada"}
+        "no": "duda" if not una or any(
+            cita(f, una) and _DEL_TIPO_RE.search(_raso(f)) for f in vistas) else "nada"}
     return out
 
 
