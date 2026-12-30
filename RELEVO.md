@@ -15,7 +15,8 @@ Lee, por este orden:
 **Dailies del 29/12, leídos: bien los dos**, sin nada nuevo (docencia [52478290312](https://github.com/tragabytes/vigia-docencia/actions/runs/52478290312), enfermería [52477585055](https://github.com/tragabytes/vigia-enfermeria/actions/runs/52477585055)). Docencia ya ha leído el BOCM del 26/12. El del 29/12 le ha fallado y lo volverá a pedir; enfermería sí lo leyó.
 
 Lo siguiente, con fecha:
-- **Jueves 31/12**: una semana de «¿Por qué me llega?». ¿Ha tenido que preguntar por algún aviso? Con esa respuesta se decide la fase 5 de la [spec 006](specs/006-por-que-me-llega/tasks.md).
+- **Contestado el 30/12**: tras una semana de «¿Por qué me llega?», sí ha tenido que preguntar, por el sueldo y el tipo de plaza del Banco de España. **Espera a Laureano**: [la propuesta](specs/006-por-que-me-llega/sueldo-y-tipo-de-plaza.md) para que el aviso lo diga. Sin su visto bueno no se construye. La fase 5 de la [spec 006](specs/006-por-que-me-llega/tasks.md) va después.
+- **SPMAS ha cambiado de portal** (visto el 30/12): su dirección de ePreselec lleva a `spmas.viterbit.site`, y el bot dice «0 ofertas, 0 errores» como si nada. No se ha perdido ningún aviso: de sus 13 ofertas de ese día, ninguna es de enfermería, fija y en Madrid. Sin arreglar: leer el portal nuevo, y que un portal que se muda salga como avería.
 - **Hacia el miércoles 30/12** cierra la plaza de enfermería de [Alcobendas](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-25140). El bot no la avisa: es anterior al cambio del 22/12.
 - **Falta que Laureano elija**: ocho mejoras, con su utilidad medida en seis meses, en la [spec 007](specs/007-proximas-mejoras/resultados.md). El calendario y ordenar las ofertas de español, publicados el 29/12.
 - **TES se queda** en docencia (Laureano, 29/12; D160). Cerrada la prueba del 8/1.

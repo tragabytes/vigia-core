@@ -57,7 +57,7 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R39): [`plan.md`]
 - [x] Un mensaje de prueba, solo a Laureano: el 24/12 a las 18:53, con cuatro avisos de verdad y una línea final
 - [x] Contar los mensajes de docencia: no más que ahora (R7). Desde el 20/11, 32 en vez de 34; enfermería, 24 y 24 desde el 1/9
 - [x] Visto bueno de Laureano, y publicar: el 24/12, en los dos bots
-- [ ] **Parar y validar**: una semana, hasta el 31/12. ¿Ha tenido que preguntar por alguno?
+- [x] **Parar y validar**: una semana, hasta el 31/12. ¿Ha tenido que preguntar por alguno? **Sí**, el 30/12, por el del Banco de España: cuánto se cobra y si es laboral o estatutaria. La E-005 no se cumple, y de ahí sale la historia 5
 
 **Medido**: el mensaje más largo tiene 3.933 letras a la vista de 4.096, y 65 formatos de 100. Ninguna cita se parte, y fuera de ella no cambia nada en ningún aviso. Leídas las 180 respuestas de verdad, ninguna contradice a su aviso. En el teléfono se ven tres líneas más por aviso: un 18 % más largo en enfermería y un 27 % en docencia. **Sin probar**: cómo se ve en un teléfono, y un reenvío «Con retraso» de verdad.
 
@@ -73,6 +73,10 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R39): [`plan.md`]
 - **De los enlaces, queda**: la IA no ve las direcciones de los enlaces con nombre («Apply online»); y el BOE-A-2026-26807 trae mal escrita la suya, que da error (la buena lleva «no-universitarios»).
 - «Hoy he visto algo nuevo» no dice qué: 4 de los 162 avisos de docencia. En el panel, 10 de 16 son la misma oferta vista en otro portal.
 - Siete avisos del BOCM, del 5/8 al 13/11, están guardados con un día de menos, por un fallo de la fuente ya corregido.
+
+## 4 bis · Cuánto se cobra y qué tipo de plaza es (H5), antes que la B
+Propuesta del 30/12: [`sueldo-y-tipo-de-plaza.md`](sueldo-y-tipo-de-plaza.md). Las tareas se escriben cuando esté aprobada.
+- [ ] Laureano la corrige o la da por buena
 
 ## 5 · Prueba de la B (H4), solo si Laureano la elige
 - [x] Confirmar que los dos chats de enfermería son privados (R28): lo son, visto el 24/12 al mandar la prueba
