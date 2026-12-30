@@ -307,6 +307,8 @@ def test_las_cifras_de_la_tabla_estan_en_su_fila():
     assert sermas.euros[:-2] in sermas.fila and round(12 * 2384.82 + 2 * 1512.56 + 2 * 245.92, 2) == 32134.80
     assert round(14 * 2339.28 + 1318.70, 2) == 34068.62
     assert "34.068,62" in laboral.fila and laboral.euros[:-2] == "34.069"
+    # También es la frase de donde sale el tipo de plaza, si la convocatoria no lo nombra.
+    assert "personal estatutario" in sermas.fila and "personal laboral" in laboral.fila
 
 
 @pytest.mark.parametrize("organismo, titulo, texto", [

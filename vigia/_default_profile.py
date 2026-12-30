@@ -515,6 +515,7 @@ DEFAULT = Profile(
     se_da_por_hecho=(
         r"^titulo: (?!.*\b(?:master|experto)\b).*\benfermer\w* (?:\w+ )?(?:(?:del?|en el) trabajo|de empresa)\b",
         r"^titulo: (?!.*\b(?:master|experto|especiali\w+)\b).*\benfermer",
+        r"^otro: .*\bcolegia(?:cion|d[oa])\b",
     ),
     # Las dos únicas tablas que valen, las de la Comunidad de Madrid: en ayuntamientos y
     # ministerios depende de cada puesto. La orden de 2026 salió el 9 de febrero.
@@ -528,7 +529,8 @@ DEFAULT = Profile(
                puesto=r"\benfermer\S*(?: especialista)?(?: en enfermeria)? del trabajo\b",
                regimen="estatutario", callado=True,
                euros="32.134,80\u00a0€", anio=2026,
-               fila="Enfermero/a Especialista del Trabajo, grupo A2, nivel 22. Total año: 32.134,80",
+               fila="Retribuciones por categoría del personal estatutario: Enfermero/a "
+                    "Especialista del Trabajo, grupo A2, nivel 22. Total año: 32.134,80",
                url="https://www.bocm.es/boletin/CM_Orden_BOCM/2026/02/09/BOCM-20260209-6.PDF"),
         # Anexo IV: las doce mensualidades, dos pagas extraordinarias iguales y la adicional.
         Sueldo("laboral-cm",
@@ -537,8 +539,9 @@ DEFAULT = Profile(
                puesto=r"\benfermer\S*(?: especialista)?(?: en enfermeria)? del trabajo\b",
                regimen="laboral", callado=False,
                euros="34.069\u00a0€", anio=2026, calculado=True,
-               fila="Grupo II, nivel 8. Salario mensual: 2.339,28. Paga adicional: 1.318,70. "
-                    "En el año, 14 × 2.339,28 + 1.318,70 = 34.068,62",
+               fila="Tablas salariales para el personal laboral: grupo II, nivel 8. Salario "
+                    "mensual: 2.339,28. Paga adicional: 1.318,70. En el año, 14 × 2.339,28 + "
+                    "1.318,70 = 34.068,62",
                url="https://www.bocm.es/boletin/CM_Orden_BOCM/2026/02/09/BOCM-20260209-6.PDF"),
     ),
     # «¿Por qué me llega?»: lo que no explican sus propias palabras.

@@ -275,6 +275,11 @@ def test_lo_que_no_se_puede_nombrar(proceso, exige, dice):
     ("titulo: especialidad en Enfermería de Salud Mental", False),
     ("experiencia: dos años en Enfermería del Trabajo", False),
     ("titulo: máster en prevención de riesgos laborales", False),
+    # Banco de España, tal como la señala la IA. Sin estar colegiada no se puede trabajar.
+    ("otro: colegiación como ejerciente en un colegio de enfermería español o requisitos para "
+     "obtenerla", True),
+    ("otro: estar colegiada", True),
+    ("otro: no haber sido expulsada de un colegio profesional", False),
     ("idioma: euskera C1", False),
 ])
 def test_lo_que_enfermeria_da_por_hecho(dato, sobra):
