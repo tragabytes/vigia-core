@@ -137,6 +137,8 @@ def test_aunque_la_ia_senale_cualquier_frase_no_sale_otro_tipo(fichero, vale):
     "Contrato de seis meses con proyección a contrato indefinido.",
     "Incorporación inicial de seis meses para pasar a contrato indefinido.",
     "Tras el periodo inicial, contrato indefinido.",
+    "Contrato de 6 meses y posterior contrato indefinido.",
+    "Contrato con perspectivas de contrato indefinido.",
     # Nombra las palabras, pero no habla de la plaza.
     "Randstad, empresa de trabajo temporal, busca enfermero o enfermera.",
     "Funciones: vigilancia de la salud del personal funcionario del organismo.",
@@ -277,6 +279,12 @@ def test_si_se_convocan_varias_plazas_vale_la_de_enfermeria():
     ("Se ofrece: 32.000 euros brutos anuales.", "32.000 € brutos al año"),
     ("Percibirá 2.100 euros brutos al mes.", "2.100 € brutos al mes"),
     ("Banda: 30.000 € - 35.000 € brutos/año.", "30.000 € - 35.000 € brutos al año"),
+    # Nombra a otros, pero no es su sueldo.
+    ("Trabajará con médicos y técnicos. Salario: 30.000 € brutos anuales.", "30.000 € brutos al año"),
+    ("Técnico Superior en PRL, valorable · Salario: 30.000 € brutos anuales.", "30.000 € brutos al año"),
+    ("Médico del trabajo: a convenir · Enfermero del trabajo · Contrato indefinido · Salario: 30.000 € "
+     "brutos anuales.", "30.000 € brutos al año"),
+    ("SALARIO: 30.000 € BRUTOS ANUALES.", "30.000 € brutos al año"),
 ])
 def test_la_cifra_va_como_la_dan(frase, dice):
     """R-018: ni «al año» ni «brutos» si no lo pone, y la horquilla entera."""
@@ -307,6 +315,12 @@ def test_la_cifra_va_como_la_dan(frase, dice):
     "Médico del trabajo: salario de 48.000 € brutos al año. Enfermero: salario a convenir.",
     "Médico del trabajo · Salario: 48.000 € brutos al año · Enfermero · Salario a convenir.",
     "Médico: salario de 48.000 € al año. Enfermería: salario de 2.100 € al mes.",
+    "Facultativo especialista: retribución de 48.000 € brutos anuales. Enfermería: según convenio.",
+    "Médico/a del trabajo · Contrato indefinido, con jornada completa de mañana y tarde en Getafe · "
+    "Salario: 48.000 € brutos anuales · Enfermero/a · Salario según convenio.",
+    # Todo en mayúsculas: ahí, una mayúscula no quiere decir que empiece otra cosa.
+    "SALARIO: 48.000 € BRUTOS ANUALES PARA MÉDICOS.",
+    "SALARIO: 600 € BRUTOS AL MES EN TICKETS RESTAURANTE.",
     # Es un tope, o no es de esta jornada, y no se diría.
     "Salario: 35.000 € brutos anuales como tope.",
     "Salario: 30.000 € brutos anuales o más.",
@@ -453,6 +467,9 @@ def test_las_cifras_de_la_tabla_estan_en_su_fila():
     (SERMAS, "Enfermero/a del trabajo", "Servicio Madrileño de Salud. Jornada del 50 por 100."),
     (SERMAS, "Enfermero/a del trabajo", "Servicio Madrileño de Salud. Dos tercios de la jornada."),
     (SERMAS, "Enfermero/a del trabajo", "Servicio Madrileño de Salud. 20 horas semanales."),
+    (SERMAS, "Enfermero/a del trabajo", "Servicio Madrileño de Salud. Jornada: 30 horas/semana."),
+    (SERMAS, "Enfermero/a del trabajo", "Servicio Madrileño de Salud. Contrato de 20 h semanales."),
+    (SERMAS, "Enfermero/a del trabajo", "Servicio Madrileño de Salud. Jornada de 17,5 horas."),
     (SERMAS, "Enfermero/a del trabajo", "Servicio Madrileño de Salud. Contrato laboral temporal."),
     ("Fundación Hospital Alcorcón — SERMAS", "Enfermero/a del trabajo", "Servicio Madrileño de Salud."),
     ("Colegio de Enfermería", "Enfermero/a del trabajo", "Lo convoca el Servicio Madrileño de Salud."),
@@ -465,6 +482,7 @@ def test_la_tabla_no_vale_para_nadie_mas(organismo, titulo, texto):
 
 @pytest.mark.parametrize("jornada", [
     "Jornada de 37,5 horas semanales.",
+    "Jornada de 1.642 horas al año.",
     # Traslados del SERMAS, en los méritos.
     "Los servicios prestados se computarán hasta el 100 % de la jornada.",
 ])
