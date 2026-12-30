@@ -12,10 +12,13 @@ Lee, por este orden:
 3. El `RELEVO.md` del bot que toque (`vigia-enfermeria`, `vigia-docencia`): ahí están sus pendientes.
 4. `MANTENIMIENTO.md`, según lo que toque.
 
-**Dailies del 29/12, leídos: bien los dos**, sin nada nuevo (docencia [52478290312](https://github.com/tragabytes/vigia-docencia/actions/runs/52478290312), enfermería [52477585055](https://github.com/tragabytes/vigia-enfermeria/actions/runs/52477585055)). Docencia ya ha leído el BOCM del 26/12. El del 29/12 le ha fallado y lo volverá a pedir; enfermería sí lo leyó.
+**Dailies del 30/12, leídos: bien los dos**, con la v0.29.0.
+- **Docencia** (mañana, [52708455939](https://github.com/tragabytes/vigia-docencia/actions/runs/52708455939); tarde, [52782401991](https://github.com/tragabytes/vigia-docencia/actions/runs/52782401991)): cuatro avisos nuevos, ninguna oferta vieja de golpe. Los cuatro plazos se corrigieron ya el 29 por la tarde.
+- **Enfermería** (mañana, [52707750167](https://github.com/tragabytes/vigia-enfermeria/actions/runs/52707750167); tarde, [52783810107](https://github.com/tragabytes/vigia-enfermeria/actions/runs/52783810107)): por la mañana no contestaron el BOE ni medio BOCM; por la tarde se leyeron enteros. Llegó el Banco de España.
 
 Lo siguiente, con fecha:
-- **Contestado el 30/12**: tras una semana de «¿Por qué me llega?», sí ha tenido que preguntar, por el sueldo y el tipo de plaza del Banco de España. [Lo que hay que hacer](specs/006-por-que-me-llega/sueldo-y-tipo-de-plaza.md), aprobado esa noche, está **en construcción** en la rama `spec-006-sueldo`. No se publica hasta que Laureano vea los avisos. La fase 5 de la [spec 006](specs/006-por-que-me-llega/tasks.md) va después.
+- **Contestado el 30/12**: tras una semana de «¿Por qué me llega?», sí ha tenido que preguntar, por el sueldo y el tipo de plaza del Banco de España. [Lo aprobado esa noche](specs/006-por-que-me-llega/sueldo-y-tipo-de-plaza.md) está **construido y sin publicar**: [#120](https://github.com/tragabytes/vigia-core/pull/120), v0.30.0. **Espera a que Laureano vea [los avisos](https://claude.ai/artifact/5DYGzxnot1v7nebhkq2yxe)**; después, fusionarlo y subir solo enfermería. La fase 5 de la [spec 006](specs/006-por-que-me-llega/tasks.md) va luego.
+- **Hacia el 9/2/2027** sale la tabla de sueldos de 2027: cómo se cambia, en `MANTENIMIENTO.md` §9.
 - **SPMAS ha cambiado de portal** (visto el 30/12): su dirección de ePreselec lleva a `spmas.viterbit.site`, y el bot dice «0 ofertas, 0 errores» como si nada. No se ha perdido ningún aviso: de sus 13 ofertas de ese día, ninguna es de enfermería, fija y en Madrid. Sin arreglar: leer el portal nuevo, y que un portal que se muda salga como avería.
 - **Hacia el miércoles 30/12** cierra la plaza de enfermería de [Alcobendas](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-25140). El bot no la avisa: es anterior al cambio del 22/12.
 - **Falta que Laureano elija**: ocho mejoras, con su utilidad medida en seis meses, en la [spec 007](specs/007-proximas-mejoras/resultados.md). El calendario y ordenar las ofertas de español, publicados el 29/12.
@@ -29,7 +32,6 @@ Lo siguiente, con fecha:
   - **De ahí sale que todo sea público**: código, relevos, base y paneles.
   - Preguntas para empezar: qué molesta más (que sea público, tener que tocar GitHub, o que falle GitHub) y cuánto se quiere gastar y mantener.
 - **Lo que no encaja, en una línea** ([spec 010](specs/010-lo-que-no-encaja/spec.md)): encendido en docencia el 29/12, con la lista en su `daily.yml` (D166).
-- **El miércoles 30/12**: primer daily de los dos bots con la v0.29.0. En docencia, el log dice «Plazos corregidos con la fecha de su web: 4» y no llegan de golpe ofertas viejas. Es también el primero con lo de la v0.28.0 (D161-D165).
 - **1/9/2027**: primer aviso del [calendario](specs/009-calendario/spec.md). La [spec 008](specs/008-callar-un-proceso/spec.md) (callar un proceso), aparcada el 29/12.
 - **En marzo de 2027**: volver a mirar las bolsas de interinos de otras comunidades (spec 007).
 - **Hacia el lunes 18/1/2027**: mirar E-002 y E-004 de la [spec 003](specs/003-fijo-y-empresa-final/tasks.md), ya cerrada.

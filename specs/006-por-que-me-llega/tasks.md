@@ -3,12 +3,7 @@
 Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R47): [`plan.md`](plan.md) · [Maquetas](https://claude.ai/artifact/GiFNFGwaQGzRu7TESJZJeP). Cada fase se puede parar sin dejar nada a medias.
 
 ## 0 · Decidir
-- [x] Repasar los avisos reales como los ve ella: 19 en enfermería y 156 en docencia
-- [x] Dos maquetas con avisos de este mes
-- [x] Plan detallado y revisión adversarial con los datos de producción
-- [x] Comentarios de Laureano del 23/12: Vigía lee las bases, qué hace cada pastilla, pastillas y efectos nuevos
-- [x] Laureano elige qué se construye: **«A, luego B»** (23/12/2026), es decir H1, H2 y A, con la B después a prueba
-- [x] Laureano decide qué pasa con lo que ya estaba cerrado la primera vez que se ve: **una línea al final**, como se le enseñó («Publícala», 23/12)
+**Cerrado el 23/12.** Laureano eligió **«A, luego B»**, es decir H1, H2 y A, con la B después a prueba. Lo que ya estaba cerrado la primera vez que se ve va en **una línea al final** («Publícala»).
 
 ## 1 · La verdad (H1)
 **Publicada el 23/12 en la v0.24.0**, después de que Laureano leyera [los avisos, antes y después](https://claude.ai/artifact/EkEM4Kw9hDdhjqPvrX1ckX) y [una copia del panel](https://claude.ai/artifact/7mgJPAvkUbG44RZjPB9emu). Sus 15 tareas, cerradas (R1-R3, R5, R7, R9, R13, R19, R20, R22, R31). Lo decidido y lo que apareció al construirla: D123-D130.
@@ -35,7 +30,6 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R47): [`plan.md`]
 **Visto de paso, sin hacer:**
 - Si una convocatoria cambia su plazo, los recordatorios ya enviados con el de antes tapan los del nuevo. Con las subvenciones ya está resuelto (D130); en lo demás, no.
 - En docencia, los concursos de traslados de Madrid y de Castilla y León se juntan en uno (cerrados en noviembre).
-- ~~El BOCM puede pasar días sin leerse y el panel decir que sí.~~ Hecho en la v0.26.0 (D141).
 
 ## 3 · El porqué en el panel (H3, propuesta A)
 **Publicada el 24/12 en la v0.26.0**, con el visto bueno de Laureano («Publícalo todo en los dos bots»). Sus 10 tareas, cerradas (R4, R6, R14, R18, R21, R24). Lo decidido, D142-D144.
@@ -46,45 +40,44 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R47): [`plan.md`]
 - **Las citas tienen tabla propia** (`citas`), y no van en `porques`: esa se reescribe al volver a contar un plazo, y las habría borrado.
 - **El texto de un anuncio no se guardaba**: los del BOE y el BOCM que siguen vivos se abren una vez más (D143). Las Rozas da sus citas al leer su tabla.
 - **La escena lleva encima de qué convocatoria es**: en la maqueta no estaba, y desde un enlace no se sabía.
-- Las citas son de 75 letras: con más, la hoja no cabía en el teléfono sin desplazarla.
-- El rótulo dice «Las bases» sin la página del PDF: no se guarda en cuál estaba cada frase.
 - **Tres fallos al releer las respuestas de verdad**, los tres con test: una página vacía o de error se daba por leída para siempre; la que nace ya cerrada (3 de 432 en docencia) no se encontraba al tocar su aviso; y a una vista en mayo se le decía que era por la regla del 22 de diciembre.
 - **Donde no dejan guardar nada, el panel se quedaba en negro**, desde la v0.22.0: un navegador que lo prohíbe, o el marco de otra aplicación. Arreglado, con test, y visto en Edge dentro de un marco aislado.
 
 ## 4 · El porqué en el chat (H3, propuesta A)
 **Publicada el 24/12 por la noche en la v0.27.0**, con el visto bueno de Laureano («Publícalo en los dos bots»): [#99](https://github.com/tragabytes/vigia-core/pull/99). Lo decidido, D145-D149. Cómo llegaría cada día, con los avisos reales: [El porqué en el chat](https://claude.ai/artifact/LPh1iu6MbcRjbYDk5MZy7r).
-- [x] Cita desplegable y enlace a la prueba; el texto plano la limpia (R16); en los reenvíos, «Ese día» (R15)
-- [x] Un mensaje de prueba, solo a Laureano: el 24/12 a las 18:53, con cuatro avisos de verdad y una línea final
-- [x] Contar los mensajes de docencia: no más que ahora (R7). Desde el 20/11, 32 en vez de 34; enfermería, 24 y 24 desde el 1/9
-- [x] Visto bueno de Laureano, y publicar: el 24/12, en los dos bots
 - [x] **Parar y validar**: una semana, hasta el 31/12. ¿Ha tenido que preguntar por alguno? **Sí**, el 30/12, por el del Banco de España: cuánto se cobra y si es laboral o estatutaria. La E-005 no se cumple, y de ahí sale la historia 5
 
-**Medido**: el mensaje más largo tiene 3.933 letras a la vista de 4.096, y 65 formatos de 100. Ninguna cita se parte, y fuera de ella no cambia nada en ningún aviso. Leídas las 180 respuestas de verdad, ninguna contradice a su aviso. En el teléfono se ven tres líneas más por aviso: un 18 % más largo en enfermería y un 27 % en docencia. **Sin probar**: cómo se ve en un teléfono, y un reenvío «Con retraso» de verdad.
+**Medido**: no hay más mensajes que antes (R7): en docencia, desde el 20/11, 32 en vez de 34. El más largo tiene 3.933 letras a la vista de 4.096, y 65 formatos de 100. Ninguna cita se parte, y fuera de ella no cambia nada en ningún aviso. Leídas las 180 respuestas de verdad, ninguna contradice a su aviso. En el teléfono se ven tres líneas más por aviso: un 18 % más largo en enfermería y un 27 % en docencia. **Sin probar**: cómo se ve en un teléfono, y un reenvío «Con retraso» de verdad.
 
 **Lo que no estaba previsto:**
 - **«Hoy…» se saltaba los cambios de una página que se avisan sin saber explicarlos, también en el panel ya publicado** (D148). El 22/12 el aviso del Canal de Isabel II hablaba del listado de notas, y su respuesta decía «El 26 de abril la vi por primera vez».
 - **Telegram enlaza él solo cada dirección suelta**, y esos enlaces también gastan de los 100 formatos: 6 en el mensaje de prueba (D145).
-- El mensaje sin formato, el que se manda si Telegram rechaza el otro, ya no siempre cabe en uno: también se parte.
 - **En docencia, seis de cada diez citas dan como motivo el portal** (TodoELE o TES): el 23/12, 21 de 28. Es verdad, pero dice poco.
 
 **Visto de paso, sin hacer:**
-- ~~19 avisos de docencia se mandaron con el enlace de inscripción cortado.~~ Arreglado esa misma noche, en la v0.27.1 (D150-D152). Eran más: 54 avisos abiertos sin el enlace bueno, 51 de TodoELE y 3 del BOCM.
-- ~~Si la dirección para apuntarse y la de las bases son la misma, el panel esconde «Inscribirme».~~ Hecho en la v0.27.2 (D153), en las ofertas.
 - **De los enlaces, queda**: la IA no ve las direcciones de los enlaces con nombre («Apply online»); y el BOE-A-2026-26807 trae mal escrita la suya, que da error (la buena lleva «no-universitarios»).
 - «Hoy he visto algo nuevo» no dice qué: 4 de los 162 avisos de docencia. En el panel, 10 de 16 son la misma oferta vista en otro portal.
 - Siete avisos del BOCM, del 5/8 al 13/11, están guardados con un día de menos, por un fallo de la fuente ya corregido.
 
 ## 4 bis · Cuánto se cobra y qué tipo de plaza es (H5), antes que la B
-Propuesta del 30/12: [`sueldo-y-tipo-de-plaza.md`](sueldo-y-tipo-de-plaza.md). Cómo se hace y su revisión (R40-R47): [`plan.md`](plan.md) §12.
-- [x] Laureano la da por buena: «Constrúyelo como está, con la tabla oficial» (30/12)
-- [x] Plan y revisión adversarial con los textos de producción
-- [ ] El tipo de plaza y el sueldo, con las frases reales de las seis y sus trampas (R40-R42)
-- [ ] Las bases que enlaza el Colegio (R43), y los títulos del Banco de España
-- [ ] La tabla oficial en el perfil, con su año (R46, R47)
-- [ ] La línea 💶 y los dos datos del panel, con las mismas palabras
-- [ ] Tests de los seis invariantes del documento; docencia, igual letra a letra
-- [ ] Ensayo con la IA real: las seis y las que siguen abiertas, cada dato al lado de su frase (E-007)
-- [ ] **Parar**: Laureano ve los avisos antes de publicar nada
+**Construida la noche del 30/12, sin publicar**, después de que Laureano aprobara [el documento](sueldo-y-tipo-de-plaza.md) («Constrúyelo como está, con la tabla oficial»). Cómo se hace y su revisión (R40-R47): [`plan.md`](plan.md) §12. Lo decidido, D173-D184.
+- [x] El tipo de plaza y el sueldo, con las frases reales de las seis y sus trampas (R40-R42)
+- [x] Las bases que enlaza el Colegio (R43), y los títulos del Banco de España
+- [x] La tabla oficial en el perfil, con su año (R46, R47)
+- [x] La línea 💶 y los dos datos del panel, con las mismas palabras
+- [x] Tests de los seis invariantes del documento; docencia, igual letra a letra
+- [x] Ensayo con la IA real: las seis y las que siguen abiertas, cada dato al lado de su frase (E-007)
+- [ ] **Parar**: Laureano ve [los avisos, antes y después](https://claude.ai/artifact/5DYGzxnot1v7nebhkq2yxe), antes de publicar nada
+- [ ] Publicar solo en enfermería (docencia no cambia), y leer el registro y el aviso del día siguiente
+- [ ] Cinco convocatorias seguidas: si sale mal una sola cifra, se quitan las cifras (E-009)
+
+**Medido** el 30/12 con la IA real y los datos de producción, tres ensayos y 18 convocatorias: las seis salen letra a letra como en el documento. Lo demás de cada aviso no cambia, salvo en el del Banco de España: enlaza sus bases, y «¿Por qué me llega?» ya no manda leerlas. Ni un mensaje más: 85 y 85 en los 84 días guardados (E-008). Coste: seis décimas de céntimo de dólar por convocatoria, que se suman a los 3,4 de leer sus bases.
+
+**Lo que no estaba previsto:**
+- **La oferta de SPMAS acababa en la lista de su portal nuevo**, y se decía «El anuncio no dice el sueldo». Ahora la página tiene que ser del mismo sitio y llevar el título de la oferta.
+- **La revisión encontró sueldos y tipos de plaza falsos en ofertas de empresa**: el del médico, o «600 € al mes en tickets restaurante». Ahora, si algo de lo que rodea a la cifra dice otra cosa, no se da (D181).
+- **En el PDF del Banco, los requisitos van en dos columnas** y las frases salen mezcladas: no se pueden comprobar, y la ficha enseña los que da la noticia.
+- La cifra del personal laboral solo se ha probado con un texto de 2025: no hay ninguna convocatoria así.
 
 ## 5 · Prueba de la B (H4), solo si Laureano la elige
 - [x] Confirmar que los dos chats de enfermería son privados (R28): lo son, visto el 24/12 al mandar la prueba

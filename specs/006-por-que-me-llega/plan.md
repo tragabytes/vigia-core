@@ -254,11 +254,11 @@ Escrito el 30/12/2026 con las bases de producción de ese día. Lo que manda es 
 ### Qué se toca
 | Pieza | Cambio |
 |---|---|
-| `vigia/sueldo.py` (nuevo) | Qué se lee, la pregunta, las comprobaciones, la línea y `completar` |
+| `vigia/sueldo.py` (nuevo) | Qué se lee, la pregunta, las comprobaciones y la línea |
 | `vigia/clausulas.py` | `apartados`: la forma «N TÍTULO», de reserva. `cita` y `_FIN_RE` no se tocan: son también de docencia |
-| `vigia/bases.py` | Los enlaces del Colegio, el extracto del BOCM (Getafe) y lo ya abierto en esta vuelta |
+| `vigia/bases.py` | Los enlaces del Colegio, el extracto del BOCM (Getafe), lo ya abierto en esta vuelta y la página de una oferta, solo si sigue siendo la suya |
 | `vigia/sources/_pdf.py` | Los enlaces de un PDF y cuántas de sus hojas son una foto |
-| `vigia/leer_bases.py` | Lee también las del Colegio |
+| `vigia/leer_bases.py` | Lee también las del Colegio. `cuanto` y `sueldos`: de dónde se lee cada una y cuándo se repite |
 | `vigia/procesos.py` | `montar` añade `cobra`. `anuncio_de` no se toca (R43) |
 | `vigia/mensaje_claro.py`, `vigia/panel/panel.js` | La línea y los dos datos |
 | `vigia/profile.py`, `_default_profile.py` | `sueldos` y las dos filas |
@@ -273,7 +273,20 @@ Escrito el 30/12/2026 con las bases de producción de ese día. Lo que manda es 
 - Qué enlaces del Colegio abre y cuáles no.
 - Ensayo con la IA real de las seis y de las abiertas, cada dato al lado de su frase.
 
-**Coste**: un céntimo más por convocatoria (de 3 a 4). **Marcha atrás**: `sueldos=None` en el perfil lo apaga entero; vaciar la tabla y callar las cifras, una línea.
+**Coste**, medido: seis décimas de céntimo más por convocatoria. **Marcha atrás**: `sueldos=None` en el perfil lo apaga entero; vaciar la tabla y callar las cifras, una línea.
+
+### Lo que cambió al construirlo
+- **Una página propia solo se cree si sigue siendo la suya**: del mismo sitio, sin ser una lista ni una portada, y con ocho de cada diez palabras del título. Las de verdad llevan casi todas; la lista de un portal, dos o tres.
+- **De una noticia del Colegio sin bases no se da ninguna cifra**, pero si no la nombra se dice «El anuncio no dice el sueldo», y ahí sí vale la tabla.
+- En una página web cada línea cuenta como una frase; en un PDF, no.
+- Si falla la IA no se pone la línea: «no lo dicen» necesita los dos lectores. Se repite como las bases.
+- **Una cifra vale si nada de lo que la rodea dice que sea otra cosa** (D181): ni entre «salario» y ella, ni detrás hasta la coma, ni el último puesto que da título a lo de debajo. Sin la palabra «salario», solo si la frase empieza ofreciéndola, en bruto y con su periodo.
+- **Lo que va detrás de «no», «posibilidad», «opción» o «posterior» no es el tipo de plaza**; lo que va detrás de «sin», solo hasta la coma. Y hay nombres que se tapan: «empresa de trabajo temporal», «incapacidad temporal», «asistencia al personal laboral».
+
+### Revisión del código
+Revisor: sonnet, contexto limpio (30/12/2026). Tres vueltas, siempre ejecutando frases como las de un ayuntamiento, una mutua o un portal de empleo. Casi todo lo que encontró eran cifras o tipos de plaza falsos en ofertas de empresa; ninguno, en las 18 convocatorias de verdad. Lo dado por bueno está en `test_sueldo.py`, caso a caso.
+- **Se deja**: una lista de «ofertas parecidas» en la misma página podría dar un sueldo ajeno. No sale en ninguna de las 391 páginas guardadas de los dos bots.
+- **Descartado**: que docencia recibiera el dato vacío. No lo recibe.
 
 ### Revisión adversarial
 Revisor: sonnet, contexto limpio, con los textos de producción (30/12/2026). Los ocho hallazgos se han aceptado y están ya en los puntos de arriba.
