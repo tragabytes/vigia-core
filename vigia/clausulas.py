@@ -41,6 +41,11 @@ _CABECERA_RE = re.compile(
     rf"(?:(?P<num>\d{{1,2}})(?:\s?\.?(?P<ord>[ªºa°])(?!\w)|(?=\s?[.)\-–—])(?!\s?\.\s?\d))"
     rf"|(?P<letra>{_ORDINAL})\b)(?P<marca>[\s.:)\-–—]*)(?P<titulo>.*)", re.I)
 
+# «1 DESCRIPCIÓN DEL PUESTO DE TRABAJO», sin punto: las del Banco de España. Se prueba solo
+# si las demás no dan nada: así empieza también la fila de una tabla.
+_SIN_PUNTO_RE = re.compile(
+    r"\s*(?P<num>\d{1,2})\s+(?P<titulo>[A-ZÁÉÍÓÚÜÑ][A-ZÁÉÍÓÚÜÑ ,;:()/\-–\"«»]{5,})$")
+
 # Se reconocen por el título. Hay títulos que nombran algo que interesa y son de otra
 # cosa («Documentación acreditativa de los requisitos»): manda lo que se diga antes.
 _SIRVE_RE = re.compile(
@@ -128,6 +133,10 @@ def apartados(texto: str) -> list:
     puntos, serie = max((_serie(s) for s in series.values()), default=(0, []),
                         key=lambda x: x[0])
     if puntos < 6:  # dos títulos conocidos, como poco
+        sueltas = [(i, int(m["num"]), m["titulo"], _tipo(m["titulo"]))
+                   for i, m in enumerate(map(_SIN_PUNTO_RE.match, lineas)) if m]
+        puntos, serie = _serie(sueltas) if sueltas else (0, [])
+    if puntos < 6:
         return []
     out = []
     for (i, _, titulo, tipo), sig in zip(serie, serie[1:] + [None]):

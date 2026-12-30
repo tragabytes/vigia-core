@@ -228,6 +228,53 @@ f) Tener dos años de experiencia docente."""
     assert bool(cita(frase, texto, entera=True)) is vale
 
 
+def test_los_titulos_sin_punto_del_banco_de_espana():
+    """«1 DESCRIPCIÓN DEL PUESTO DE TRABAJO»: sin reconocerlos, no se leían (30/12/2026)."""
+    partes = _partes("bases_banco.txt")
+    assert [a.titulo for a in partes][:3] == [
+        "DESCRIPCIÓN DEL PUESTO DE TRABAJO", "REQUISITOS Y FORMA DE ACREDITACIÓN", "TRIBUNAL"]
+    assert len(partes) == 11 and son_bases(partes)
+    # La fila de una tabla empieza igual, y no hace apartados.
+    assert apartados("1 ENFERMERO DEL TRABAJO\n2 MÉDICO DEL TRABAJO\n3 TÉCNICO DE PREVENCIÓN") == []
+
+
+def test_un_pdf_dice_a_donde_llevan_sus_enlaces_y_cuantas_hojas_son_foto(monkeypatch):
+    """Las del Banco de España no dan el sueldo: enlazan a la página que lo da. Y una hoja
+    escaneada no se ha leído, aunque las demás sí."""
+    class Pagina:
+        images = [{}]
+        hyperlinks = [
+            {"uri": "https://www.bde.es/trabajar", "x0": 1, "top": 2, "x1": 3, "bottom": 4},
+            {"uri": "mailto:seleccion@bde.es", "x0": 1, "top": 2, "x1": 3, "bottom": 4}]
+
+        def __init__(self, texto):
+            self.texto = texto
+
+        def filter(self, vale):
+            return self
+
+        def crop(self, caja, strict):
+            assert caja == (1, 2, 3, 4)
+            return Pagina("Trabajar en un\nBanco Central")
+
+        def extract_text(self, **kw):
+            return self.texto
+
+    class Pdf:
+        pages = [Pagina("Las bases de la convocatoria, que pasan de cincuenta letras."), Pagina("")]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+    import pdfplumber
+    monkeypatch.setattr(pdfplumber, "open", lambda f: Pdf())
+    doc = leer_documento(b"%PDF-")
+    assert doc.enlaces == (("Trabajar en un Banco Central", "https://www.bde.es/trabajar"),) * 2
+    assert doc.fotos == 1 and doc.startswith("Las bases")
+
+
 def test_un_pdf_sin_sellos_ni_cabeceras_repetidas(monkeypatch):
     """El de San Fernando lleva un sello girado en el margen y el nombre del ayuntamiento
     en cada página: caían en mitad de las frases. El de los profesores visitantes trae

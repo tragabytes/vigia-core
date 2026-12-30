@@ -62,6 +62,24 @@ def extract_pdf_text(
         return ""
 
 
+class Documento(str):
+    """El texto de un PDF, y lo que no es texto: `enlaces` (lo que pone, a dónde lleva)
+    y `fotos`, cuántas hojas son una imagen y no se pueden leer."""
+    enlaces: tuple = ()
+    fotos: int = 0
+
+
+def _enlaces(pagina) -> list:
+    out = []
+    for e in getattr(pagina, "hyperlinks", ()):
+        if str(e.get("uri") or "").startswith("http"):
+            caja = pagina.crop((e["x0"], e["top"], e["x1"], e["bottom"]), strict=False)
+            texto = " ".join((caja.extract_text(x_tolerance=_X_TOLERANCE) or "").split())
+            if texto:
+                out.append((texto, e["uri"]))
+    return out
+
+
 # Palabras que llevan guion y a veces se cortan justo por él.
 _CON_GUION_RE = re.compile(r"[/@.]|^(?:concurso|contencioso|te[oó]rico|f[ií]sico)$", re.I)
 
@@ -78,6 +96,9 @@ def leer_documento(data: bytes) -> str:
             paginas = [
                 (p.filter(lambda o: o.get("upright", True)).extract_text(
                     x_tolerance=_X_TOLERANCE) or "").split("\n") for p in pdf.pages]
+            enlaces = tuple(e for p in pdf.pages for e in _enlaces(p))
+            fotos = sum(len("".join(lineas)) < 50 and bool(getattr(p, "images", ()))
+                        for p, lineas in zip(pdf.pages, paginas))
     except Exception as exc:
         logger.debug("PDF parse error: %s", exc)
         return ""
@@ -92,8 +113,10 @@ def leer_documento(data: bytes) -> str:
     # venía el de los profesores visitantes del Ministerio (diciembre de 2026).
     texto = re.sub(r"\(cid:(\d{1,3})\)",
                    lambda m: chr(int(m[1])) if 31 < int(m[1]) < 256 else " ", texto)
-    return re.sub(r"(\S*)-\n(?=[a-zñáéíóúü])",
-                  lambda m: m[1] + "-" * bool(_CON_GUION_RE.search(m[1])), texto)
+    out = Documento(re.sub(r"(\S*)-\n(?=[a-zñáéíóúü])",
+                           lambda m: m[1] + "-" * bool(_CON_GUION_RE.search(m[1])), texto))
+    out.enlaces, out.fotos = enlaces, fotos
+    return out
 
 
 def download_and_extract_pdf(
