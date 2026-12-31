@@ -1,6 +1,6 @@
 # Especificación: ¿Por qué me llega este aviso?
 
-**Carpeta**: `specs/006-por-que-me-llega/` · **Fecha**: 2026-12-23 · **Estado**: aprobada por Laureano el 23/12/2026 («A, luego B»). Historia 1 validada y publicada ese mismo día (v0.24.0). Historia 2, validada y publicada el 24/12 (v0.25.0). Historia 3: validada y publicada el 24/12, en el panel (v0.26.0) y en el chat (v0.27.0).
+**Carpeta**: `specs/006-por-que-me-llega/` · **Fecha**: 2026-12-23 · **Estado**: aprobada por Laureano el 23/12/2026 («A, luego B»). Historia 1 validada y publicada ese mismo día (v0.24.0). Historia 2, validada y publicada el 24/12 (v0.25.0). Historia 3: validada y publicada el 24/12, en el panel (v0.26.0) y en el chat (v0.27.0). Historia 5: validada y publicada el 31/12, solo en enfermería (v0.30.0).
 
 **Lo que se pidió**: «Muchas veces mi mujer recibe los avisos y no sabe por qué los recibe. Ella tiene que poder interactuar vía Telegram o entrando en el panel (en el aviso en concreto) o en ambos sitios y preguntar ¿Por qué recibo este aviso? A veces recibe cosas como hoy uno de Las Rozas que me dice que caducó el año pasado el plazo para inscribirse. […] Diseño excelente, elegante e inteligente basado en la estética de Matrix y tipo hacker, […] efectos suaves y lentos y efecto WOW. […] Haz dos propuestas arriesgando en una de ellas.»
 
@@ -98,9 +98,9 @@ Tres frases, siempre las mismas y en el mismo orden: **Porque…**, **Hoy…**, 
 5. **Dado** que lo siguiente saldrá en una página que Vigía no puede leer, **cuando** toca la roja, **entonces** el camino lo dice y enseña cuál tendrá que mirar ella.
 6. **Dado** un Telegram antiguo, **cuando** llega el mensaje, **entonces** ve el mismo contenido en texto, con sus enlaces.
 
-### H5 — Cuánto se cobra y qué tipo de plaza es · aprobada el 30/12
+### H5 — Cuánto se cobra y qué tipo de plaza es · publicada el 31/12
 
-Sale de la semana de prueba: es lo que ella ha tenido que preguntar (E-005). Está aparte, para corregirla: [`sueldo-y-tipo-de-plaza.md`](sueldo-y-tipo-de-plaza.md).
+Sale de la semana de prueba: es lo que ella ha tenido que preguntar (E-005). Está aparte: [`sueldo-y-tipo-de-plaza.md`](sueldo-y-tipo-de-plaza.md).
 
 ## Casos raros
 

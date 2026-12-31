@@ -60,16 +60,17 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R47): [`plan.md`]
 - Siete avisos del BOCM, del 5/8 al 13/11, están guardados con un día de menos, por un fallo de la fuente ya corregido.
 
 ## 4 bis · Cuánto se cobra y qué tipo de plaza es (H5), antes que la B
-**Construida la noche del 30/12, sin publicar**, después de que Laureano aprobara [el documento](sueldo-y-tipo-de-plaza.md) («Constrúyelo como está, con la tabla oficial»). Cómo se hace y su revisión (R40-R47): [`plan.md`](plan.md) §12. Lo decidido, D173-D184.
+**Publicada el 31/12 en la v0.30.0, solo en enfermería.** Laureano aprobó [el documento](sueldo-y-tipo-de-plaza.md) el 30/12 y, vistos los avisos, dijo «Publícala». Cómo se hace y su revisión (R40-R47): [`plan.md`](plan.md) §12. Lo decidido, D173-D184.
 - [x] El tipo de plaza y el sueldo, con las frases reales de las seis y sus trampas (R40-R42)
 - [x] Las bases que enlaza el Colegio (R43), y los títulos del Banco de España
 - [x] La tabla oficial en el perfil, con su año (R46, R47)
 - [x] La línea 💶 y los dos datos del panel, con las mismas palabras
 - [x] Tests de los seis invariantes del documento; docencia, igual letra a letra
 - [x] Ensayo con la IA real: las seis y las que siguen abiertas, cada dato al lado de su frase (E-007)
-- [ ] **Parar**: Laureano ve [los avisos, antes y después](https://claude.ai/artifact/5DYGzxnot1v7nebhkq2yxe), antes de publicar nada
-- [ ] Publicar solo en enfermería (docencia no cambia), y leer el registro y el aviso del día siguiente
-- [ ] Cinco convocatorias seguidas: si sale mal una sola cifra, se quitan las cifras (E-009)
+- [x] **Parar**: Laureano ve [los avisos, antes y después](https://claude.ai/artifact/5DYGzxnot1v7nebhkq2yxe), antes de publicar nada
+- [x] Publicar solo en enfermería (docencia no cambia)
+- [ ] Leer el registro del siguiente daily y el primer aviso de verdad con la línea
+- [ ] Cinco convocatorias seguidas: si sale mal una sola cifra, se quitan las cifras (E-009). Van 0
 
 **Medido** el 30/12 con la IA real y los datos de producción, tres ensayos y 18 convocatorias: las seis salen letra a letra como en el documento. Lo demás de cada aviso no cambia, salvo en el del Banco de España: enlaza sus bases, y «¿Por qué me llega?» ya no manda leerlas. Ni un mensaje más: 85 y 85 en los 84 días guardados (E-008). Coste: seis décimas de céntimo de dólar por convocatoria, que se suman a los 3,4 de leer sus bases.
 
