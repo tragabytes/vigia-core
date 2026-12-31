@@ -98,6 +98,10 @@ Tres frases, siempre las mismas y en el mismo orden: **Porque…**, **Hoy…**, 
 5. **Dado** que lo siguiente saldrá en una página que Vigía no puede leer, **cuando** toca la roja, **entonces** el camino lo dice y enseña cuál tendrá que mirar ella.
 6. **Dado** un Telegram antiguo, **cuando** llega el mensaje, **entonces** ve el mismo contenido en texto, con sus enlaces.
 
+### H5 — Cuánto se cobra y qué tipo de plaza es · aprobada el 30/12
+
+Sale de la semana de prueba: es lo que ella ha tenido que preguntar (E-005). Está aparte, para corregirla: [`sueldo-y-tipo-de-plaza.md`](sueldo-y-tipo-de-plaza.md).
+
 ## Casos raros
 
 - **Nada que avisar**: como hoy, no llega mensaje.

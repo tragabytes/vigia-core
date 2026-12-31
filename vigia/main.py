@@ -274,6 +274,7 @@ def main() -> None:
         enricher.plazos_de_ficha(storage)
         leer_bases.anuncios(storage, limite=40)
         leer_bases.completar(storage, limite=40)
+        leer_bases.sueldos(storage, limite=40)
         fichas.completar(storage, limite=400)
         dashboard.export_all(storage, Path(DASHBOARD_OUT_DIR))
         storage.close()
@@ -497,6 +498,10 @@ def main() -> None:
         leer_bases.completar(storage)
     except Exception as exc:
         logger.warning("No se pudieron leer las bases: %s", exc)
+    try:
+        leer_bases.sueldos(storage)
+    except Exception as exc:
+        logger.warning("No se pudo mirar el sueldo de las plazas: %s", exc)
 
     # --- Fase 3.6: Export del dashboard ---
     # Se vuelca la BD a JSON antes de notificar. Sin probe_results: el step

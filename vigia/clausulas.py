@@ -41,6 +41,11 @@ _CABECERA_RE = re.compile(
     rf"(?:(?P<num>\d{{1,2}})(?:\s?\.?(?P<ord>[ªºa°])(?!\w)|(?=\s?[.)\-–—])(?!\s?\.\s?\d))"
     rf"|(?P<letra>{_ORDINAL})\b)(?P<marca>[\s.:)\-–—]*)(?P<titulo>.*)", re.I)
 
+# «1 DESCRIPCIÓN DEL PUESTO DE TRABAJO», sin punto: las del Banco de España. Se prueba solo
+# si las demás no dan nada: así empieza también la fila de una tabla.
+_SIN_PUNTO_RE = re.compile(
+    r"\s*(?P<num>\d{1,2})\s+(?P<titulo>[A-ZÁÉÍÓÚÜÑ][A-ZÁÉÍÓÚÜÑ ,;:()/\-–\"«»]{5,})$")
+
 # Se reconocen por el título. Hay títulos que nombran algo que interesa y son de otra
 # cosa («Documentación acreditativa de los requisitos»): manda lo que se diga antes.
 _SIRVE_RE = re.compile(
@@ -128,6 +133,10 @@ def apartados(texto: str) -> list:
     puntos, serie = max((_serie(s) for s in series.values()), default=(0, []),
                         key=lambda x: x[0])
     if puntos < 6:  # dos títulos conocidos, como poco
+        sueltas = [(i, int(m["num"]), m["titulo"], _tipo(m["titulo"]))
+                   for i, m in enumerate(map(_SIN_PUNTO_RE.match, lineas)) if m]
+        puntos, serie = _serie(sueltas) if sueltas else (0, [])
+    if puntos < 6:
         return []
     out = []
     for (i, _, titulo, tipo), sig in zip(serie, serie[1:] + [None]):
@@ -235,15 +244,16 @@ def _libra_de_otro(texto: str, donde: int) -> bool:
     return bool(lista)
 
 
-def cita(frase: object, texto: str, entera: bool = False, habla_de: str = "") -> Optional[str]:
+def cita(frase: object, texto: str, entera: bool = False, habla_de: str = "",
+         tope: int = 700) -> Optional[str]:
     """La frase tal como está en el texto, o None si no está. `entera`: hasta su final,
     aunque la IA la haya cortado justo antes de «o, en su defecto, …»; y None si lo que
     hace es librar de un requisito. `habla_de`: lo que tiene que nombrar, aunque sea en la
-    parte que la IA no ha copiado."""
+    parte que la IA no ha copiado. `tope`: las letras que puede tener, como mucho."""
     if not isinstance(frase, str):
         return None
     buscada = _llano(_en_una_linea(frase)).strip(" \"'-.…")
-    if not 12 <= len(buscada) <= 700:
+    if not 12 <= len(buscada) <= tope:
         return None
     # Se devuelve la del texto, no la de la IA: con sus comillas y su punto final.
     una = _en_una_linea(texto)

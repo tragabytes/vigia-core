@@ -12,11 +12,19 @@ Lee, por este orden:
 3. El `RELEVO.md` del bot que toque (`vigia-enfermeria`, `vigia-docencia`): ahí están sus pendientes.
 4. `MANTENIMIENTO.md`, según lo que toque.
 
-**Dailies del 29/12, leídos: bien los dos**, sin nada nuevo (docencia [52478290312](https://github.com/tragabytes/vigia-docencia/actions/runs/52478290312), enfermería [52477585055](https://github.com/tragabytes/vigia-enfermeria/actions/runs/52477585055)). Docencia ya ha leído el BOCM del 26/12. El del 29/12 le ha fallado y lo volverá a pedir; enfermería sí lo leyó.
+**Dailies del 31/12, leídos: bien los dos**, con la v0.29.0.
+- **Docencia** ([52928340202](https://github.com/tragabytes/vigia-docencia/actions/runs/52928340202)): una oferta nueva, de TES. El BOE no conectó; el del 31, mirado desde aquí, no convoca nada de profesorado.
+- **Enfermería** ([52927719809](https://github.com/tragabytes/vigia-enfermeria/actions/runs/52927719809)): sin novedades. No conectaron el BOCM del 31 ni cuatro anuncios del 30; leídos desde aquí, ninguno es de enfermería. La web de datos del Ayuntamiento de Madrid (`datos.madrid.es`) falla desde el 30/12, también desde un ordenador normal; antes, en diciembre, solo el 24.
+- Los del 30/12, también bien: ese día llegó el Banco de España.
 
 Lo siguiente, con fecha:
-- **Jueves 31/12**: una semana de «¿Por qué me llega?». ¿Ha tenido que preguntar por algún aviso? Con esa respuesta se decide la fase 5 de la [spec 006](specs/006-por-que-me-llega/tasks.md).
-- **Hacia el miércoles 30/12** cierra la plaza de enfermería de [Alcobendas](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-25140). El bot no la avisa: es anterior al cambio del 22/12.
+- **Contestado el 30/12**: tras una semana de «¿Por qué me llega?», sí ha tenido que preguntar, por el sueldo y el tipo de plaza del Banco de España. [Lo aprobado esa noche](specs/006-por-que-me-llega/sueldo-y-tipo-de-plaza.md) está **construido y sin publicar**: [#120](https://github.com/tragabytes/vigia-core/pull/120), v0.30.0. **Espera a que Laureano vea [los avisos](https://claude.ai/artifact/5DYGzxnot1v7nebhkq2yxe)**; después, fusionarlo y subir solo enfermería. La fase 5 de la [spec 006](specs/006-por-que-me-llega/tasks.md) va luego.
+- **Hacia el 9/2/2027** sale la tabla de sueldos de 2027: cómo se cambia, en `MANTENIMIENTO.md` §9.
+- **SPMAS ha cambiado de portal** (visto el 30/12): su dirección de ePreselec lleva a `spmas.viterbit.site`, y el bot dice «0 ofertas, 0 errores» como si nada. No se ha perdido ningún aviso: de sus 13 ofertas de ese día, ninguna es de enfermería, fija y en Madrid. Sin arreglar: leer el portal nuevo, y que un portal que se muda salga como avería.
+- **Vistas el 31/12 y sin arreglar, dos cosas que no han costado ningún aviso de estos meses**:
+  - El lector de PDF (`leer_documento`) no junta las palabras que el BOCM parte **en mayúsculas**. De octubre a diciembre, 20 convocatorias se quedan sin fecha de cierre; ninguna está en los avisos de los dos bots. El otro lector (`extract_pdf_text`, con el que se decide si un anuncio interesa) no junta ninguna, pero no ha perdido nada: en 604 PDF de esos meses, los dos bots eligen lo mismo con las palabras partidas y enteras.
+  - Enfermería no lee [la página de Defensa](https://www.defensa.gob.es/portalservicios/procesos/personalestatutario/PROCESO_SELECTIVO_PERSONAL_ESTATUTARIO_TEMPORAL_HCD_MADRID/) con los puestos temporales del Hospital Gómez Ulla, que no salen en los boletines. En noviembre de 2025 hubo ahí uno de Enfermería del Trabajo. Contesta desde GitHub: probado el 31/12, con una de cinco peticiones cortada.
+- **El 1 de enero es el primer cambio de año de los dos bots.** Mirado en el código el 31/12, y no depende de él nada de lo que se lee: el número del BOCM no se usa, los festivos se calculan y la Universidad de Alcalá se lee con todas sus pestañas. **Qué mirar** en los dailies del 1 y del 4: que el BOE y el BOCM se lean como siempre.
 - **Falta que Laureano elija**: ocho mejoras, con su utilidad medida en seis meses, en la [spec 007](specs/007-proximas-mejoras/resultados.md). El calendario y ordenar las ofertas de español, publicados el 29/12.
 - **TES se queda** en docencia (Laureano, 29/12; D160). Cerrada la prueba del 8/1.
 - **PENDIENTE, lo pide Laureano (29/12): revisar la arquitectura, porque se depende mucho de GitHub.** El análisis, con datos, en la [spec 011](specs/011-arquitectura/spec.md). De sus opciones, hechas la 1 y la 2 (v0.29.0, D167-D172); **falta que elija** sobre la 3 (servidor en España), la 4 (buzón de alertas) y la 5 (búsqueda semanal). Lo que hoy cuelga de GitHub:
@@ -28,7 +36,6 @@ Lo siguiente, con fecha:
   - **De ahí sale que todo sea público**: código, relevos, base y paneles.
   - Preguntas para empezar: qué molesta más (que sea público, tener que tocar GitHub, o que falle GitHub) y cuánto se quiere gastar y mantener.
 - **Lo que no encaja, en una línea** ([spec 010](specs/010-lo-que-no-encaja/spec.md)): encendido en docencia el 29/12, con la lista en su `daily.yml` (D166).
-- **El miércoles 30/12**: primer daily de los dos bots con la v0.29.0. En docencia, el log dice «Plazos corregidos con la fecha de su web: 4» y no llegan de golpe ofertas viejas. Es también el primero con lo de la v0.28.0 (D161-D165).
 - **1/9/2027**: primer aviso del [calendario](specs/009-calendario/spec.md). La [spec 008](specs/008-callar-un-proceso/spec.md) (callar un proceso), aparcada el 29/12.
 - **En marzo de 2027**: volver a mirar las bolsas de interinos de otras comunidades (spec 007).
 - **Hacia el lunes 18/1/2027**: mirar E-002 y E-004 de la [spec 003](specs/003-fijo-y-empresa-final/tasks.md), ya cerrada.

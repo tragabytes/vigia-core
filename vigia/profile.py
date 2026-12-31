@@ -44,6 +44,23 @@ class Cita(NamedTuple):
     url: str
 
 
+class Sueldo(NamedTuple):
+    """Lo que cobra un puesto según una tabla oficial (spec 006, historia 5). Cada año se
+    cambian `euros`, `anio`, `fila` y `url` (`MANTENIMIENTO.md` §9). Los patrones, sin tildes
+    ni mayúsculas."""
+    clave: str          # no cambiarla: es lo que se guarda con cada convocatoria
+    organismo: str      # quién convoca
+    texto: str          # lo que además tiene que decir el anuncio, y de qué puesto habla
+    puesto: str
+    regimen: str        # «laboral», «estatutario»…
+    callado: bool       # allí todo el personal lo es, aunque el anuncio no lo diga
+    euros: str
+    anio: int
+    fila: str           # la de la tabla: se enseña al lado del dato
+    url: str
+    calculado: bool = False   # sumando las pagas, porque la tabla da el mes
+
+
 @dataclass(frozen=True)
 class Profile:
     # --- Identidad / branding ---
@@ -115,6 +132,10 @@ class Profile:
     # enfermeria del trabajo»). Lo que casa no va en la primera línea del aviso; en la
     # ficha del panel sí. Vacío = se dice todo lo que piden.
     se_da_por_hecho: tuple[str, ...] = ()
+
+    # --- Qué tipo de plaza es y cuánto se cobra (spec 006, historia 5) ---
+    # Las filas de la tabla oficial. None = no se dice nada de esto; () = se dice, sin tabla.
+    sueldos: Optional[tuple[Sueldo, ...]] = None
 
     # --- «¿Por qué me llega?» (spec 006) ---
     # Casi siempre basta con «dice «…»»: aquí, solo las excepciones.

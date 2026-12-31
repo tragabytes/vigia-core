@@ -18,7 +18,7 @@ from datetime import date, datetime, timedelta
 from typing import Optional
 from urllib.parse import urlsplit
 
-from vigia import motivos, porque
+from vigia import motivos, porque, sueldo
 from vigia.bases import NO_DICE
 from vigia.config import normalize
 from vigia.profile import get_active_profile
@@ -414,6 +414,12 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
                 t["n"] = motivos.ahora(t, publico, datos, por_que_no or "", solo)
     except Exception as exc:  # tampoco: se queda sin explicación, no sin convocatoria
         logger.error("panel: sin el porqué de %s: %s", ultimo.url, exc)
+    cobra = None
+    try:
+        if grupo[0].extra.get("sueldo") and perfil.sueldos is not None:
+            cobra = sueldo.cobra(grupo[0].extra["sueldo"], perfil.sueldos)
+    except Exception as exc:  # ni sin convocatoria: solo sin ese dato
+        logger.error("panel: sin el sueldo de %s: %s", ultimo.url, exc)
     p = {
         "id": grupo[0].id_hash[:10],
         "ids": sorted({i.id_hash[:10] for i in grupo}),
@@ -434,6 +440,7 @@ def montar(grupo: list, ficha: Optional[dict] = None) -> Optional[dict]:
         "plazas": _mas_comun([i.plazas for i in grupo]),
         "tasa": datos["tasa"]["e"] if "tasa" in datos else next(
             (i.tasas_eur for i in reversed(grupo) if i.tasas_eur is not None), None),
+        "cobra": cobra,
         "requisitos": [r for r in requisitos if r][:5],
         "leido": datos,
         "sin_leer": sin_leer["t"] and {k: v for k, v in sin_leer.items() if v},
@@ -453,6 +460,24 @@ def anuncio_de(grupo: list) -> Optional[Item]:
     """El último del BOE o del BOCM que habla de apuntarse: el que trae o cita las bases."""
     return next((i for i in reversed(grupo) if i.source in ("boe", "bocm")
                  and (i.fase in (None, "convocatoria") or porque.marcas_de(i).get("pide"))), None)
+
+
+def del_colegio(grupo: list) -> Optional[Item]:
+    """Si no sale en un boletín, la última noticia del Colegio de Enfermería que la convoca:
+    también puede enlazar unas bases."""
+    return None if anuncio_de(grupo) else next(
+        (i for i in _convocan(grupo) if i.source == "codem"), None)
+
+
+def la_que_convoca(grupo: list) -> Optional[Item]:
+    """De qué aviso se leen el sueldo y el tipo de plaza."""
+    return anuncio_de(grupo) or del_colegio(grupo) or next(_convocan(grupo), None)
+
+
+def _convocan(grupo: list):
+    """Del más nuevo al más antiguo. Un cambio en una página no es otra convocatoria."""
+    return (i for i in reversed(grupo)
+            if "[snapshot" not in i.titulo and i.fase in (None, "convocatoria"))
 
 
 def _cuenta(item: Item, grupo: list) -> bool:
@@ -477,12 +502,16 @@ def cargar(storage: Storage) -> list:
         # De las páginas vigiladas se guarda el texto: se puede mirar ahora.
         i.extra["porque"] = vistos.get(i.id_hash) or porque.marcas(i, i.raw_text or "")
         i.extra["citas"] = citas.get(i.id_hash)
-    grupos, bases = juntar(items), storage.get_bases()
+    grupos, bases, sueldos = juntar(items), storage.get_bases(), storage.get_sueldos()
     for grupo in grupos:
-        anuncio, leido = anuncio_de(grupo), bases.get(grupo[0].id_hash)
-        # Lo de otro anuncio no vale para este: sería otro plazo y quizá otra plaza.
-        if anuncio and leido and leido["de"] == anuncio.id_hash:
+        anuncio, leido = anuncio_de(grupo) or del_colegio(grupo), bases.get(grupo[0].id_hash)
+        # Lo de otro anuncio no vale para este: sería otro plazo y quizá otra plaza. Y una
+        # oferta del Colegio puede no tener bases: entonces no se dice nada de ellas.
+        if anuncio and leido and leido["de"] == anuncio.id_hash and leido.keys() & {"datos", "motivo"}:
             anuncio.extra["bases"] = leido
+        convoca, cobra = la_que_convoca(grupo), sueldos.get(grupo[0].id_hash)
+        if convoca and cobra and cobra["de"] == convoca.id_hash and "sueldo" in cobra:
+            grupo[0].extra["sueldo"] = cobra
     return grupos
 
 
