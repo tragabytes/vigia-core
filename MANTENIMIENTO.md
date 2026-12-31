@@ -44,6 +44,8 @@ gh run view <id> -R tragabytes/<bot> --log | grep -E "WARNING|errores|DetailWatc
 
 Síntoma típico de pérdida silenciosa: `<fuente> 2 raw items, 1 errores` con el probe en verde. En el BOE y el BOCM ya no es silenciosa: el boletín que falta sale en el panel («¿Se ha leído todo?»), se vuelve a pedir en cada lectura hasta diez días y, al tercero, abre la issue (D141, tabla `boletines`). Si a los diez días sigue sin leerse, se da por perdido: hay que hacer un backfill de ese día (§4).
 
+`sueldo: <título> → <lo que dice>`, solo en enfermería: lo que dirá la línea 💶 de ese aviso. Sale una vez por convocatoria que se puede pedir; si hoy no hay ninguna nueva, no sale. `sin mirar` es que falló la IA o la web, y se repite.
+
 **Issue de averías** («🔴 ISCIII lleva 3 días sin leerse»; su título es el asunto del correo, `_titulo` en `health_alert.py`): se abre cuando una fuente lleva 3 días seguidos fallando y se cierra sola cuando no queda ninguna así. Un fallo suelto solo se ve en el panel (D99).
 
 `bloqueada por el anti-robots de Cloudflare (HTTP 429)` (o 403), en el log, en el probe o en la issue de salud: la web contesta con su comprobación anti-robots en vez de con el contenido. No es un límite de peticiones ni un parser roto, así que esperar o reintentar no lo arregla. No se fuerza (nada de cambiar el User-Agent, proxies ni navegadores): se mira desde cuándo pasa y Laureano decide si se desactiva la fuente, como Colejobs y Workday en docencia (D63). Desde otro sitio puede responder bien: Cloudflare decide por cliente y por origen, no por la URL.
