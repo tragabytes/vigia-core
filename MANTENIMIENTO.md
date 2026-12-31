@@ -13,6 +13,7 @@ PYTHONIOENCODING=utf-8 python -m pytest tests -q --capture=no
 - **En cada PR las pasa el CI** (`tests.yml`): la suite en Python 3.9 y, aparte, el panel, que ahí no puede saltarse (D154).
 - En las sesiones en la nube de Claude, el script de arranque del entorno deja un `python3.9` con el núcleo y pytest instalados (D65): `python3.9 -m pytest tests -q`.
 - Sin `PYTHONIOENCODING=utf-8`, en Windows falla `test_probe.py::test_exit_code_1_si_alguna_fuente_falla`: la consola cp1252 no sabe escribir el `→`. Lo mismo les pasa a `--probe` y `--dry-run`.
+- En Windows falla también `test_reglas_sin_ia.py::test_se_corrige_lo_guardado_solo_en_su_ultima_version`: su reloj da la misma hora a dos cosas guardadas seguidas. En GitHub pasa.
 - `--capture=no` hace falta en las consolas que rompen la captura de pytest.
 - Si faltan dependencias (`No module named 'requests'`), instala el núcleo en un entorno aparte: `python -m venv <dir>` y `<dir>/Scripts/python -m pip install -e .`.
 - El código tiene que funcionar en **Python 3.9**: nada de `X | Y` en tiempo de ejecución; `from __future__ import annotations`.

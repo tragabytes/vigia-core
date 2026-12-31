@@ -73,7 +73,12 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R47): [`plan.md`]
 
 **Medido** el 30/12 con la IA real y los datos de producción, tres ensayos y 18 convocatorias: las seis salen letra a letra como en el documento. Lo demás de cada aviso no cambia, salvo en el del Banco de España: enlaza sus bases, y «¿Por qué me llega?» ya no manda leerlas. Ni un mensaje más: 85 y 85 en los 84 días guardados (E-008). Coste: seis décimas de céntimo de dólar por convocatoria, que se suman a los 3,4 de leer sus bases.
 
+**Comprobado** el 31/12 con 5.106 anuncios reales del BOE y del BOCM, sin IA: suponiendo que señala todas las frases que nombran un sueldo. Sale una cifra en 16, y las 16 son el sueldo. Antes de los arreglos salía otra más, corta (abajo).
+
 **Lo que no estaba previsto:**
+- **El sueldo, en dos partes**: del INAEM salía «53.788,42 €», y detrás va un complemento de 21.142,08 €. Ahora no se da (D181).
+- **«Se fija fecha para el examen» salía como «Plaza fija»**, en tres títulos.
+- **Una frase de más de 700 letras, copiada entera por la IA, no valía**. En 52 de esos anuncios, el tipo de plaza solo está en frases así.
 - **La oferta de SPMAS acababa en la lista de su portal nuevo**, y se decía «El anuncio no dice el sueldo». Ahora la página tiene que ser del mismo sitio y llevar el título de la oferta.
 - **La revisión encontró sueldos y tipos de plaza falsos en ofertas de empresa**: el del médico, o «600 € al mes en tickets restaurante». Ahora, si algo de lo que rodea a la cifra dice otra cosa, no se da (D181).
 - **En el PDF del Banco, los requisitos van en dos columnas** y las frases salen mezcladas: no se pueden comprobar, y la ficha enseña los que da la noticia.

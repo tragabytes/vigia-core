@@ -122,9 +122,9 @@ _DURACION = {
 }
 _QUE = {k: re.compile(r) for k, r in {
     **_REGIMEN, **_DURACION, "relevo": r"\bcontratos? (?:de )?relevo\b"}.items()}
-# En un título basta la palabra: «Enfermero/a del trabajo - Madrid - Temporal».
+# En un título basta la palabra: «Enfermero/a del trabajo - Madrid - Temporal». Pero no «se fija fecha».
 _EN_TITULO = {**_QUE, **{k: re.compile(rf"\b{r}\b") for k, r in {
-    "fijo": "fij[oa]s?(?![ -]discontinu)", "indefinido": "indefinid[oa]s?",
+    "fijo": "(?<!se )fij[oa]s?(?![ -]discontinu)", "indefinido": "indefinid[oa]s?",
     "interino": "interin(?:[oa]s?|idad)",
     "temporal": "temporal(?:es)?"}.items()}}
 
@@ -253,8 +253,10 @@ def _dicho(marcas: list) -> dict:
 
 
 def _senaladas(lista: object, una: str, marcas: list) -> list:
-    """Las marcas que caen dentro de las frases que ha señalado la IA, si están en el texto."""
-    citas = filter(None, (cita(f, una) for f in (lista if isinstance(lista, list) else [lista])[:3]))
+    """Las marcas que caen dentro de las frases que ha señalado la IA, si están en el texto. En
+    los boletines pasan a veces de 700 letras; después solo se enseña lo que rodea al dato."""
+    citas = filter(None, (cita(f, una, tope=5_000)
+                          for f in (lista if isinstance(lista, list) else [lista])[:3]))
     sitios = [m.span() for c in citas for m in re.finditer(re.escape(c), una)]
     return [m for m in marcas if any(a <= m.donde[0] and m.donde[1] <= b for a, b in sitios)]
 
@@ -426,6 +428,11 @@ def _importes(una: str) -> list:
             pass
         de_otra = ultima and not ultima["si"]
         if _DE_OTRA_COSA_RE.match(raso, fin) or de_otra and ultima.start() >= frase:
+            # «Sueldo: 53.788,42 €. Complemento de puesto: 21.142,08 €»: se cobra la suma. Si han
+            # dicho que el primero es solo la base, vale: se dice.
+            if (de_otra and ultima[0].startswith(("complement", "plus")) and out and out[-1].donde[1] == anterior
+                    and ini - anterior < 120 and "de sueldo base" not in out[-1].texto):
+                out[-1] = _Importe(out[-1].donde)
             continue
         ultima = None if de_otra else ultima
         # Detrás de otro que ya es el sueldo, es el mismo: «28.000 € al año (2.000 € al mes)».

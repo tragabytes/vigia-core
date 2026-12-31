@@ -198,12 +198,24 @@ def test_una_plaza_temporal_no_sale_como_fija():
     ("Enfermero/a", "Turno no rotativo, contrato indefinido.", "Contrato indefinido"),
     ("Enfermero/a", "Puesto sin turnos y contrato indefinido.", "Contrato indefinido"),
     ("Enfermero/a", "Para la salud de los trabajadores, personal laboral fijo.", "Personal laboral fijo"),
+    # Aquí es un verbo.
+    ("Orden por la que se fija fecha para el examen de Enfermería del Trabajo", "", None),
     ("Enfermero/a", "", None),
 ])
 def test_con_las_palabras_oficiales(titulo, texto, dice):
     """R-015. Y si no dice el régimen, no se supone."""
     sale = sueldo._plaza([[texto]], titulo, texto)
     assert (sale and sale["t"]) == dice
+
+
+def test_vale_la_frase_entera_de_un_boletin():
+    """San Fernando de Henares, 18/11/2026: 746 letras, con el decreto y el nombre de la concejalía."""
+    frase = ("Por Decreto de la Concejalía de Recursos Humanos, " + "Seguridad, Empleo y Comercio, " * 24
+             + "se han aprobado las bases de una plaza de Enfermero/a de la plantilla de personal funcionario "
+             "del Ayuntamiento.")
+    sale = sueldo._plaza([[frase]], "Ofertas de empleo", f"{frase} El texto íntegro se publicará en la web.")
+    assert sale["t"] == "Personal funcionario"
+    assert len(sale["f"][0]) < 400  # lo que se enseña al lado del dato
 
 
 def test_en_una_oferta_cada_linea_es_una_frase():
@@ -275,6 +287,8 @@ def test_si_se_convocan_varias_plazas_vale_la_de_enfermeria():
     ("Salario: 30.000 € brutos/año + seguro médico.", "30.000 € brutos al año"),
     ("Seguro médico y salario de 30.000 € brutos anuales y contrato indefinido.", "30.000 € brutos al año"),
     ("SBA: 31.000 euros.", "31.000 € brutos al año"),
+    # Tribunal Constitucional, 9/10/2025: dicen que es solo la base, y eso se dice.
+    ("Salario base 16.932,44 euros. Plus convenio 18.764,06 euros.", "16.932,44 € de sueldo base"),
     # Sin decir «salario»: basta con que sea en bruto y cada cuánto.
     ("Se ofrece: 32.000 euros brutos anuales.", "32.000 € brutos al año"),
     ("Percibirá 2.100 euros brutos al mes.", "2.100 € brutos al mes"),
@@ -349,6 +363,11 @@ def test_lo_que_no_es_el_sueldo(frase):
     ("El sueldo anual es de 300 €.", ["El sueldo anual es de 300 €."], {}),
     ("La retribución total será de 35.000 euros. El salario base anual es de 22.000 euros.",
      ["El salario base anual es de 22.000 euros."], {}),
+    # INAEM, 12/02/2026: el sueldo es la suma, y la primera cifra sola se queda corta.
+    ("Las retribuciones serán: Sueldo: 53.788,42 euros. Complemento de puesto: 21.142,08 euros.",
+     ["Las retribuciones serán: Sueldo: 53.788,42 euros."], {}),
+    ("Sueldo: 16.932,44 euros al año. Complemento específico anual: 9.764,06 euros.",
+     ["Sueldo: 16.932,44 euros al año."], {}),
     # La de otro puesto, o un tope sin decir que lo es.
     ("Retribución del Médico del Trabajo: 48.000 euros anuales.",
      ["Retribución del Médico del Trabajo: 48.000 euros anuales."], {}),

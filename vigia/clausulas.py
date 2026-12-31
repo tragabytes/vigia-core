@@ -244,15 +244,16 @@ def _libra_de_otro(texto: str, donde: int) -> bool:
     return bool(lista)
 
 
-def cita(frase: object, texto: str, entera: bool = False, habla_de: str = "") -> Optional[str]:
+def cita(frase: object, texto: str, entera: bool = False, habla_de: str = "",
+         tope: int = 700) -> Optional[str]:
     """La frase tal como está en el texto, o None si no está. `entera`: hasta su final,
     aunque la IA la haya cortado justo antes de «o, en su defecto, …»; y None si lo que
     hace es librar de un requisito. `habla_de`: lo que tiene que nombrar, aunque sea en la
-    parte que la IA no ha copiado."""
+    parte que la IA no ha copiado. `tope`: las letras que puede tener, como mucho."""
     if not isinstance(frase, str):
         return None
     buscada = _llano(_en_una_linea(frase)).strip(" \"'-.…")
-    if not 12 <= len(buscada) <= 700:
+    if not 12 <= len(buscada) <= tope:
         return None
     # Se devuelve la del texto, no la de la IA: con sus comillas y su punto final.
     una = _en_una_linea(texto)
