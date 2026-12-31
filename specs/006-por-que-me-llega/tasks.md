@@ -73,7 +73,7 @@ Spec: [`spec.md`](spec.md) · Plan y revisión adversarial (R1-R47): [`plan.md`]
 
 **Medido** el 30/12 con la IA real y los datos de producción, tres ensayos y 18 convocatorias: las seis salen letra a letra como en el documento. Lo demás de cada aviso no cambia, salvo en el del Banco de España: enlaza sus bases, y «¿Por qué me llega?» ya no manda leerlas. Ni un mensaje más: 85 y 85 en los 84 días guardados (E-008). Coste: seis décimas de céntimo de dólar por convocatoria, que se suman a los 3,4 de leer sus bases.
 
-**Comprobado** el 31/12 con 5.106 anuncios reales del BOE y del BOCM, sin IA: suponiendo que señala todas las frases que nombran un sueldo. Sale una cifra en 16, y las 16 son el sueldo. Antes de los arreglos salía otra más, corta (abajo).
+**Comprobado** el 31/12 con 5.106 anuncios reales del BOE y del BOCM, sin IA: suponiendo que señala todas las frases que nombran un sueldo. Sale una cifra en 16, y las 16 son el sueldo. Antes de los arreglos salía otra más, corta (abajo). Y con las 481 fichas que tienen guardadas los dos bots: 20 dan cifra, las 20 buenas.
 
 **Lo que no estaba previsto:**
 - **El sueldo, en dos partes**: del INAEM salía «53.788,42 €», y detrás va un complemento de 21.142,08 €. Ahora no se da (D181).
